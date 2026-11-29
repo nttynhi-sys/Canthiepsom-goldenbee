@@ -2798,6 +2798,13 @@ ACT.ddtab=v=>{S.dd.tab=v};
 ACT.ddkid=v=>{go('dd',{dd:Object.assign(S.dd||{},{tab:'sheet',kid:v,fl:'',pr:'',q:''})})};
 CHG.dddate=v=>{if(v)S.dd.date=v};
 ACT.ddday=v=>{let d=addD(S.dd.date,+v);if(!isSch(d))d=addD(d,+v);S.dd.date=d};   /* bỏ qua Chủ nhật không có ca nào */
+/* Chủ nhật không phải ngày công và mặc định không có ca, nên nút này nhảy tới Chủ nhật gần nhất (từ ngày đang xem, tìm tới trước rồi lùi lại) mà giáo viên có ca 1-1 hoặc học bù, để điểm danh ca Chủ nhật */
+ACT.ddsun=()=>{const mineSun=d=>sunHas(d)&&!isClosed(d)&&(seesAll()?dayList(d).length>0:dayList(d).some(s=>rowHas(s,U.id)));
+ let d=S.dd.date;while(dow(d)!==0)d=addD(d,1);
+ for(let i=0;i<12;i++,d=addD(d,7))if(mineSun(d)){S.dd.date=d;return}
+ d=S.dd.date;while(dow(d)!==0)d=addD(d,-1);
+ for(let i=0;i<12;i++,d=addD(d,-7))if(mineSun(d)){S.dd.date=d;return}
+ toast('Chưa có ca 1-1 hoặc học bù nào vào Chủ nhật. Hãy xếp ca Chủ nhật ở mục Lịch học hoặc hồ sơ bé.');return false};
 CHG.ddgv=v=>{S.dd.gv=v};
 CHG.ddun=(v,t)=>{S.dd.un=t.checked};
 const stb=(d,s,k,can)=>{const cur=DB.att[attKey(d,s.sid,k.id)]||'';
@@ -2828,7 +2835,7 @@ function ddRoll(){const t=S.dd,d=t.date,can=canEditAtt(d);
  const one=ds.filter(s=>s.kind!=='bt'),grp=ds.filter(s=>s.kind==='bt');let tot=0,rec=0,cm=0;
  ds.forEach(s=>s.kids.forEach(k=>{tot++;const c=DB.att[attKey(d,s.sid,k.id)];if(c){rec++;if(c==='cm')cm++}}));
  const ctl=`<div class="card"><div class="f2"><div><label for="dd-d">Ngày</label><input id="dd-d" type="date" data-c="dddate" value="${d}"></div>${seesAll()?`<div><label for="dd-g">Giáo viên</label><select id="dd-g" data-c="ddgv"><option value="">Tất cả</option>${opts(DB.staff.filter(isTeacher).map(s=>[s.id,tName(s)]),t.gv)}</select></div>`:''}<div style="display:flex;align-items:end"><label class="chk" style="margin:0 0 8px"><input type="checkbox" data-c="ddun" ${t.un?'checked':''}> Chỉ hiện lượt chưa điểm danh</label></div></div>
- <div class="acts" style="margin-top:10px"><button class="btn s" data-a="ddday" data-v="-1">Ngày trước</button><button class="btn s" data-a="ddday" data-v="1">Ngày sau</button>${can&&dow(d)!==0&&!isClosed(d)?`<button class="btn s p" data-a="bxopen" title="Bé bán trú xin học thêm một ngày ngoài lịch, ví dụ thứ Bảy">Thêm bé học đột xuất</button>`:''}<b>${DAYN[dow(d)]}, ${vd(d)}</b>${d===WD&&WD!==TODAY?'<span class="mu sm">(ngày làm việc gần nhất)</span>':''}</div>
+ <div class="acts" style="margin-top:10px"><button class="btn s" data-a="ddday" data-v="-1">Ngày trước</button><button class="btn s" data-a="ddday" data-v="1">Ngày sau</button><button class="btn s" data-a="ddsun" title="Nhảy tới Chủ nhật gần nhất có ca 1-1 hoặc học bù">Chủ nhật có ca</button>${can&&dow(d)!==0&&!isClosed(d)?`<button class="btn s p" data-a="bxopen" title="Bé bán trú xin học thêm một ngày ngoài lịch, ví dụ thứ Bảy">Thêm bé học đột xuất</button>`:''}<b>${DAYN[dow(d)]}, ${vd(d)}</b>${d===WD&&WD!==TODAY?'<span class="mu sm">(ngày làm việc gần nhất)</span>':''}</div>
  ${!can?`<p class="note sm" style="margin-top:10px">${isVP()?'Văn phòng chỉ xem điểm danh. Việc ghi và sửa do giáo viên, Quản lý hoặc Trưởng Trung tâm thực hiện.':'Bạn không có quyền sửa điểm danh này.'}</p>`:''}</div>`;
  const kp=`<div class="grid">${kpi('Lượt học',tot,'trong ngày')}${kpi('Đã điểm danh',rec+'/'+tot,tot?Math.round(rec*100/tot)+'%':'',rec<tot?'er':'ok')}${kpi('Có mặt',cm,rec?Math.round(cm*100/rec)+'% số đã ghi':'')}${kpi('Nghỉ',rec-cm,'P, KP, TT/GV nghỉ, nhập viện')}</div>`;
  if(!ds.length)return ctl+`<div class="card"><p class="empty">${dow(d)===0?'Chủ nhật không có buổi 1-1 hay học bù nào (bán trú nghỉ).':isClosed(d)?'Trung tâm nghỉ ngày này: '+esc(holOf(d).n)+'. Ngày nghỉ không tính học phí và không cần điểm danh.':'Không có buổi học nào phù hợp trong ngày này.'}</p></div>`;
@@ -2870,7 +2877,8 @@ function sheetRows(){const t=S.dd,m=t.m;if(t.fl==='ref'&&!canMoney())t.fl='';con
 ACT.ddm=v=>{S.dd.m=sm(S.dd.m,+v);S.pg.ddsh=1};
 ACT.ddclr=()=>{S.dd.kid='';S.pg.ddsh=1};
 INP.ddq=v=>{S.dd.q=v;S.pg.ddsh=1};CHG.ddpr=v=>{S.dd.pr=v;S.pg.ddsh=1};CHG.ddfl=v=>{S.dd.fl=v;S.pg.ddsh=1};
-const cellH=(k,r,d)=>{if(dow(d)===0&&!r.cells[d])return'<td class="dc sun"></td>';if(isClosed(d))return`<td class="dc"><i class="sc sc-L" title="${esc(holOf(d).n)}">L</i></td>`;const c=r.cells[d];
+const cellH=(k,r,d)=>{if(dow(d)===0&&!r.cells[d]&&!(r.days&&r.days[d]&&canEditAtt(d)&&canKid(k.id)))return'<td class="dc sun"></td>';   /* Chủ nhật có ca 1-1 hoặc học bù chưa ghi: hiện nút + để điểm danh như các ngày khác */
+ if(isClosed(d))return`<td class="dc"><i class="sc sc-L" title="${esc(holOf(d).n)}">L</i></td>`;const c=r.cells[d];
  if(!c&&r.days&&r.days[d]&&canEditAtt(d)&&canKid(k.id))return`<td class="dc"><button class="dcell dnew" data-a="scopen" data-v="${k.id}|${d}" title="${vd(d)}: bấm để điểm danh" aria-label="Điểm danh ${vd(d)}">+</button></td>`;
  return`<td class="dc">${c?`<button class="dcell" data-a="scopen" data-v="${k.id}|${d}" title="${vd(d)}">${c.map(x=>`<i class="sc sc-${symCls(x)}">${x}</i>`).join('')}</button>`:''}</td>`};
 function ddSheet(){const t=S.dd,m=t.m,ds=mDates(m),rows=sheetRows(),L=canMoney(),p=pg('ddsh',rows,20);
