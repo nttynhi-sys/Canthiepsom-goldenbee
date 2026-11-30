@@ -56,6 +56,7 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Kỹ thuật: tìm nguyên nhân `z25-sd-bank` và `n2.js`. Chưa có yêu cầu tính năng nào đang chờ.
 
 ## 10. Nhật ký
+- 29/11 sửa lỗi giáo viên không điểm danh được ca Chủ nhật: ô Chủ nhật chưa ghi ở Bảng chấm công học sinh hiện nút +, thêm nút "Chủ nhật có ca" ở Điểm danh theo ngày. Không đổi lược đồ. Bài thử `z74`.
 - 28/11 Chấm công 1-1: tab mới ở Chấm công (tổng ca, có mặt, nghỉ P, KP… và công trên từng học sinh của mỗi giáo viên Fulltime, Partime) và bốn cột Ca 1-1 ở Bảng công tháng; Excel. Không đổi lược đồ. Bài thử `z72`.
 - 28/11 dạy thay: Partime được tính công và tiền ca dạy thay, Fulltime chỉ ghi công (không cộng tiền), giáo viên nghỉ không được tính ca đó; giáo viên dạy thay điểm danh được bé đúng ngày dạy thay. Không đổi lược đồ. Bài thử `z71`; `z59`, `z69` cập nhật (giáo viên dạy thay đặt là Partime).
 - 28/11 Lịch học (lưới 1-1 theo tuần) hiện dạy thay: học sinh, giờ dạy thay, giáo viên dạy thay và giáo viên được thay; xem theo giáo viên, bé, tổng hợp. Không đổi lược đồ. Bài thử `z70`.
