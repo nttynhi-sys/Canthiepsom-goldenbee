@@ -375,3 +375,6 @@ th{color:color-mix(in srgb,#00acc1 62%,var(--tx));background:color-mix(in srgb,#
 .dcell.dnew:hover{opacity:1;color:var(--ac)}
 .ls.subin{outline:1px solid var(--ac)}
 .ls.subout{background:transparent;border:1px dashed var(--bd);color:var(--mu)}
+.chipb{all:unset;box-sizing:border-box;cursor:pointer;display:inline-block;margin:1px;border-radius:999px}
+.chipb:hover .tag{filter:brightness(.95);outline:1px solid var(--ac)}
+.chipb:focus-visible{outline:2px solid var(--ac)}
