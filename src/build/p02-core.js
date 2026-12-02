@@ -116,6 +116,15 @@ async function exportPDF(name,html){
 /* ===== Sự kiện chung ===== */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=ACT[b.dataset.a];if(!f)return;if(f(b.dataset.v,b,e)!==false)render()});
 document.addEventListener('change',e=>{const t=e.target,c=t.dataset&&t.dataset.c;if(c&&CHG[c]&&CHG[c](t.value,t,e)!==false)render()});
-document.addEventListener('input',e=>{const t=e.target,i=t.dataset&&t.dataset.i;if(i&&INP[i]){INP[i](t.value,t);const id=t.id;render();const n=id&&$q('#'+id);if(n){n.focus();try{n.setSelectionRange(n.value.length,n.value.length)}catch(x){}}}});
+/* ô tìm kiếm (data-i): vẽ lại trang sau mỗi lần gõ. KHÔNG được vẽ lại khi bộ gõ tiếng Việt (Telex, VNI, Unikey, Gboard...) đang soạn chữ (isComposing),
+   vì ô nhập bị thay mới làm bộ gõ mất chữ đang soạn; xử lý khi soạn xong (compositionend). Giữ nguyên vị trí con trỏ sau khi vẽ lại. */
+let lastIn=null;
+function runIn(t,dedupe){if(!t||!t.dataset)return;const i=t.dataset.i;if(!i||!INP[i])return;const id=t.id,cur=id?$q('#'+id):t;if(!cur)return;
+ if(dedupe&&lastIn&&lastIn.id===id&&lastIn.v===cur.value)return;   /* compositionend báo lại giá trị input vừa xử lý */
+ lastIn={id,v:cur.value};let a=null,b=null;try{a=cur.selectionStart;b=cur.selectionEnd}catch(x){}
+ INP[i](cur.value,cur);render();const n=id&&$q('#'+id);
+ if(n){n.focus();try{const L=n.value.length;n.setSelectionRange(a==null?L:Math.min(a,L),b==null?L:Math.min(b,L))}catch(x){}}}
+document.addEventListener('input',e=>{if(e.isComposing)return;runIn(e.target)});
+document.addEventListener('compositionend',e=>{const t=e.target;setTimeout(()=>runIn(t,true),0)});
 document.addEventListener('submit',e=>{e.preventDefault();const f=FORM[e.target.id];if(f&&f(e.target,e)!==false)render()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modal){S.modal=null;render()}});
