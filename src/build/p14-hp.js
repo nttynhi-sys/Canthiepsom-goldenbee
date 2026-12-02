@@ -121,10 +121,10 @@ ACT.hdopen=v=>{if(!hdCan(v))return false;S.modal={t:'hd',id:v,m:CM}};
 CHG.hdm=v=>{if(S.modal&&S.modal.t==='hd'&&hdMonths().includes(v))S.modal.m=v};
 MODALS.hd=()=>{const id=S.modal.id,k=kidBy(id);if(!k||!hdCan(id)){S.modal=null;return''}
  const ck=(i,t)=>`<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="${i}" checked> ${t}</label>`;
- return mdl('Xuất phiếu thu học phí PDF · '+k.n,`<p class="sm mu" style="margin-bottom:10px">Tạo tệp PDF gồm học phí (có thời gian từng khoản, chi tiết phí dư tháng trước), lịch học cả tháng và mã QR thanh toán để gửi cho phụ huynh qua Zalo. Cần có mạng khi tạo tệp.</p>
+ return mdl('Xuất phiếu thu học phí PDF · '+k.n,`<p class="sm mu" style="margin-bottom:10px">Tạo tệp PDF hoặc ảnh PNG (một ảnh dài, gửi Zalo tiện) gồm học phí (có thời gian từng khoản, chi tiết phí dư tháng trước), lịch học cả tháng và mã QR thanh toán để gửi cho phụ huynh qua Zalo. Cần có mạng khi tạo tệp.</p>
  <div><label for="hd-m">Tháng</label><select id="hd-m" data-c="hdm">${opts(hdMonths().map(x=>[x,mLabel(x)]),S.modal.m)}</select></div>
  <div style="margin:10px 0">${ck('hd-f','Học phí của tháng (thời gian, chi tiết phí dư, đã đóng, còn phải đóng)')}${ck('hd-q','Mã QR chuyển khoản (có sẵn số tiền còn phải đóng)')}${ck('hd-l','Lịch học cả tháng (dạng lịch, mỗi ô một ngày)')}</div>
- <div class="acts" style="justify-content:flex-end"><button class="btn" type="button" data-a="mx">Đóng</button><button class="btn p" type="button" data-a="hdpdf">Tạo PDF</button></div>`)};
+ <div class="acts" style="justify-content:flex-end"><button class="btn" type="button" data-a="mx">Đóng</button><button class="btn p" type="button" data-a="hdpdf">Xuất PDF</button><button class="btn p" type="button" data-a="hdimg">Xuất ảnh (PNG)</button></div>`)};
 /* các số của phiếu thu tháng m (dùng cả cho mã QR) */
 const hdLeft=(k,m)=>{const f=monthFee(k,m);return Math.max(0,f.due-f.paid)};
 const hdMemo=(k,m)=>kcode(k).split('-')[0]+' HP T'+m.slice(5)+' '+m.slice(0,4);
@@ -188,12 +188,13 @@ function hdHtml(k,m,opt){
   <p style="margin:6px 0 0;font-size:12px;color:#6b5f50">Tháng này: ${nBt?nBt+' ngày bán trú':''}${nBt&&n11?', ':''}${n11?n11+' buổi 1-1 (gồm học bù)':''}${!nBt&&!n11?'bé không có lịch học':''}. <span style="display:inline-block;width:10px;height:10px;background:#d9f0f2;border-radius:2px"></span> Bán trú <span style="display:inline-block;width:10px;height:10px;background:#e5f4e9;border-radius:2px;margin-left:6px"></span> Can thiệp 1-1 <span style="display:inline-block;width:10px;height:10px;background:#fff1cc;border-radius:2px;margin-left:6px"></span> Trung tâm nghỉ</p>`}
  return o+`<p style="margin-top:14px;font-size:11px;color:#6b5f50">Mọi thắc mắc xin liên hệ Trung tâm. Phiếu thu tạo từ hệ thống quản lý, số liệu theo lịch học và điểm danh tại ngày lập.</p>`}
 /* đọc các ô chọn ngay (đồng bộ) rồi tạo PDF ở nền: trả false để không vẽ lại hộp làm mất lựa chọn */
-async function hdRun(id,m,o){const k=kidBy(id);if(!k)return;
+async function hdRun(id,m,o,img){const k=kidBy(id);if(!k)return;
  try{if(o.q){const left=hdLeft(k,m);o.qr=await hdQrImg(left,hdMemo(k,m))}}catch(e){toast('Không tạo được mã QR, hãy kiểm tra kết nối mạng');return}
- await exportPDF('phieu-thu-hoc-phi-'+hdSlug(k.n)+'-'+m+'.pdf',hdHtml(k,m,o))}
-ACT.hdpdf=()=>{const md=S.modal;if(!md||md.t!=='hd'||!hdCan(md.id))return false;const o={f:$q('#hd-f').checked,l:$q('#hd-l').checked,q:$q('#hd-q').checked};
+ const nm='phieu-thu-hoc-phi-'+hdSlug(k.n)+'-'+m;await(img?exportImage(nm+'.png',hdHtml(k,m,o)):exportPDF(nm+'.pdf',hdHtml(k,m,o)))}
+const hdGo=img=>{const md=S.modal;if(!md||md.t!=='hd'||!hdCan(md.id))return false;const o={f:$q('#hd-f').checked,l:$q('#hd-l').checked,q:$q('#hd-q').checked};
  if(!o.f&&!o.l&&!o.q){toast('Hãy chọn ít nhất một phần để xuất');return false}
- hdRun(md.id,md.m,o);return false};
+ hdRun(md.id,md.m,o,img);return false};
+ACT.hdpdf=()=>hdGo(false);ACT.hdimg=()=>hdGo(true);
 /* --- góc nhìn phụ huynh --- */
 /* thẻ phí cọc cho phụ huynh: chỉ số tiền cọc của bé mình và trạng thái (đang giữ hay đã hoàn) */
 const depParent=k=>{const d=depOf(k);if(!(d.a>0))return'';

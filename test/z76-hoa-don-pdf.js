@@ -6,7 +6,7 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
  for(const role of ['tt','vp','ph']){
   const {b,page,errs}=await open();await login(page,role);
   const ev=(f,a)=>page.evaluate(f,a),W=ms=>page.waitForTimeout(ms||150);
-  const kid=await ev(()=>{const k=myKids().find(x=>x.st==='dang'&&DB.lich.some(l=>l.hs===x.id&&l.type==='11'))||myKids()[0];window.GB_QR='file://'+location.pathname.replace(/\/src\/build\/.*$/,'')+'/vendor/qrcode-generator/qrcode.js';window.__p=null;window.exportPDF=async(n,h)=>{window.__p={n,h}};
+  const kid=await ev(()=>{const k=myKids().find(x=>x.st==='dang'&&DB.lich.some(l=>l.hs===x.id&&l.type==='11'))||myKids()[0];window.GB_QR='file://'+location.pathname.replace(/\/src\/build\/.*$/,'')+'/vendor/qrcode-generator/qrcode.js';window.__p=null;window.exportPDF=async(n,h)=>{window.__p={n,h}};window.exportImage=async(n,h)=>{window.__p={n,h,img:1}};
    S.hp={tab:'tq',m:CM,st:'',q:''};go('hp');render();return{id:k.id,n:k.n}});
   await page.waitForSelector('[data-a="hdopen"]');
   ok(role+': có nút xuất hóa đơn PDF',(await page.$$('[data-a="hdopen"]')).length>0);
@@ -24,6 +24,10 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
   const P2=await ev(()=>window.__p);
   ok(role+': bỏ chọn học phí thì chỉ còn lịch tháng',!/CÒN PHẢI ĐÓNG/.test(P2.h)&&/Lịch học tháng/.test(P2.h));
   await ev(()=>{document.querySelector('#hd-l').checked=false});
+  /* xuất ảnh PNG: cùng nội dung, tên tệp .png */
+  await ev(()=>{window.__p=null});await page.click('[data-a="hdimg"]');await page.waitForFunction(()=>window.__p,null,{timeout:8000});
+  const PI=await ev(()=>window.__p);
+  ok(role+': xuất ảnh PNG cùng nội dung phiếu thu, tên tệp .png',PI.img===1&&/\.png$/.test(PI.n)&&/PHIẾU THU HỌC PHÍ/.test(PI.h)&&PI.n.replace(/\.png$/,'')===P.n.replace(/\.pdf$/,''),{n:PI.n,p:P.n});
   await ev(()=>{window.__p=null;document.querySelector('#hd-q').checked=false});await page.click('[data-a="hdpdf"]');await W(600);
   ok(role+': bỏ chọn hết thì không tạo thêm',(await ev(()=>window.__p))===null);
   ok(role+': không lỗi trang',errs.length===0,errs);
