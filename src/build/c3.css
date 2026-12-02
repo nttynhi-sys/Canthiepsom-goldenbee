@@ -378,3 +378,6 @@ th{color:color-mix(in srgb,#00acc1 62%,var(--tx));background:color-mix(in srgb,#
 .chipb{all:unset;box-sizing:border-box;cursor:pointer;display:inline-block;margin:1px;border-radius:999px}
 .chipb:hover .tag{filter:brightness(.95);outline:1px solid var(--ac)}
 .chipb:focus-visible{outline:2px solid var(--ac)}
+
+/* ghi chú điểm danh */
+.anb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}.anb input.an{flex:1;min-width:150px;max-width:340px}.anr{margin-top:4px}.anm{font-style:normal;font-size:10px;color:var(--o3,#047781);margin-left:2px;vertical-align:top}

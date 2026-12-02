@@ -14,8 +14,10 @@ INP.ddq=v=>{S.dd.q=v;S.pg.ddsh=1};CHG.ddpr=v=>{S.dd.pr=v;S.pg.ddsh=1};CHG.ddfl=v
 const cellH=(k,r,d)=>{if(dow(d)===0&&!r.cells[d]&&!(r.days&&r.days[d]&&canEditAtt(d)&&canKid(k.id)))return'<td class="dc sun"></td>';   /* Chủ nhật có ca 1-1 hoặc học bù chưa ghi: hiện nút + để điểm danh như các ngày khác */
  if(isClosed(d))return`<td class="dc"><i class="sc sc-L" title="${esc(holOf(d).n)}">L</i></td>`;const c=r.cells[d];
  if(!c&&r.days&&r.days[d]&&canEditAtt(d)&&canKid(k.id))return`<td class="dc"><button class="dcell dnew" data-a="scopen" data-v="${k.id}|${d}" title="${vd(d)}: bấm để điểm danh" aria-label="Điểm danh ${vd(d)}">+</button></td>`;
- return`<td class="dc">${c?`<button class="dcell" data-a="scopen" data-v="${k.id}|${d}" title="${vd(d)}">${c.map(x=>`<i class="sc sc-${symCls(x)}">${x}</i>`).join('')}</button>`:''}</td>`};
-function ddSheet(){const t=S.dd,m=t.m,ds=mDates(m),rows=sheetRows(),L=canMoney(),p=pg('ddsh',rows,20);
+ const an=((typeof AN_IDX==='object'&&AN_IDX)||{})[d+'|'+k.id];
+ return`<td class="dc">${c?`<button class="dcell" data-a="scopen" data-v="${k.id}|${d}" title="${vd(d)}${an?': '+esc(an.join(' · ')):''}">${c.map(x=>`<i class="sc sc-${symCls(x)}">${x}</i>`).join('')}${an?'<i class="anm" aria-label="Có ghi chú">✎</i>':''}</button>`:''}</td>`};
+let AN_IDX=null;
+function ddSheet(){AN_IDX=anIndex();const t=S.dd,m=t.m,ds=mDates(m),rows=sheetRows(),L=canMoney(),p=pg('ddsh',rows,20);
  const T=rows.reduce((a,x)=>({inv:a.inv+x.inv,lost:a.lost+x.r.lost,ref:a.ref+x.r.refund,none:a.none+x.r.none,cm:a.cm+x.r.cm,ab:a.ab+x.r.p+x.r.kp+x.r.tt+x.r.bv}),{inv:0,lost:0,ref:0,none:0,cm:0,ab:0});
  const need=rows.filter(x=>x.r.refund>0).length,done=rows.filter(x=>x.r.refund>0&&DB.set[x.k.id+'|'+m]&&DB.set[x.k.id+'|'+m].amt===x.r.refund).length;
  const kp=L?`<div class="grid">${kpi('Học phí '+mLow(m),fmt(T.inv),rows.length+' trẻ có lịch học')}${kpi('Phí mất do nghỉ',fmt(T.lost),'nghỉ không phép và nghỉ có phép')}${kpi('Hoàn trừ vào tháng sau',fmt(T.ref),'đã ghi '+done+'/'+need+' khoản','ok')}${kpi('Lượt chưa ghi',T.none,'cần điểm danh bổ sung',T.none?'er':'ok')}</div>`:`<div class="grid">${kpi('Trẻ có lịch',rows.length,mLabel(m))}${kpi('Lượt có mặt',T.cm,'')}${kpi('Lượt nghỉ',T.ab,'P, KP, TT/GV nghỉ, nhập viện')}${kpi('Lượt chưa ghi',T.none,'cần điểm danh bổ sung',T.none?'er':'ok')}</div>`;

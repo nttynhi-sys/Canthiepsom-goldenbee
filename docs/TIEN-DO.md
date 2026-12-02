@@ -56,6 +56,7 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Kỹ thuật: tìm nguyên nhân `z25-sd-bank` và `n2.js`. Chưa có yêu cầu tính năng nào đang chờ.
 
 ## 10. Nhật ký
+- 02/12 ghi chú điểm danh từng buổi (ví dụ "Nghỉ nhưng học bù"): giáo viên ghi được kể cả khi chấm có mặt; hiện ở Điểm danh, Bảng chấm công, Chấm công 1-1, cổng phụ huynh và phiếu thu. Không đổi lược đồ (collection `atn`). Bài thử `z79`, `cloud-diem-danh-ghi-chu`.
 - 02/12 sửa lỗi gõ tiếng Việt ở các ô tìm kiếm (chữ bị lặp, mất dấu do trang vẽ lại khi bộ gõ đang soạn chữ); con trỏ không nhảy về cuối khi sửa giữa chuỗi. Không đổi lược đồ. Bài thử `z77`.
 - 02/12 phiếu thu học phí: thêm xuất ảnh PNG gói trong một trang A4 (tự thu nhỏ, lịch tháng gọn) bên cạnh PDF để gửi Zalo; tách `pdfBoxMake` dùng chung. Không đổi lược đồ. Bài thử `z76`.
 - 02/12 phiếu thu học phí PDF (đổi tên từ hóa đơn): cột thời gian từ … đến …, chi tiết phí dư tháng trước (P, KP, bù, công tính phí), mã QR VietQR có sẵn số tiền và nội dung; thêm `vendor/qrcode-generator`. Không đổi lược đồ. Bài thử `z76`.
