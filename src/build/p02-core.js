@@ -90,12 +90,23 @@ function pdfCuts(box){const bw=box.offsetWidth,pageH=Math.floor(bw*841.89/595.28
   while(again&&g++<40){again=false;for(const x of blk)if(x[0]<end-1&&x[1]>end+1&&x[0]>start+pageH*.3){end=x[0];again=true}}
   end=Math.floor(end);cuts.push(end);start=end}
  cuts.push(total);return{cuts,bw}}
+function pdfBoxMake(html){
+  const box=document.createElement('div');box.className='pdfbox';box.style.cssText='position:fixed;left:-12000px;top:0;width:794px;padding:34px 38px;background:#fff;color:#1d1a16;font:13.5px/1.55 "Be Vietnam Pro",system-ui,sans-serif';
+  box.innerHTML=`<div style="display:flex;gap:12px;align-items:center;border-bottom:3px solid #f4d133;padding-bottom:10px;margin-bottom:14px"><img src="${LOGO}" style="width:58px;height:58px"><div><div style="font:700 15px 'Baloo 2','Be Vietnam Pro',sans-serif;color:#c8372b;text-transform:uppercase">${esc(DB.cfg.name)}</div><div style="font-size:12px;color:#6b5f50">${esc(DB.cfg.addr||'')}${DB.cfg.tel?' · ĐT '+esc(DB.cfg.tel):''} · Hotline: 0979796361</div><div style="font-size:12px;color:#6b5f50">Hồ sơ in từ hệ thống quản lý · ngày ${vd(TODAY)}</div></div></div>`+html;
+  document.body.appendChild(box);return box}
+/* xuất ảnh PNG gói trong đúng MỘT trang (tỉ lệ A4, tiện gửi Zalo): nội dung dài hơn một trang thì thu nhỏ vừa khung, không chia ảnh */
+async function exportImage(name,html){
+ toast('Đang tạo ảnh...');
+ try{await loadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+  const box=pdfBoxMake(html);let cv;try{cv=await html2canvas(box,{scale:3,backgroundColor:'#ffffff',logging:false})}finally{box.remove()}
+  const pw=cv.width,ph=Math.round(pw*841.89/595.28),k=Math.min(1,ph/cv.height),w=Math.round(cv.width*k),h=Math.round(cv.height*k),
+   out=document.createElement('canvas');out.width=pw;out.height=ph;const g=out.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,pw,ph);g.imageSmoothingQuality='high';g.drawImage(cv,Math.round((pw-w)/2),0,w,h);
+  const bl=await new Promise(ok=>out.toBlob(ok,'image/png'));if(!bl)throw new Error('png');
+  await saveFile(name,bl)}catch(e){toast('Không tạo được ảnh, hãy kiểm tra kết nối mạng')}}
 async function exportPDF(name,html){
  toast('Đang tạo PDF...');
  try{await loadLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');await loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
-  const box=document.createElement('div');box.className='pdfbox';box.style.cssText='position:fixed;left:-12000px;top:0;width:794px;padding:34px 38px;background:#fff;color:#1d1a16;font:13.5px/1.55 "Be Vietnam Pro",system-ui,sans-serif';
-  box.innerHTML=`<div style="display:flex;gap:12px;align-items:center;border-bottom:3px solid #f4d133;padding-bottom:10px;margin-bottom:14px"><img src="${LOGO}" style="width:58px;height:58px"><div><div style="font:700 15px 'Baloo 2','Be Vietnam Pro',sans-serif;color:#c8372b;text-transform:uppercase">${esc(DB.cfg.name)}</div><div style="font-size:12px;color:#6b5f50">${esc(DB.cfg.addr||'')}${DB.cfg.tel?' · ĐT '+esc(DB.cfg.tel):''} · Hotline: 0979796361</div><div style="font-size:12px;color:#6b5f50">Hồ sơ in từ hệ thống quản lý · ngày ${vd(TODAY)}</div></div></div>`+html;
-  document.body.appendChild(box);
+  const box=pdfBoxMake(html);
   let cv,pc;try{pc=pdfCuts(box);cv=await html2canvas(box,{scale:2,backgroundColor:'#ffffff',logging:false})}finally{box.remove()}
   const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'pt',format:'a4'}),W=pdf.internal.pageSize.getWidth(),sc=cv.width/pc.bw,n=pc.cuts.length-1;
   for(let i=0;i<n;i++){const y0=Math.round(pc.cuts[i]*sc),y1=i===n-1?cv.height:Math.round(pc.cuts[i+1]*sc),h=y1-y0;if(h<=0)continue;
