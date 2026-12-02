@@ -120,7 +120,7 @@ function settle(k,m){
   put(x.d,CL[code]);r[code]++;
   if(code==='cm')continue;
   const o=feeOf(k,x.kind,x.d,x.sid,code,m);
-  r.rows.push({d:x.d,kind:x.kind,slot:x.slot,code,note:o.note,rf:o.rf,ls:o.ls});
+  r.rows.push({d:x.d,sid:x.sid,kind:x.kind,slot:x.slot,code,note:o.note,rf:o.rf,ls:o.ls});
   r.refund+=o.rf;r.lost+=o.ls}
  const hc=holCredit(k,m);if(hc>0){r.hol=hc;r.refund+=hc;r.rows.push({d:m+'-01',kind:'hol',slot:'',code:'tt',note:'Học phí đã lập trước, sau đó đặt ngày nghỉ lễ hoặc Trung tâm nghỉ: hoàn phần các ngày nghỉ',rf:hc,ls:0})}
  if(r.stop){r.hol=0;r.refund=0;r.rows.forEach(x=>{x.rf=0;x.note+=' (bé đã ngưng can thiệp: không hoàn)'})}
