@@ -68,14 +68,15 @@ function holCard(days){const xs=holUpcoming(days);
 /* Phí dư của tháng trước (khoản hoàn do bé nghỉ có phép, Trung tâm nghỉ, nhập viện): lấy khoản đã ghi vào công nợ tháng m, chưa ghi thì tính tạm từ điểm danh.
    Bé đã ngưng can thiệp thì không có phí dư (settle trả hoàn 0). */
 /* Số tiền trừ phí dư do người dùng nhập tay (DB.set[bé|tháng trước] có man:1, kể cả nhập 0): ưu tiên hơn số tự tính từ điểm danh; xem surManual ở p14-hp.js */
-function surplusPrev(k,m){const mk=(DB.set||{})[k.id+'|'+sm(m,-1)];
- if(mk&&mk.man)return{amt:Math.max(0,+mk.amt||0),posted:true,man:true};
- const posted=DB.lg.filter(e=>e.hs===k.id&&e.kind==='hoan'&&e.m===m);
- if(posted.length)return{amt:posted.reduce((s,e)=>s+e.amt,0),posted:true,hol:((DB.set||{})[k.id+'|'+sm(m,-1)]||{}).hol||0};
- if(k.st!=='dang')return{amt:0,posted:false};
- const s=settle(k,sm(m,-1));return{amt:s.refund,posted:false,hol:s.hol||0}}
+/* phí dư tháng trước trừ vào học phí tháng m = phần cơ bản (nhập tay, hoặc đã ghi vào sổ, hoặc tạm tính từ điểm danh) + hoàn muộn (late: khoản hoàn buổi học bù không thực hiện được, Trung tâm quyết định sau và ghi riêng vào học phí kỳ sau; không bao giờ bị tính lại hay bị số nhập tay ghi đè) */
+function surplusPrev(k,m){const mk=(DB.set||{})[k.id+'|'+sm(m,-1)],all=DB.lg.filter(e=>e.hs===k.id&&e.kind==='hoan'&&e.m===m),late=all.filter(e=>e.late).reduce((s,e)=>s+e.amt,0);
+ if(mk&&mk.man)return{amt:Math.max(0,+mk.amt||0)+late,posted:true,man:true,late};
+ const posted=all.filter(e=>!e.late);
+ if(posted.length)return{amt:posted.reduce((s,e)=>s+e.amt,0)+late,posted:true,hol:((DB.set||{})[k.id+'|'+sm(m,-1)]||{}).hol||0,late};
+ if(k.st!=='dang')return{amt:late,posted:false,late};
+ const s=settle(k,sm(m,-1));return{amt:s.refund+late,posted:false,hol:s.hol||0,late}}
 function feeBreak(k,m){const xs=schedF(k,m),gross=invoice(k,m),sp=surplusPrev(k,m),st=DB.lg.filter(e=>e.hs===k.id&&e.kind==='hp'&&e.m===m),xc=bxCharge(k,sm(m,-1));
- return{bt:xs.filter(x=>x.kind==='bt'&&!x.xtra).length,s11:xs.filter(x=>x.kind==='11'&&!x.inc).length,gross,xtra:xc.total,xitems:xc.items.filter(i=>i.on),sur:sp.amt,posted:sp.posted,due:Math.max(0,gross+xc.total-sp.amt),closed:holIn(m),
+ return{bt:xs.filter(x=>x.kind==='bt'&&!x.xtra).length,s11:xs.filter(x=>x.kind==='11'&&!x.inc).length,gross,xtra:xc.total,xitems:xc.items.filter(i=>i.on),sur:sp.amt,late:sp.late||0,posted:sp.posted,due:Math.max(0,gross+xc.total-sp.amt),closed:holIn(m),
   has:st.length>0,stored:st.reduce((s,e)=>s+e.amt,0)}}
 /* thẻ học phí tháng sau cho phụ huynh: học phí theo lịch, trừ phí dư tháng trước, số phải đóng */
 function feeNextCard(k){const nm=sm(CM,1),f=feeBreak(k,nm),pm=CM;
@@ -86,6 +87,6 @@ function feeNextCard(k){const nm=sm(CM,1),f=feeBreak(k,nm),pm=CM;
   ${row('Học phí theo lịch của bé',fmt(f.gross))}
   <p class="sm mu" style="margin:-2px 0 6px">${f.bt?f.bt+' ngày bán trú':''}${f.bt&&f.s11?', ':''}${f.s11?f.s11+' buổi 1-1 tính riêng':''}${f.closed.length?'. Đã trừ '+f.closed.length+' ngày Trung tâm nghỉ: '+f.closed.map(x=>vdm(x.d)+' '+esc(x.n)).join(', '):''}.</p>
   ${f.xtra?row('Học đột xuất '+mLow(pm)+' ('+f.xitems.map(i=>vdm(i.d)).join(', ')+')','+'+fmt(f.xtra)):''}
-  ${row('Trừ phí dư '+mLow(pm)+(f.posted?'':' (tạm tính)'),f.sur?'-'+fmt(f.sur):fmt(0),f.sur?'ok':'')}
+  ${((f.sur-f.late)>0||!f.late)?row('Trừ phí dư '+mLow(pm)+(f.posted?'':' (tạm tính)'),(f.sur-f.late)?'-'+fmt(f.sur-f.late):fmt(0),(f.sur-f.late)?'ok':''):''}${f.late?row('Hoàn buổi nghỉ chưa học bù được','-'+fmt(f.late),'ok'):''}
   ${row('Phải đóng',fmt(f.due),'ok')}
   <p class="sm mu" style="margin-top:6px">Học phí đóng trước đầu tháng. Phí dư là khoản hoàn do bé nghỉ có phép, Trung tâm nghỉ hoặc nhập viện có giấy. Số tạm tính có thể đổi nếu còn buổi chưa điểm danh.</p></div>`}

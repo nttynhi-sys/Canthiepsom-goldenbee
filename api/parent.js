@@ -198,6 +198,8 @@ async function put(me, b) {
     if (JSON.stringify(d === undefined ? null : d).length > 20000) throw deny('Dữ liệu quá lớn.');
     if (c === 'mk') {
       if (!SAFE_ID.test(r.id) || !isMine(d) || (old.mk.has(r.id) && !isMine(old.mk.get(r.id)))) throw deny();
+      /* hạn bù, số lần gia hạn và kết quả xử lý (hoàn, không hoàn) do Trung tâm quyết định: phụ huynh không được đặt hay sửa */
+      { const o = old.mk.get(r.id); for (const f of ['res', 'dl', 'ext']) { if (o && o[f] !== undefined) d[f] = o[f]; else delete d[f]; } }
     } else if (c === 'lich') {
       if (!SAFE_ID.test(r.id) || !isMine(d) || d.type !== 'bu' || typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date) || !slotOk(d.slot)) throw deny('Giờ học bù không hợp lệ.');
       const o = old.lich.get(r.id);

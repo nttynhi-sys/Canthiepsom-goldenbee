@@ -5,12 +5,12 @@ const who={ph:'Phụ huynh',gv:'Giáo viên',tt:'Trung tâm'};
 function syncMk(){DB.mk.forEach(r=>{if(r.s==='xn'){const l=DB.lich.find(x=>x.mk===r.id);if(l&&DB.att[l.date+'|'+l.id+'|'+r.hs]==='cm')r.s='xong'}})}
 const mkSteps=r=>`<div class="steps">${[['dk','1. Đăng ký'],['tt','2. Đề xuất giờ'],['xn','3. Xác nhận'],['xong','Đã học']].map(([k,l],i)=>{const cur=MKW.indexOf(r.s);return`<span class="stp ${r.s==='huy'?'':i<cur?'ok':i===cur?'on':''}">${l}</span>`}).join('')}</div>`;
 const mkOrigin=r=>{const l=DB.lich.find(x=>x.id===r.from.sid),c=DB.att[r.from.d+'|'+r.from.sid+'|'+r.hs];return DAYS[dow(r.from.d)]+' '+vdm(r.from.d)+' · '+slotLb(r.from.slot)+(c?' · '+AC[c]:'')};
-VIEWS.hb=()=>{syncMk();const h=S.hb=Object.assign({f:''},S.hb),all=DB.mk.filter(r=>canKid(r.hs)).sort((a,b)=>a.from.d<b.from.d?1:-1),list=all.filter(r=>!h.f||r.s===h.f),p=pg('hb',list,12);
+VIEWS.hb=()=>{syncMk();const h=S.hb=Object.assign({f:''},S.hb),all=DB.mk.filter(r=>canKid(r.hs)).sort((a,b)=>a.from.d<b.from.d?1:-1),dueIds=new Set(mkDue().map(x=>x.id)),list=all.filter(r=>!h.f||(h.f==='qua'?dueIds.has(r.id):r.s===h.f)),p=pg('hb',list,12);
  const cnt=k=>all.filter(r=>r.s===k).length;
  return head('Học bù',isPH()?'Đăng ký và chọn giờ học bù cho bé':'Quy trình học bù 3 bước: đăng ký, đề xuất giờ, xác nhận','<button class="btn p" data-a="mknew">Đăng ký học bù</button>')
- +`<div class="grid">${kpi('Chờ đề xuất giờ',cnt('dk'),'cần giáo viên hoặc Trung tâm xếp',cnt('dk')&&!isPH()?'er':'')}${kpi('Chờ phụ huynh chọn',cnt('tt'),'đã có giờ đề xuất')}${kpi('Đã xác nhận',cnt('xn'),'sắp học bù')}${kpi('Đã học bù',cnt('xong'),'hoàn tất','ok')}</div>`
- +`<div class="card"><div class="f2" style="margin-bottom:12px"><div><label for="hbf">Trạng thái</label><select id="hbf" data-c="hbf"><option value="">Tất cả</option>${opts(Object.entries(MKS).map(([k,v])=>[k,v[0]]),h.f)}</select></div></div>`
- +tbl(['Bé','Buổi nghỉ gốc','Người đăng ký','Lý do','Tiến độ',''],p.rows.map(r=>{const l=DB.lich.find(x=>x.mk===r.id);return`<tr class="k" data-a="mkopen" data-v="${r.id}"><td><b>${esc(kn(r.hs))}</b></td><td class="nw">${mkOrigin(r)}</td><td>${who[r.by]}</td><td>${esc(r.why)}</td><td>${r.s==='huy'?tg(MKS.huy[0],'gy'):mkSteps(r)}${l&&(r.s==='xn'||r.s==='xong')?`<div class="sm mu" style="margin-top:4px">Học bù ${vdm(l.date)} · ${slotLb(l.slot)}</div>`:''}</td><td class="nw">${r.s==='dk'&&!isPH()?`<button class="btn s p" data-a="mkprop" data-v="${r.id}">Đề xuất giờ</button>`:r.s==='tt'?`<button class="btn s" data-a="mkopen" data-v="${r.id}">${isPH()?'Chọn giờ':'Xem'}</button>`:''}</td></tr>`}).join(''),'Chưa có yêu cầu học bù nào.')+p.html
+ +`<div class="grid">${kpi('Chờ đề xuất giờ',cnt('dk'),'cần giáo viên hoặc Trung tâm xếp',cnt('dk')&&!isPH()?'er':'')}${kpi('Chờ phụ huynh chọn',cnt('tt'),'đã có giờ đề xuất')}${kpi('Đã xác nhận',cnt('xn'),'sắp học bù')}${kpi('Đã học bù',cnt('xong'),'hoàn tất','ok')}${canMoney()?kpi('Quá hạn, chờ xử lý',dueIds.size,'quyết định gia hạn hoặc hoàn phí',dueIds.size?'er':''):''}</div>`+mkDueCard()
+ +`<div class="card"><div class="f2" style="margin-bottom:12px"><div><label for="hbf">Trạng thái</label><select id="hbf" data-c="hbf"><option value="">Tất cả</option>${opts(Object.entries(MKS).map(([k,v])=>[k,v[0]]),h.f)}${canMoney()?'<option value="qua"'+(h.f==='qua'?' selected':'')+'>Quá hạn, chờ xử lý</option>':''}</select></div></div>`
+ +tbl(['Bé','Buổi nghỉ gốc','Người đăng ký','Lý do','Tiến độ',''],p.rows.map(r=>{const l=DB.lich.find(x=>x.mk===r.id);return`<tr class="k" data-a="mkopen" data-v="${r.id}"><td><b>${esc(kn(r.hs))}</b></td><td class="nw">${mkOrigin(r)}</td><td>${who[r.by]}</td><td>${esc(r.why)}</td><td>${r.s==='huy'?tg(r.res?'Không bù được':MKS.huy[0],'gy'):mkSteps(r)}${l&&(r.s==='xn'||r.s==='xong')?`<div class="sm mu" style="margin-top:4px">Học bù ${vdm(l.date)} · ${slotLb(l.slot)}</div>`:''}${mkRowNote(r)}</td><td class="nw">${dueIds.has(r.id)&&canMoney()?`<button class="btn s p" data-a="mkresopen" data-v="${r.id}">Xử lý</button>`:''}${r.s==='dk'&&!isPH()?`<button class="btn s p" data-a="mkprop" data-v="${r.id}">Đề xuất giờ</button>`:r.s==='tt'?`<button class="btn s" data-a="mkopen" data-v="${r.id}">${isPH()?'Chọn giờ':'Xem'}</button>`:''}</td></tr>`}).join(''),'Chưa có yêu cầu học bù nào.')+p.html
  +`<p class="note sm" style="margin-top:10px">Trung tâm chỉ giải quyết học bù khi hai bên cùng thỏa thuận.${feeTx(' Nếu không học bù, phí nghỉ được tính theo quy định ở mục Điểm danh.')}</p></div>`};
 CHG.hbf=v=>{S.hb.f=v;S.pg.hb=1};
 function mkCands(h){const out=[];for(const key in DB.att){const [d,sid,hs]=key.split('|');if(hs!==h||(isPH()&&d<addD(TODAY,-45)))continue;   /* nhân viên chọn được cả buổi nghỉ cũ hơn 45 ngày để nhập lại dữ liệu bù cũ */const c=DB.att[key];if(!['p','kp','tt'].includes(c))continue;const l=DB.lich.find(x=>x.id===sid&&x.type==='11');if(!l||mkFor(h,d,sid))continue;
@@ -33,12 +33,17 @@ function mkGV(r){const l=DB.lich.find(x=>x.id===r.from.sid);return(l&&l.gv)||(ki
 MODALS.mkd=()=>{const r=DB.mk.find(x=>x.id===S.modal.id);if(!r||!canKid(r.hs)){S.modal=null;return''}
  const open=r.s==='dk'||r.s==='tt',staff=!isPH();
  const props=r.props.map(p=>`<div class="rw"><span><b>${DAYN[dow(p.d)]} ${vd(p.d)}</b> · ${slotLb(p.slot)} · ${esc(sn(p.gv))}</span>${r.s==='tt'&&(isPH()||isLead())?`<button class="btn s p" data-a="mkpick" data-v="${r.id}|${p.id}">${isPH()?'Chọn giờ này':'Xác nhận thay phụ huynh'}</button>`:r.pick===p.id?tg('Đã chọn','ok'):''}</div>`).join('');
- return mdl('Học bù của bé '+kn(r.hs),`<p class="mu sm" style="margin-bottom:8px">Buổi nghỉ gốc: ${mkOrigin(r)}</p>${r.s==='huy'?tg(MKS.huy[0],'gy'):mkSteps(r)}
+ return mdl('Học bù của bé '+kn(r.hs),`<p class="mu sm" style="margin-bottom:8px">Buổi nghỉ gốc: ${mkOrigin(r)}</p>${r.s==='huy'?tg(r.res?'Không bù được':MKS.huy[0],'gy'):mkSteps(r)}${mkInfo(r)}
  <h3 style="margin-top:14px">Giờ đề xuất</h3>${props||'<p class="empty">Chưa có giờ đề xuất.</p>'}
  ${(r.s==='dk'||r.s==='tt')&&staff?`<div style="margin-top:10px"><button class="btn p" data-a="mkprop" data-v="${r.id}">${r.s==='tt'?'Đề xuất lại hoặc xếp lịch luôn':'Đề xuất hoặc xếp lịch luôn'}</button></div>`:''}
  <h3 style="margin-top:14px">Nhật ký</h3>${r.log.map(x=>`<div class="rw sm"><span>${vd(x.at)} · ${who[x.by]||x.by}</span><span>${esc(x.tx)}</span></div>`).join('')}
- ${open||r.s==='xn'?`<div class="acts" style="margin-top:14px;justify-content:flex-end"><button class="btn no" data-a="mkno" data-v="${r.id}">Không học bù</button></div>${feeTx('<p class="sm mu" style="margin-top:6px">Chọn “Không học bù” thì phí nghỉ được tính theo quy định, không còn được miễn vì học bù.</p>')}`:''}`)};
-ACT.mkno=v=>{const r=DB.mk.find(x=>x.id===v);if(!r)return;ask('Đóng yêu cầu học bù này?'+feeTx(' Phí nghỉ sẽ được tính theo quy định.'),()=>{DB.lich=DB.lich.filter(x=>x.mk!==v);r.s='huy';r.pick=null;r.log.push({at:TODAY,by:isPH()?'ph':'gv',tx:'Không học bù'});S.modal=null;toast('Đã đóng yêu cầu học bù')},'Đóng yêu cầu')};
+ ${mkActs(r,open)}`)};
+ACT.mkno=v=>{const r=DB.mk.find(x=>x.id===v);if(!r)return;
+ if(r.s==='xn'&&!r.res){   /* buổi bù đã xác nhận lịch: học phí đang được giữ cho buổi bù nên chỉ Trưởng Trung tâm hoặc Văn phòng quyết định, người khác gửi đề nghị */
+  if(canMoney()){S.modal={t:'mkres',id:v,fault:r.rq&&r.rq.by==='ph'?'ph':'tt',amt:null,err:'',ext:{d:'',t:'',g:mkGV(r)}};return}
+  if(r.rq){toast('Đã gửi đề nghị này rồi, chờ Trưởng Trung tâm hoặc Văn phòng xử lý');return false}
+  ask('Gửi đề nghị hủy lịch học bù? Buổi bù đã xác nhận nên Trưởng Trung tâm hoặc Văn phòng sẽ xem xét và xử lý học phí.',()=>{r.rq={by:isPH()?'ph':isLead()?'tt':'gv',at:TODAY};r.log.push({at:TODAY,by:isPH()?'ph':isLead()?'tt':'gv',tx:'Đề nghị hủy lịch học bù, chờ Trưởng Trung tâm hoặc Văn phòng xử lý'});toast('Đã gửi đề nghị, chờ Trưởng Trung tâm hoặc Văn phòng xử lý')},'Gửi đề nghị');return}
+ ask('Đóng yêu cầu học bù này?'+feeTx(' Phí nghỉ sẽ được tính theo quy định.'),()=>{DB.lich=DB.lich.filter(x=>x.mk!==v);r.s='huy';r.pick=null;r.log.push({at:TODAY,by:isPH()?'ph':'gv',tx:'Không học bù'});S.modal=null;toast('Đã đóng yêu cầu học bù')},'Đóng yêu cầu')};
 ACT.mkpick=v=>{const [id,pid]=v.split('|'),r=DB.mk.find(x=>x.id===id),p=r&&r.props.find(x=>x.id===pid);if(!p)return false;
  const x={id:'lb'+uid(),type:'bu',date:p.d,slot:p.slot,gv:p.gv,hs:r.hs,mk:r.id},c=conflict(x);
  if(c){toast('Giờ này không còn trống: '+c);r.props=r.props.filter(y=>y.id!==pid);return}
@@ -94,3 +99,98 @@ FORM.mkfillf=f=>{const m=S.modal,l0=DB.lich.find(x=>x.id===m.sid),v=f.elements.o
  if(c){m.err=c+'.';if(!v.startsWith('r|'))DB.mk=DB.mk.filter(y=>y.id!==rid);return}
  DB.lich=DB.lich.filter(l=>l.mk!==rid);DB.lich.push(x);r.props=[{id:'p0',d:m.d,slot:x.slot,gv:x.gv,by:'gv'}];r.pick='p0';r.s='xn';
  r.log.push({at:TODAY,by:isLead()?'tt':'gv',tx:'Xếp vào khung giờ của '+kn(m.h)+' vắng ngày '+vdm(m.d)});S.modal=null;toast('Đã xếp '+kn(r.hs)+' học bù vào '+slotLb(x.slot)+' ngày '+vdm(m.d))};
+
+/* ===== Học bù có hạn: hạn bù, quá hạn, quyết định gia hạn hoặc hoàn muộn (Trưởng Trung tâm và Văn phòng) =====
+   Buổi nghỉ đã xác nhận lịch bù thì học phí đang được giữ cho buổi bù (phí dư không hoàn). Nếu quá hạn hoặc bù không được thì vào hàng đợi "quá hạn, chờ xử lý":
+   gia hạn một lần (r.dl, r.ext) hoặc đóng lại (r.s='huy', r.res={t,amt,f,m,by,at,lg}). Tiền hoàn ghi riêng ở sổ học phí (kind hoan, late:1, m = tháng kế tiếp)
+   nên không đụng phí dư tháng nghỉ đã chốt và không bị tính hai lần (feeOf bỏ qua buổi có r.res). Hoàn tác được (mkresundo). */
+const mkLich=r=>DB.lich.find(x=>x.mk===r.id);
+const mkOrigCode=r=>DB.att[attKey(r.from.d,r.from.sid,r.hs)]||'';
+/* trạng thái hạn của yêu cầu đã xác nhận lịch: qua = cần Trưởng Trung tâm hoặc Văn phòng quyết định */
+function mkWait(r){const l=mkLich(r),dl=mkDl(r),code=l?(DB.att[l.date+'|'+l.id+'|'+r.hs]||''):'',done=!!l&&code==='cm',
+  qua=!done&&(!!r.rq||dl<TODAY||(!!l&&l.date<TODAY&&!!code)||(!!l&&l.date<addD(TODAY,-7)));
+ return{l,dl,code,done,qua,soon:!done&&!qua&&dl<=addD(TODAY,7)}}
+const mkDue=()=>DB.mk.filter(r=>r.s==='xn'&&!r.res&&kidBy(r.hs)&&mkWait(r).qua).sort((a,b)=>mkDl(a)<mkDl(b)?-1:1);
+const mkRowNote=r=>{
+ if(r.res)return`<div class="sm" style="margin-top:4px">${r.res.t==='hoan'?tg('Đã hoàn '+fmt(r.res.amt),'in'):tg('Không hoàn','gy')} <span class="mu">vào học phí ${mLow(r.res.m)}</span></div>`;
+ if(r.s!=='xn')return'';const w=mkWait(r);
+ return`<div class="sm mu" style="margin-top:4px">Hạn bù ${vd(w.dl)}${w.qua?' '+tg('Quá hạn','er'):w.soon?' '+tg('Sắp tới hạn','wa'):''}${r.ext?' · đã gia hạn':''}${r.rq?' · có đề nghị hủy':''}</div>`};
+/* câu mô tả trạng thái cho phiếu thu và thông báo */
+function mkStatusText(r){
+ if(r.res)return r.res.t==='hoan'?'Không bù được: đã hoàn '+fmt(r.res.amt)+' vào học phí '+mLow(r.res.m)+' ('+(r.res.f==='ph'?'phía phụ huynh':'phía Trung tâm hoặc giáo viên')+')':'Không bù được: không hoàn ('+(r.res.f==='ph'?'phía phụ huynh':'phía Trung tâm hoặc giáo viên')+')';
+ const w=mkWait(r),l=w.l;
+ if(r.s==='xong'||w.done)return'Đã học bù'+(l?' ngày '+vdm(l.date):'');
+ if(r.s==='xn')return w.qua?'Quá hạn bù, Trung tâm đang xem xét':'Đang chờ học bù'+(l?' ngày '+vdm(l.date):'')+', hạn đến '+vd(w.dl);
+ return MKS[r.s]?MKS[r.s][0]:''}
+/* tính tiền hoàn khi không bù được: phía Trung tâm hoặc giáo viên = ttRefund%; phía phụ huynh = như nghỉ ban đầu (P hoàn 70%, KP không hoàn); bé ngưng thì không hoàn */
+function mkResCalc(r,fault){const k=kidBy(r.hs),R=DB.cfg.rule,code=mkOrigCode(r),from=r.from;
+ if(!k)return{amt:0,base:0,why:'Không tìm thấy bé'};
+ const x=schedF(k,from.d.slice(0,7)).find(y=>y.d===from.d&&y.sid===from.sid&&y.kind==='11');
+ if(!x)return{amt:0,base:0,why:'Buổi này không tính học phí riêng (ngoài thời gian tính phí): không có gì để hoàn'};
+ if(x.inc)return{amt:0,base:0,why:'Ca 1-1 này nằm trong gói bán trú: không hoàn riêng'};
+ const f=feeSlot(k,from.sid);
+ if(k.st!=='dang')return{amt:0,base:f,why:'Bé đã ngưng can thiệp: không hoàn phí theo quy định'};
+ if(fault==='tt')return{amt:Math.round(f*R.ttRefund/100),base:f,why:'Phía Trung tâm hoặc giáo viên: hoàn '+R.ttRefund+'% phí buổi'};
+ if(code==='kp')return{amt:0,base:f,why:'Phía phụ huynh, buổi nghỉ ban đầu không phép: không hoàn'};
+ return{amt:Math.round(f*(100-R.pLoss)/100),base:f,why:'Phía phụ huynh: tính như nghỉ có phép, hoàn '+(100-R.pLoss)+'% phí buổi'}}
+const mkInfo=r=>{
+ if(r.res)return`<div class="note sm" style="margin-top:10px"><b>${esc(mkStatusText(r))}</b><br><span class="mu">Quyết định ngày ${vd(r.res.at)}. Khoản hoàn (nếu có) nằm trong học phí ${mLow(r.res.m)}.</span></div>`;
+ if(r.s!=='xn')return'';const w=mkWait(r);
+ return`<div class="note ${w.qua?'er ':''}sm" style="margin-top:10px">Hạn học bù: <b>${vd(w.dl)}</b>${r.ext?' (đã gia hạn)':' (mặc định hết tháng sau tháng nghỉ)'}.${w.qua?' <b>Quá hạn hoặc chưa học được:</b> Trưởng Trung tâm hoặc Văn phòng sẽ gia hạn hoặc quyết định hoàn phí.':' Trong thời gian này học phí của buổi nghỉ được giữ lại cho buổi bù.'}${r.rq?'<br>Có đề nghị hủy lịch bù ('+(who[r.rq.by]||'')+', '+vd(r.rq.at)+').':''}</div>`};
+const mkActs=(r,open)=>{
+ if(r.res)return canMoney()?`<div class="acts" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-a="mkresundo" data-v="${r.id}">Hoàn tác quyết định</button></div>`:'';
+ if(r.s==='xn'&&canMoney())return`<div class="acts" style="margin-top:14px;justify-content:flex-end"><button class="btn p" data-a="mkresopen" data-v="${r.id}">Xử lý: gia hạn hoặc không bù được</button></div>`;
+ return open||r.s==='xn'?`<div class="acts" style="margin-top:14px;justify-content:flex-end"><button class="btn no" data-a="mkno" data-v="${r.id}">${r.s==='xn'?'Đề nghị hủy lịch bù':'Không học bù'}</button></div>${r.s==='xn'?'<p class="sm mu" style="margin-top:6px">Buổi bù đã xác nhận nên Trưởng Trung tâm hoặc Văn phòng sẽ xem xét và xử lý học phí.</p>':feeTx('<p class="sm mu" style="margin-top:6px">Chọn “Không học bù” thì phí nghỉ được tính theo quy định, không còn được miễn vì học bù.</p>')}`:''};
+/* thẻ hàng đợi (Học bù của Trưởng Trung tâm, Học phí của Trưởng Trung tâm và Văn phòng) */
+function mkDueCard(){if(!canMoney())return'';const L=mkDue();if(!L.length)return'';
+ return`<div class="card"><h2>Buổi học bù quá hạn, chờ xử lý (${L.length})</h2><p class="sm mu" style="margin-bottom:8px">Buổi nghỉ đã hẹn học bù nhưng chưa học được: học phí buổi đó đang được giữ lại cho buổi bù. Hãy gia hạn một lần hoặc quyết định hoàn hay không hoàn (khoản hoàn vào học phí tháng kế tiếp).</p>`
+ +tbl(['Bé','Buổi nghỉ gốc','Lịch bù','Hạn bù','Ghi chú',''],L.map(r=>{const w=mkWait(r);return`<tr><td><b>${esc(kn(r.hs))}</b></td><td class="nw">${mkOrigin(r)}</td><td class="nw">${w.l?vdm(w.l.date)+' · '+slotLb(w.l.slot)+(w.code&&w.code!=='cm'?' ('+AC[w.code]+')':''):'Chưa có'}</td><td class="nw">${vd(w.dl)}</td><td class="sm">${r.rq?'Đề nghị hủy ('+(who[r.rq.by]||'')+')':''}${r.ext?' Đã gia hạn 1 lần':''}</td><td><button class="btn s p" data-a="mkresopen" data-v="${r.id}">Xử lý</button></td></tr>`}).join(''),'')+`</div>`}
+ACT.mkresopen=v=>{const r=DB.mk.find(x=>x.id===v);if(!r||!canMoney()||r.s!=='xn'||r.res)return false;S.modal={t:'mkres',id:v,fault:r.rq&&r.rq.by==='ph'?'ph':'tt',amt:null,err:'',ext:{d:'',t:'',g:mkGV(r)}}};
+CHG.mrf=v=>{if(!S.modal||S.modal.t!=='mkres')return false;S.modal.fault=v==='ph'?'ph':'tt';S.modal.amt=null;S.modal.err=''};
+CHG.mra=(v,t)=>{if(!S.modal||S.modal.t!=='mkres')return false;const n=String(v).replace(/[^\d]/g,'');S.modal.amt=n===''?0:+n;return false};
+CHG.mrext=(v,t)=>{if(!S.modal||S.modal.t!=='mkres')return false;S.modal.ext[t.name]=v;return false};
+MODALS.mkres=()=>{const m=S.modal,r=DB.mk.find(x=>x.id===m.id),k=r&&kidBy(r.hs);if(!r||!k||!canMoney()||r.res||r.s!=='xn'){S.modal=null;return''}
+ const w=mkWait(r),code=mkOrigCode(r),calc=mkResCalc(r,m.fault),amt=m.amt==null?calc.amt:m.amt,mm=sm(TODAY.slice(0,7),1),canExt=(r.ext||0)<1,needExt=m.fault==='ph'&&code==='tt'&&canExt,e=m.ext||{};
+ return mdl('Xử lý buổi học bù · '+k.n,`<p class="sm" style="margin-bottom:6px">Buổi nghỉ gốc: <b>${mkOrigin(r)}</b><br>Lịch bù: ${w.l?'<b>'+vdm(w.l.date)+' · '+slotLb(w.l.slot)+'</b>'+(w.code?' ('+(AC[w.code]||'')+')':' (chưa điểm danh)'):'chưa có'} · Hạn bù: <b>${vd(w.dl)}</b>${r.rq?'<br>Có đề nghị hủy từ '+(who[r.rq.by]||'')+' ngày '+vd(r.rq.at):''}</p>
+ <h3 style="margin-top:12px">1. Gia hạn (hẹn ngày bù mới)</h3>
+ ${canExt?`<div class="f2"><div><label class="sm" for="mr-d">Ngày bù mới</label><input id="mr-d" name="d" type="date" min="${TODAY}" value="${esc(e.d||'')}" data-c="mrext"></div><div><label class="sm" for="mr-t">Giờ bắt đầu</label><input id="mr-t" name="t" type="time" value="${esc(e.t||'')}" data-c="mrext"></div></div>
+ <div><label class="sm" for="mr-g">Giáo viên dạy bù</label><select id="mr-g" name="g" data-c="mrext">${opts(pool11().map(s=>[s.id,tName(s)]),e.g||mkGV(r))}</select></div>
+ <div class="acts" style="margin-top:8px"><button class="btn p" data-a="mkresext" data-v="${r.id}">Gia hạn và xếp lịch bù mới</button></div>`:'<p class="sm mu">Đã gia hạn một lần, không gia hạn thêm.</p>'}
+ <h3 style="margin-top:14px">2. Không bù được</h3>
+ <div><label class="sm" for="mr-f">Lý do không bù được thuộc về</label><select id="mr-f" data-c="mrf">${opts([['tt','Phía Trung tâm hoặc giáo viên (GV nghỉ, không xếp được lịch)'],['ph','Phía phụ huynh (hẹn rồi không đến, không sắp xếp được)']],m.fault)}</select></div>
+ <p class="sm mu" style="margin:6px 0">${esc(calc.why)}${calc.base?' · Phí buổi: '+fmt(calc.base):''}</p>
+ ${needExt?'<div class="note sm">Buổi này do giáo viên hoặc Trung tâm nghỉ: hãy <b>gia hạn một lần</b> trước, nếu vẫn không bù được do phụ huynh thì mới tính theo quy tắc nghỉ có phép.</div>':`<div><label class="sm" for="mr-a">Số tiền hoàn (₫), sửa được</label><input id="mr-a" type="text" inputmode="numeric" value="${amt?fnum(amt):''}" placeholder="0" data-c="mra" style="max-width:200px;text-align:right"></div>`}
+ <div class="err" role="alert">${esc(m.err||'')}</div>
+ <div class="acts" style="justify-content:flex-end;margin-top:8px"><button class="btn" data-a="mx">Đóng</button><button class="btn no" data-a="mkreskhong" data-v="${r.id}" ${needExt?'disabled':''}>Không hoàn</button><button class="btn p" data-a="mkreshoan" data-v="${r.id}" ${needExt||amt<=0?'disabled':''}>Hoàn ${fmt(amt)} vào học phí ${mLow(mm)}</button></div>
+ <p class="sm mu" style="margin-top:6px">Khoản hoàn được ghi riêng vào học phí ${mLow(mm)} của bé và hiện rõ trên phiếu thu. Có thể hoàn tác quyết định ở hộp Học bù của bé.</p>`)};
+function mkNotifyParent(r,t,b){const k=kidBy(r.hs);if(!k||!pkeyOf(k))return;DB.nt.push({id:'n'+uid(),aud:'ph',tg:k.id,t,b,by:U.id,at:TODAY,pin:false})}
+ACT.mkresext=v=>{const m=S.modal,r=DB.mk.find(x=>x.id===v),k=r&&kidBy(r.hs);if(!r||!k||!canMoney()||r.res||r.s!=='xn'||(r.ext||0)>=1)return false;
+ const e=m.ext||{},d=String(e.d||''),t=String(e.t||''),g=e.g||mkGV(r);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!t){m.err='Hãy nhập đủ ngày và giờ bù mới.';return}
+ if(d<TODAY){m.err='Ngày bù mới không được ở quá khứ.';return}
+ if(!slotValid(t)){m.err=slotMsg+'.';return}
+ let l=mkLich(r);const x=Object.assign({},l||{id:'lb'+uid(),type:'bu',hs:r.hs,mk:r.id},{date:d,slot:t,gv:g}),c=conflict(x);
+ if(c){m.err=DAYN[dow(d)]+' '+vd(d)+' '+t+': '+c;return}
+ DB.lich=DB.lich.filter(y=>y.mk!==r.id);DB.lich.push(x);r.props=[{id:'p0',d,slot:t,gv:g,by:'tt'}];r.pick='p0';r.dl=addD(sm(d.slice(0,7),1)+'-01',-1);r.ext=(r.ext||0)+1;delete r.rq;r.s='xn';
+ r.log.push({at:TODAY,by:'tt',tx:'Gia hạn học bù một lần: hẹn ngày '+vdm(d)+' '+t+' (hạn đến '+vd(r.dl)+')'});
+ mkNotifyParent(r,'Gia hạn học bù cho bé '+k.n,'Trung tâm gia hạn buổi học bù cho buổi nghỉ ngày '+vd(r.from.d)+': lịch bù mới '+DAYN[dow(d)]+' '+vd(d)+' lúc '+slotLb(t)+'. Hạn học bù đến '+vd(r.dl)+'.');
+ S.modal=null;toast('Đã gia hạn và xếp lịch bù mới')};
+function mkResolve(id,hoan){const m=S.modal,r=DB.mk.find(x=>x.id===id),k=r&&kidBy(r.hs);if(!r||!k||!canMoney()||r.res||r.s!=='xn')return;
+ const calc=mkResCalc(r,m.fault),code=mkOrigCode(r);
+ if(m.fault==='ph'&&code==='tt'&&(r.ext||0)<1){m.err='Hãy gia hạn một lần trước khi tính theo quy tắc nghỉ có phép.';return}
+ let amt=hoan?(m.amt==null?calc.amt:m.amt):0;amt=Math.max(0,Math.round(+amt)||0);
+ if(hoan&&amt<=0){m.err='Hãy nhập số tiền hoàn lớn hơn 0, hoặc chọn Không hoàn.';return}
+ if(hoan&&amt>(calc.base||0)){m.err='Số tiền hoàn không được vượt phí của buổi ('+fmt(calc.base||0)+').';return}
+ const mm=sm(TODAY.slice(0,7),1),fault=m.fault;
+ ask(hoan?'Hoàn '+fmt(amt)+' cho buổi nghỉ '+vdm(r.from.d)+' của '+k.n+' vào học phí '+mLow(mm)+'?':'Xác nhận KHÔNG hoàn cho buổi nghỉ '+vdm(r.from.d)+' của '+k.n+'?',()=>{
+  let lg='';if(amt>0){const e={id:'e'+uid(),hs:r.hs,date:TODAY,kind:'hoan',amt,m:mm,note:'Hoàn buổi nghỉ '+vdm(r.from.d)+' ('+(AC[code]||'nghỉ')+') do chưa học bù được, trừ vào học phí '+mLow(mm),late:1,mk:r.id};DB.lg.push(e);lg=e.id}
+  DB.lich=DB.lich.filter(y=>y.mk!==r.id);r.res={t:amt>0?'hoan':'khong',amt,f:fault,m:mm,by:U.id,at:TODAY,lg};r.s='huy';r.pick=null;delete r.rq;
+  r.log.push({at:TODAY,by:'tt',tx:'Không bù được ('+(fault==='ph'?'phía phụ huynh':'phía Trung tâm hoặc giáo viên')+'): '+(amt>0?'hoàn '+fmt(amt)+' vào học phí '+mLow(mm):'không hoàn')});
+  mkNotifyParent(r,'Buổi học bù không thực hiện được',amt>0?'Buổi nghỉ ngày '+vd(r.from.d)+' của bé '+k.n+' không học bù được. Trung tâm hoàn '+fmt(amt)+' vào học phí '+mLow(mm)+'. Phụ huynh xem chi tiết ở phiếu thu học phí.':'Buổi nghỉ ngày '+vd(r.from.d)+' của bé '+k.n+' không học bù được và không có khoản hoàn theo quy định. Phụ huynh cần hỏi thêm xin liên hệ Trung tâm.');
+  S.modal=null;toast(amt>0?'Đã hoàn '+fmt(amt)+' vào học phí '+mLow(mm):'Đã đóng buổi bù, không hoàn')},'Xác nhận')}
+ACT.mkreshoan=v=>{mkResolve(v,true)};
+ACT.mkreskhong=v=>{mkResolve(v,false)};
+ACT.mkresundo=v=>{const r=DB.mk.find(x=>x.id===v);if(!r||!r.res||!canMoney())return false;
+ ask('Hoàn tác quyết định này?'+(r.res.amt>0?' Khoản hoàn '+fmt(r.res.amt)+' trong học phí '+mLow(r.res.m)+' sẽ bị gỡ.':'')+' Yêu cầu học bù quay về “Chờ đề xuất giờ” để xếp lại.',()=>{
+  if(r.res.lg)DB.lg=DB.lg.filter(e=>e.id!==r.res.lg);
+  delete r.res;r.s='dk';r.pick=null;r.log.push({at:TODAY,by:'tt',tx:'Hoàn tác quyết định không bù được'});toast('Đã hoàn tác')},'Hoàn tác')};

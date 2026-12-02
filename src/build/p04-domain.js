@@ -90,7 +90,10 @@ const schedF=(k,m)=>sched(k,m).filter(x=>feeOn(k,x.d));
 /* Học phí tháng = số ca 1-1 tính riêng × giá ca + số ngày bán trú × giá ngày bán trú (gồm sẵn 1 ca 1-1 mỗi ngày); raw=true: bỏ qua thời gian tính phí riêng (tính trọn tháng) */
 function invoice(k,m,raw){if(k.st!=='dang'||(raw?k.sd:feeStartM(k)).slice(0,7)>m)return 0;const xs=raw?sched(k,m):schedF(k,m);
  return xs.filter(x=>x.kind==='11'&&!x.inc).reduce((a,x)=>a+feeSlot(k,x.sid),0)+xs.filter(x=>x.kind==='bt'&&!x.xtra).length*kidBt(k)}
-const makeupFor=(h,d,s)=>DB.mk.find(r=>r.hs===h&&r.from.d===d&&r.from.sid===s&&(r.s==='xn'||r.s==='xong'));
+/* Học bù: buổi nghỉ gốc (ngày d, buổi s) được coi là đã có thỏa thuận bù khi yêu cầu ở trạng thái xn (đã xác nhận lịch), xong (đã học bù), hoặc đã được Trung tâm xử lý riêng khi không bù được (r.res: tiền hoàn đã ghi riêng ở sổ học phí, kind hoan, late:1, nên phí dư tháng nghỉ không tính lại buổi này).
+   Hạn bù mặc định hết tháng sau tháng nghỉ (r.dl khi đã gia hạn). Buổi đã xác nhận lịch nhưng quá hạn hoặc bù không được thì chờ Trưởng Trung tâm hoặc Văn phòng quyết định (p13-hb.js, mkRes). */
+const makeupFor=(h,d,s)=>DB.mk.find(r=>r.hs===h&&r.from.d===d&&r.from.sid===s&&(r.s==='xn'||r.s==='xong'||r.res));
+const mkDl=r=>r.dl||addD(sm(r.from.d.slice(0,7),2)+'-01',-1);
 const CL={cm:'x',p:'P',kp:'K',tt:'N',bv:'V'};
 /* Nhập viện có giấy, ngày bán trú: phí bán trú (không gồm ca 1-1) hoàn bvRefund% (mặc định 50%), riêng phí ca 1-1 trong ngày hoàn bvRefund11% (mặc định 100%) */
 const bv11=R=>{const v=R&&R.bvRefund11;return v==null||v===''||isNaN(+v)?100:Math.max(0,Math.min(100,+v))};
@@ -98,6 +101,7 @@ function feeOf(k,kind,d,sid,code,m){
  const R=DB.cfg.rule,f=feeSlot(k,sid),dAll=kidBt(k),dCN=Math.min(DB.cfg.pbtDay11||0,dAll);
  let rf=0,ls=0,note='';
  if(kind==='11'){const mk=makeupFor(k.id,d,sid);
+  if(mk&&mk.res)return{rf:0,ls:0,note:'Không bù được: '+(mk.res.t==='hoan'?'đã hoàn '+fmt(mk.res.amt)+' vào học phí '+mLow(mk.res.m):'không hoàn')+' (xử lý riêng ở mục Học bù)'};
   if(code==='p'){if(mk)note='Đã thỏa thuận học bù nên không tính phí nghỉ';else{rf=f*(100-R.pLoss)/100;ls=f*R.pLoss/100;note='Có phép: mất '+R.pLoss+'% phí buổi, hoàn '+(100-R.pLoss)+'% trừ vào học phí tháng sau'}}
   else if(code==='kp'){if(mk)note='Đã thỏa thuận học bù nên không tính phí nghỉ';else{ls=f;note='Không phép: mất 100% phí buổi'}}
   else if(code==='tt'){if(mk)note='Trung tâm hoặc giáo viên nghỉ, hai bên đã thỏa thuận học bù';else{rf=f*R.ttRefund/100;note='Trung tâm hoặc giáo viên nghỉ, không học bù: hoàn '+R.ttRefund+'% phí buổi'}}}

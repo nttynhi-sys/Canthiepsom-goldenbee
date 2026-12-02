@@ -192,6 +192,14 @@ let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; console.log('
   const pw = (rows, dels, tok) => call('parent', { action: 'put', rows, dels }, tok || TA);
   const mkRow = (id, hs) => ({ collection: 'mk', id, data: { id, hs, s: 'dk', by: 'ph', props: [], log: [] } });
   ok('put: tạo yêu cầu học bù cho bé của mình', (await pw([mkRow('mk20', 'hs001')])).code === 200 && E.recs.get('mk|mk20').data.hs === 'hs001');
+  /* hạn bù, số lần gia hạn và kết quả xử lý (hoàn, không hoàn) là quyết định của Trung tâm: phụ huynh không được đặt hay sửa */
+  put(E.recs, 'mk', 'mk40', { id: 'mk40', hs: 'hs001', s: 'huy', by: 'ph', props: [], log: [], dl: '2026-12-31', ext: 1, res: { t: 'hoan', amt: 100000, m: '2026-12' } });
+  const fg = await pw([{ collection: 'mk', id: 'mk40', data: { id: 'mk40', hs: 'hs001', s: 'xn', by: 'ph', props: [], log: [], res: null, dl: '2020-01-01', ext: 0 } }]);
+  const kp = E.recs.get('mk|mk40').data;
+  ok('put: phụ huynh không sửa được hạn bù, số lần gia hạn, kết quả hoàn của yêu cầu học bù (giữ nguyên)', fg.code === 200 && kp.res && kp.res.amt === 100000 && kp.dl === '2026-12-31' && kp.ext === 1, JSON.stringify(kp));
+  const fg2 = await pw([{ collection: 'mk', id: 'mk41', data: { id: 'mk41', hs: 'hs001', s: 'xn', by: 'ph', props: [], log: [], res: { t: 'hoan', amt: 1 }, dl: '2030-01-01', ext: 5 } }]);
+  const k41 = E.recs.get('mk|mk41').data;
+  ok('put: yêu cầu mới không được kèm hạn bù hoặc kết quả hoàn do phụ huynh tự đặt', fg2.code === 200 && !('res' in k41) && !('dl' in k41) && !('ext' in k41), JSON.stringify(k41));
   ok('put: không tạo yêu cầu cho bé của người khác (403)', (await pw([mkRow('mk21', 'hs004')])).code === 403 && !E.recs.has('mk|mk21'));
   ok('put: không ghi đè yêu cầu của bé khác (403)', (await pw([mkRow('mk9', 'hs001')])).code === 403 && E.recs.get('mk|mk9').data.hs === 'hs004');
   ok('put: cả lô bị từ chối nếu một dòng sai, không ghi dòng nào', (await pw([mkRow('mk22', 'hs001'), mkRow('mk23', 'hs004')])).code === 403 && !E.recs.has('mk|mk22'));
