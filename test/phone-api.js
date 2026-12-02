@@ -45,6 +45,7 @@ let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; console.log('
   R('sess', 's1', { id: 's1', k: 'hs001', note: 'Tốt' }); R('sess', 's2', { id: 's2', k: 'hs004', note: 'Khá' });
   R('rp', 'r1', { id: 'r1', hs: 'hs001', s: 'gui' }); R('rp', 'r2', { id: 'r2', hs: 'hs001', s: 'nhap' }); R('rp', 'r3', { id: 'r3', hs: 'hs004', s: 'gui' });
   R('mk', 'mk1', { id: 'mk1', hs: 'hs001', s: 'dk' }); R('mk', 'mk9', { id: 'mk9', hs: 'hs004', s: 'xn' });
+  R('atn', '2026-11-02|l1|hs001', 'Nghỉ nhưng học bù'); R('atn', '2026-11-02|l2|hs004', 'ghi chú của bé khác');
   R('att', '2026-11-02|l1|hs001', 'p'); R('att', '2026-11-02|l2|hs004', 'cm'); R('att', '2026-11-03|G1|hs002', 'cm');
   R('nt', 'n1', { id: 'n1', aud: 'ph', tg: 'all', t: 'Chung' }); R('nt', 'n2', { id: 'n2', aud: 'ph', tg: 'hs001', t: 'Riêng An' }); R('nt', 'n3', { id: 'n3', aud: 'ph', tg: 'hs004', t: 'Riêng Dũng' });
   R('nt', 'n4', { id: 'n4', aud: 'nb', tg: 'all', t: 'Nội bộ' }); R('nt', 'n5', { id: 'n5', aud: 'ph', tg: 'G1', t: 'Lớp Ong non' }); R('nt', 'n6', { id: 'n6', aud: 'ph', tg: 'G2', t: 'Lớp Ong mật' });
@@ -143,6 +144,7 @@ let pass = 0, fail = 0; const ok = (n, c, x) => { if (c) { pass++; console.log('
   ok('parent A: nhận được danh sách ngày nghỉ của Trung tâm', ids('hol') === 'hl1');
   ok('parent A: lịch, buổi học, kế hoạch chỉ của bé mình', ids('lich') === 'l1,l3' && ids('sess') === 's1' && ids('plans') === 'p1' && ids('mk') === 'mk1');
   ok('parent A: chỉ báo cáo đã gửi, không có bản nháp hay của bé khác', ids('rp') === 'r1');
+  ok('parent A: ghi chú điểm danh chỉ của bé mình, không có của bé khác', ids('atn') === '2026-11-02|l1|hs001' && !JSON.stringify((J.records || []).filter(r => r.collection === 'atn')).includes('bé khác'));
   ok('parent A: điểm danh của các bé mình', ids('att') === '2026-11-02|l1|hs001,2026-11-03|G1|hs002');
   ok('parent A: thông báo cho phụ huynh đúng đối tượng (chung, bé mình, lớp mình)', ids('nt') === 'n1,n2,n5');
   ok('parent A: dấu đã đọc chỉ của mình', ids('rd') === 'n1|ph|a@x.vn');

@@ -104,6 +104,7 @@ async function snapshot(me, since, known) {
     ['plans:k', 'sess:k', 'mk:hs', 'lich:hs', 'sub:hs', 'bx:hs'].forEach(s => { const [c, f] = s.split(':'); job.push(['records', 'collection=eq.' + c + '&data->>' + f + '=' + inList(ids) + sf]); });
     job.push(['records', 'collection=eq.rp&data->>hs=' + inList(ids) + '&data->>s=eq.gui' + sf]);
     job.push(['records', 'collection=eq.att&' + orList(ids, i => 'id.like.*|' + i) + sf]);
+    job.push(['records', 'collection=eq.atn&' + orList(ids, i => 'id.like.*|' + i) + sf]);   /* ghi chú điểm danh của giáo viên: chỉ của bé thuộc tài khoản */
     job.push(['money', 'collection=eq.set&' + orList(ids, i => 'id.like.' + i + '|*') + sm]);
     job.push(['money', 'collection=eq.kpr&id=' + inList(ids) + sm]);   /* giá riêng từng bé: chỉ của bé thuộc tài khoản */
     job.push(['money', 'collection=eq.dep&id=' + inList(ids) + sm]);   /* phí cọc từng bé: chỉ của bé thuộc tài khoản (số tiền và ngày hoàn) */
@@ -137,7 +138,7 @@ async function snapshot(me, since, known) {
         else if (since) records.push({ collection: c, id: r.id, data: { id: r.id, gone: 1 }, updated_at: r.updated_at });
         return;
       }
-      if (c === 'att' && !ids.includes(String(r.id).split('|')[2])) return;
+      if ((c === 'att' || c === 'atn') && !ids.includes(String(r.id).split('|')[2])) return;
       if (c === 'rd' && !String(r.id).endsWith('|' + me.pid)) return;
       records.push(r);
     });
