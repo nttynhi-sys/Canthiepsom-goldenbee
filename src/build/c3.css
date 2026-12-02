@@ -381,3 +381,6 @@ th{color:color-mix(in srgb,#00acc1 62%,var(--tx));background:color-mix(in srgb,#
 
 /* ghi chú điểm danh */
 .anb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}.anb input.an{flex:1;min-width:150px;max-width:340px}.anr{margin-top:4px}.anm{font-style:normal;font-size:10px;color:var(--o3,#047781);margin-left:2px;vertical-align:top}
+
+/* Chấm công 1-1: dòng tổng và dòng chi tiết các buổi */
+.ccsum td{background:var(--bg2,#faf6ea);border-top:2px solid var(--bd,#e2d8c5)}.ccdet td{background:var(--bg2,#faf6ea)}

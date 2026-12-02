@@ -13,14 +13,16 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
    S.cc={tab:'m11',m};go('cc');render();
    if(r==='gv')return{hs:base.hs,gv:base.gv,m};
    S.cc.tab='m11';render();return{hs:base.hs,gv:base.gv,m}},role);
+  await ev(()=>{for(let i=0;i<40;i++){const b=[...document.querySelectorAll('[data-a="ccdeta"]')].find(x=>/Mở mọi/.test(x.textContent));if(!b)break;b.click()}});   /* chi tiết các ngày chỉ hiện khi bấm Chi tiết */
   await page.waitForSelector('.chipb');
   const n=await page.$$eval('.chipb',e=>e.length);
   ok(role+': các ngày của bé ở Chấm công 1-1 là nút bấm được',n>0,n);
   /* ngày sắp tới và Chủ nhật có nút */
   const D=await ev(p=>{const days=[...document.querySelectorAll('.chipb')].map(x=>x.dataset.v.split('|')[1]);return{fut:days.some(d=>d>TODAY),sun:days.some(d=>dow(d)===0),n:days.length}},P);
   ok(role+': có cả ngày sắp tới và ngày Chủ nhật bấm được',D.fut&&D.sun,D);
+  await ev(()=>{S.cc.m=sm(CM,-1);render();if(!document.querySelector('.chipb')){for(let i=0;i<40;i++){const b=[...document.querySelectorAll('[data-a="ccdeta"]')].find(x=>/Mở mọi/.test(x.textContent));if(!b)break;b.click()}}});await W(200);   /* tháng trước: mọi ngày đã qua */
   /* bấm một ngày đã qua: mở hộp, ghi có mặt */
-  const sel=await ev(p=>{const el=[...document.querySelectorAll('.chipb')].find(x=>{const d=x.dataset.v.split('|')[1];return d<TODAY&&!DB.att[d+'|'+(DB.lich.find(l=>l.hs===x.dataset.v.split('|')[0]&&((l.type==='11'&&l.day===dow(d))||(l.type==='bu'&&l.date===d)))||{}).id+'|'+x.dataset.v.split('|')[0]]});return el?el.dataset.v:null},P);
+  const sel=await ev(p=>{const el=[...document.querySelectorAll('.chipb')].find(x=>{const [h,d]=x.dataset.v.split('|');return d<TODAY&&dow(d)!==0});if(!el)return null;const [h,d]=el.dataset.v.split('|'),l=DB.lich.find(y=>y.hs===h&&((y.type==='11'&&y.day===dow(d))||(y.type==='bu'&&y.date===d)));Object.keys(DB.att).filter(k=>k.startsWith(d+'|')&&k.endsWith('|'+h)).forEach(k=>delete DB.att[k]);render();return el.dataset.v},P);
   ok(role+': có ngày đã qua chưa điểm danh để thử',!!sel,sel);
   await page.click('.chipb[data-v="'+sel+'"]');await page.waitForSelector('.stb');
   const dis=await page.$$eval('.stb .st[disabled]',e=>e.length);
