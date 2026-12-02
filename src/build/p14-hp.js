@@ -174,14 +174,14 @@ function hdHtml(k,m,opt){
   /* lịch tháng dạng lưới tuần (T2 đến CN), mỗi ô một ngày: chỉ dùng kiểu trực tiếp để html2canvas vẽ đúng */
   const closed={};holIn(m).forEach(x=>{closed[x.d]=x.n||'Nghỉ'});const by={};xs.forEach(x=>{(by[x.d]=by[x.d]||[]).push(x)});
   const cn=['T2','T3','T4','T5','T6','T7','CN'],
-   chip=(t,s,bg,fg)=>`<div style="margin-top:3px;padding:2px 4px;border-radius:5px;background:${bg};color:${fg};font-size:10px;line-height:1.25"><b>${t}</b>${s?`<div style="font-size:9px;opacity:.85">${s}</div>`:''}</div>`,
+   chip=(t,s,bg,fg)=>opt.compact?`<div style="margin-top:2px;padding:1px 3px;border-radius:4px;background:${bg};color:${fg};font-size:9px;line-height:1.2"><b>${t}</b></div>`:`<div style="margin-top:3px;padding:2px 4px;border-radius:5px;background:${bg};color:${fg};font-size:10px;line-height:1.25"><b>${t}</b>${s?`<div style="font-size:9px;opacity:.85">${s}</div>`:''}</div>`,
    cell=d=>{if(d<first||d>last)return`<td style="border:1px solid #e2d8c5;background:#faf8f2"></td>`;
     const w=dow(d),cl=closed[d],it=(by[d]||[]).slice().sort((a,c)=>a.kind==='bt'?-1:c.kind==='bt'?1:tmin(a.slot)-tmin(c.slot));
     const inner=cl?chip('Nghỉ',esc(cl),'#fff1cc','#8a5a00'):it.map(x=>{const l=DB.lich.find(y=>y.id===x.sid);
      if(x.kind==='bt')return chip('Bán trú',BTLB+(x.xtra?' · đột xuất':''),'#d9f0f2','#03464c');
      const g=l?effGv(l,x.d):'',sl=effSlot(l||{slot:x.slot},x.d);
      return chip((x.kind==='bu'?'Học bù ':'1-1 ')+slotLb(sl),g?esc(given(sn(g))):'','#e5f4e9','#1e5a37')}).join('');
-    return`<td style="border:1px solid #e2d8c5;vertical-align:top;padding:4px;height:64px;${w===0?'background:#fdf6f4;':''}"><div style="font-size:11px;font-weight:700;color:${w===0?'#c8372b':'#6b5f50'}">${+d.slice(8)}</div>${inner}</td>`},
+    return`<td style="border:1px solid #e2d8c5;vertical-align:top;padding:3px;height:${opt.compact?40:64}px;${w===0?'background:#fdf6f4;':''}"><div style="font-size:11px;font-weight:700;color:${w===0?'#c8372b':'#6b5f50'}">${+d.slice(8)}</div>${inner}</td>`},
    weeks=[];for(let d=monOf(first);d<=last;d=addD(d,7))weeks.push(d);
   const nBt=xs.filter(x=>x.kind==='bt').length,n11=xs.filter(x=>x.kind!=='bt').length;
   o+=h2('Lịch học '+mLow(m))+`<table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr>${cn.map(c=>`<th style="border:1px solid #e2d8c5;background:#faf6ea;padding:4px;font-size:11px">${c}</th>`).join('')}</tr></thead><tbody>${weeks.map(w=>`<tr>${[0,1,2,3,4,5,6].map(i=>cell(addD(w,i))).join('')}</tr>`).join('')}</tbody></table>
@@ -190,7 +190,7 @@ function hdHtml(k,m,opt){
 /* đọc các ô chọn ngay (đồng bộ) rồi tạo PDF ở nền: trả false để không vẽ lại hộp làm mất lựa chọn */
 async function hdRun(id,m,o,img){const k=kidBy(id);if(!k)return;
  try{if(o.q){const left=hdLeft(k,m);o.qr=await hdQrImg(left,hdMemo(k,m))}}catch(e){toast('Không tạo được mã QR, hãy kiểm tra kết nối mạng');return}
- const nm='phieu-thu-hoc-phi-'+hdSlug(k.n)+'-'+m;await(img?exportImage(nm+'.png',hdHtml(k,m,o)):exportPDF(nm+'.pdf',hdHtml(k,m,o)))}
+ const nm='phieu-thu-hoc-phi-'+hdSlug(k.n)+'-'+m;await(img?exportImage(nm+'.png',hdHtml(k,m,Object.assign({},o,{compact:true}))):exportPDF(nm+'.pdf',hdHtml(k,m,o)))}
 const hdGo=img=>{const md=S.modal;if(!md||md.t!=='hd'||!hdCan(md.id))return false;const o={f:$q('#hd-f').checked,l:$q('#hd-l').checked,q:$q('#hd-q').checked};
  if(!o.f&&!o.l&&!o.q){toast('Hãy chọn ít nhất một phần để xuất');return false}
  hdRun(md.id,md.m,o,img);return false};
