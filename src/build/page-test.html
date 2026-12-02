@@ -3717,11 +3717,11 @@ ACT.hdopen=v=>{if(!hdCan(v))return false;S.modal={t:'hd',id:v,m:CM}};
 CHG.hdm=v=>{if(S.modal&&S.modal.t==='hd'&&hdMonths().includes(v))S.modal.m=v};
 MODALS.hd=()=>{const id=S.modal.id,k=kidBy(id);if(!k||!hdCan(id)){S.modal=null;return''}
  const ck=(i,t)=>`<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="${i}" checked> ${t}</label>`;
- return mdl('Xuất hóa đơn PDF · '+k.n,`<p class="sm mu" style="margin-bottom:10px">Tạo tệp PDF gồm học phí, lịch học và thời khóa biểu của bé để gửi cho phụ huynh qua Zalo. Cần có mạng khi tạo tệp.</p>
+ return mdl('Xuất hóa đơn PDF · '+k.n,`<p class="sm mu" style="margin-bottom:10px">Tạo tệp PDF gồm học phí và lịch học cả tháng của bé để gửi cho phụ huynh qua Zalo. Cần có mạng khi tạo tệp.</p>
  <div><label for="hd-m">Tháng</label><select id="hd-m" data-c="hdm">${opts(hdMonths().map(x=>[x,mLabel(x)]),S.modal.m)}</select></div>
- <div style="margin:10px 0">${ck('hd-f','Học phí của tháng (chi tiết, trừ phí dư, đã đóng, còn phải đóng)')}${ck('hd-l','Lịch học trong tháng (từng ngày)')}${ck('hd-t','Thời khóa biểu cố định hằng tuần')}</div>
+ <div style="margin:10px 0">${ck('hd-f','Học phí của tháng (chi tiết, trừ phí dư, đã đóng, còn phải đóng)')}${ck('hd-l','Lịch học cả tháng (dạng lịch, mỗi ô một ngày)')}</div>
  <div class="acts" style="justify-content:flex-end"><button class="btn" type="button" data-a="mx">Đóng</button><button class="btn p" type="button" data-a="hdpdf">Tạo PDF</button></div>`)};
-/* khối HTML của hóa đơn; opt={f,l,t} chọn phần cần in */
+/* khối HTML của hóa đơn; opt={f,l} chọn phần cần in */
 function hdHtml(k,m,opt){
  const f=monthFee(k,m),b=feeBreak(k,m),xs=schedF(k,m),th='style="text-align:left;padding:5px 8px;border-bottom:2px solid #e2d8c5;background:#faf6ea"',td='style="padding:5px 8px;border-bottom:1px solid #eee6d3"',tr='style="padding:5px 8px;border-bottom:1px solid #eee6d3;text-align:right;white-space:nowrap"';
  const h2=t=>`<h3 style="margin:16px 0 6px;font:700 14px 'Baloo 2','Be Vietnam Pro',sans-serif;color:#c8372b">${t}</h3>`;
@@ -3743,15 +3743,24 @@ function hdHtml(k,m,opt){
   ${b.closed.length?`<p style="margin:6px 0 0;font-size:12px;color:#6b5f50">Đã trừ ${b.closed.length} ngày Trung tâm nghỉ: ${b.closed.map(x=>vdm(x.d)+' ('+esc(x.n)+')').join(', ')}.</p>`:''}
   <p style="margin:6px 0 0;font-size:12px;color:#6b5f50">Học phí đóng trước đầu tháng. Phí dư (nghỉ có phép, Trung tâm nghỉ) được trừ vào học phí tháng sau.</p>`}
  if(opt.l){
-  const closed=holIn(m),days={};xs.forEach(x=>{(days[x.d]=days[x.d]||[]).push(x)});closed.forEach(x=>{if(!days[x.d])days[x.d]=[]});
-  const ds=Object.keys(days).sort(),lab=x=>{const l=DB.lich.find(y=>y.id===x.sid),g=l?effGv(l,x.d):'',nm=g?given(sn(g)):'';
-   return x.kind==='bt'?'Bán trú '+BTLB+(x.xtra?' (học đột xuất)':''):(x.kind==='bu'?'Học bù':'1-1')+' '+slotLb(effSlot(l||{slot:x.slot},x.d))+(nm?' · '+esc(nm):'')+(x.inc?' (nằm trong gói bán trú)':'')};
-  o+=h2('Lịch học '+mLow(m))+(ds.length?`<table style="width:100%;border-collapse:collapse"><thead><tr><th ${th}>Ngày</th><th ${th}>Nội dung</th></tr></thead><tbody>${ds.map(d=>{const cl=holIn(m).find(x=>x.d===d);
-   return`<tr><td ${td}><b>${vdm(d)}</b> · ${DAYN[dow(d)]}</td><td ${td}>${cl&&!days[d].length?'<span style="color:#8a5a00">Trung tâm nghỉ'+(cl.n?' ('+esc(cl.n)+')':'')+'</span>':days[d].map(lab).join('<br>')}</td></tr>`}).join('')}</tbody></table>`:'<p class="sm">Bé không có lịch học trong tháng này.</p>')}
- if(opt.t)o+=h2('Thời khóa biểu cố định của bé')+kidWeek(k);
+  /* lịch tháng dạng lưới tuần (T2 đến CN), mỗi ô một ngày: chỉ dùng kiểu trực tiếp để html2canvas vẽ đúng */
+  const closed={};holIn(m).forEach(x=>{closed[x.d]=x.n||'Nghỉ'});const by={};xs.forEach(x=>{(by[x.d]=by[x.d]||[]).push(x)});
+  const first=m+'-01',last=addD(sm(m,1)+'-01',-1),cn=['T2','T3','T4','T5','T6','T7','CN'],
+   chip=(t,s,bg,fg)=>`<div style="margin-top:3px;padding:2px 4px;border-radius:5px;background:${bg};color:${fg};font-size:10px;line-height:1.25"><b>${t}</b>${s?`<div style="font-size:9px;opacity:.85">${s}</div>`:''}</div>`,
+   cell=d=>{if(d<first||d>last)return`<td style="border:1px solid #e2d8c5;background:#faf8f2"></td>`;
+    const w=dow(d),cl=closed[d],it=(by[d]||[]).slice().sort((a,c)=>a.kind==='bt'?-1:c.kind==='bt'?1:tmin(a.slot)-tmin(c.slot));
+    const inner=cl?chip('Nghỉ',esc(cl),'#fff1cc','#8a5a00'):it.map(x=>{const l=DB.lich.find(y=>y.id===x.sid);
+     if(x.kind==='bt')return chip('Bán trú',BTLB+(x.xtra?' · đột xuất':''),'#d9f0f2','#03464c');
+     const g=l?effGv(l,x.d):'',sl=effSlot(l||{slot:x.slot},x.d);
+     return chip((x.kind==='bu'?'Học bù ':'1-1 ')+slotLb(sl),g?esc(given(sn(g))):'','#e5f4e9','#1e5a37')}).join('');
+    return`<td style="border:1px solid #e2d8c5;vertical-align:top;padding:4px;height:64px;${w===0?'background:#fdf6f4;':''}"><div style="font-size:11px;font-weight:700;color:${w===0?'#c8372b':'#6b5f50'}">${+d.slice(8)}</div>${inner}</td>`},
+   weeks=[];for(let d=monOf(first);d<=last;d=addD(d,7))weeks.push(d);
+  const nBt=xs.filter(x=>x.kind==='bt').length,n11=xs.filter(x=>x.kind!=='bt').length;
+  o+=h2('Lịch học '+mLow(m))+`<table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr>${cn.map(c=>`<th style="border:1px solid #e2d8c5;background:#faf6ea;padding:4px;font-size:11px">${c}</th>`).join('')}</tr></thead><tbody>${weeks.map(w=>`<tr>${[0,1,2,3,4,5,6].map(i=>cell(addD(w,i))).join('')}</tr>`).join('')}</tbody></table>
+  <p style="margin:6px 0 0;font-size:12px;color:#6b5f50">Tháng này: ${nBt?nBt+' ngày bán trú':''}${nBt&&n11?', ':''}${n11?n11+' buổi 1-1 (gồm học bù)':''}${!nBt&&!n11?'bé không có lịch học':''}. <span style="display:inline-block;width:10px;height:10px;background:#d9f0f2;border-radius:2px"></span> Bán trú <span style="display:inline-block;width:10px;height:10px;background:#e5f4e9;border-radius:2px;margin-left:6px"></span> Can thiệp 1-1 <span style="display:inline-block;width:10px;height:10px;background:#fff1cc;border-radius:2px;margin-left:6px"></span> Trung tâm nghỉ</p>`}
  return o+`<p style="margin-top:14px;font-size:11px;color:#6b5f50">Mọi thắc mắc xin liên hệ Trung tâm. Hóa đơn tạo từ hệ thống quản lý, số liệu theo lịch học và điểm danh tại ngày lập.</p>`}
-ACT.hdpdf=()=>{const md=S.modal;if(!md||md.t!=='hd'||!hdCan(md.id))return false;const k=kidBy(md.id),o={f:$q('#hd-f').checked,l:$q('#hd-l').checked,t:$q('#hd-t').checked};
- if(!o.f&&!o.l&&!o.t){toast('Hãy chọn ít nhất một phần để xuất');return false}
+ACT.hdpdf=()=>{const md=S.modal;if(!md||md.t!=='hd'||!hdCan(md.id))return false;const k=kidBy(md.id),o={f:$q('#hd-f').checked,l:$q('#hd-l').checked};
+ if(!o.f&&!o.l){toast('Hãy chọn ít nhất một phần để xuất');return false}
  exportPDF('hoa-don-'+ascii(k.n).replace(/\s+/g,'-')+'-'+md.m+'.pdf',hdHtml(k,md.m,o));return false};
 /* --- góc nhìn phụ huynh --- */
 /* thẻ phí cọc cho phụ huynh: chỉ số tiền cọc của bé mình và trạng thái (đang giữ hay đã hoàn) */
