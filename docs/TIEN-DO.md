@@ -56,6 +56,7 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Kỹ thuật: tìm nguyên nhân `z25-sd-bank` và `n2.js`. Chưa có yêu cầu tính năng nào đang chờ.
 
 ## 10. Nhật ký
+- 02/12 hóa đơn học phí PDF gửi Zalo cho phụ huynh (học phí, lịch học tháng, thời khóa biểu): nút ở Học phí học sinh, Sổ học phí, mục Học phí của phụ huynh. Không đổi lược đồ. Bài thử `z76`.
 - 29/11 sửa lỗi giáo viên không điểm danh được ca Chủ nhật: ô Chủ nhật chưa ghi ở Bảng chấm công học sinh hiện nút +, thêm nút "Chủ nhật có ca" ở Điểm danh theo ngày. Không đổi lược đồ. Bài thử `z74`.
 - 29/11 Chấm công 1-1: bấm vào ngày của bé để điểm danh ngay tại trang (mọi ngày, kể cả Chủ nhật, ngày sắp tới). Không đổi lược đồ. Bài thử `z75`.
 - 28/11 Chấm công 1-1: tab mới ở Chấm công (tổng ca, có mặt, nghỉ P, KP… và công trên từng học sinh của mỗi giáo viên Fulltime, Partime) và bốn cột Ca 1-1 ở Bảng công tháng; Excel. Không đổi lược đồ. Bài thử `z72`.
