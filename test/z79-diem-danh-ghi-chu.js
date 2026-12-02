@@ -39,7 +39,7 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
   await ev(p=>{ACT.scopen(p.hs+'|'+p.d);render()},P);await W();
   ok(role+': hộp sửa nhanh một ô có ô ghi chú với nội dung đã lưu',(await page.$eval('.mdl input.an',e=>e.value))==='Nghỉ nhưng học bù');
   /* Chấm công 1-1: chip ngày có ghi chú */
-  await ev(p=>{S.modal=null;S.cc={tab:'m11',m:p.d.slice(0,7)};go('cc');render()},P);await W();
+  await ev(p=>{S.modal=null;S.cc={tab:'m11',m:p.d.slice(0,7)};go('cc');render();for(let i=0;i<40;i++){const b=[...document.querySelectorAll('[data-a="ccdeta"]')].find(x=>/Mở mọi/.test(x.textContent));if(!b)break;b.click()}},P);await W();
   const ch=await ev(p=>{const els=[...document.querySelectorAll('.chipb[data-v="'+p.hs+'|'+p.d+'"]')].map(el=>({t:el.title,x:el.textContent}));return els.find(e=>/Ghi chú/.test(e.t))||els[0]||null},P);
   ok(role+': Chấm công 1-1: ngày có ghi chú hiện dấu ✎ và nội dung',ch&&/✎/.test(ch.x)&&/Nghỉ nhưng học bù/.test(ch.t),ch);
   /* không ghi chú được cho bé không phải của mình (giáo viên) */
