@@ -104,3 +104,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Điểm danh: lưu người chấm và khóa chấm đè ca 1-1 nhiều giáo viên; bé bán trú có ca 1-1 điểm danh riêng Học bán trú và Học 1-1 (`z85`, `cloud-diem-danh-nguoi-cham`).
 - Học bù: nút "Sửa ngày giờ học bù" cho buổi đã xếp nhầm (đổi ngày, giờ, giáo viên; điểm danh chuyển theo) (`z86-sua-ngay-gio-hoc-bu`).
 - Học bù: tự xóa đề xuất khi bé đã đi học đúng buổi gốc hoặc đã học bù (`z87-xoa-de-xuat-hoc-bu-thua`).
+- Học bù: bảng theo tháng, gom theo giáo viên, đánh số thứ tự, xếp theo tên bé (`z88-hoc-bu-bang-theo-gv`).

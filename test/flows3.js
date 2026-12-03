@@ -40,7 +40,7 @@ const res=[];const ok=(n,c,x)=>{res.push((c?'PASS ':'FAIL ')+n+(x!==undefined?' 
  ok('gv bấm chấm công không ghi được công',!(await ev(g=>DB.ts[g+'|'+WD],gv)));
  // Học bù: propose for own kid
  await ev(g=>{const k=DB.kids.find(x=>x.gv===g&&x.st==='dang');const l=DB.lich.find(x=>x.hs===k.id&&x.type==='11');const d=addD(WD,-2);const dd=isW(d)?d:addD(d,-1);DB.att[dd+'|'+l.id+'|'+k.id]='p';mkMake(k.id,dd,l.id,'Test');render()},gv);
- await nav('hb');
+ await nav('hb');await ev(()=>{S.hb=Object.assign(S.hb||{},{m:''});render()});
  const mkid=await ev(g=>DB.mk.filter(r=>r.s==='dk'&&canKid(r.hs)).pop().id,gv);
  await page.click(`[data-a="mkprop"][data-v="${mkid}"]`);await page.waitForSelector('#mkpf');
  const cbs=await page.$$('#mkpf input[type=checkbox]');ok('free slots suggested',cbs.length>0,cbs.length);
@@ -77,7 +77,7 @@ const res=[];const ok=(n,c,x)=>{res.push((c?'PASS ':'FAIL ')+n+(x!==undefined?' 
  const rid=await ev(()=>DB.mk[DB.mk.length-1].id);
  const tch=await ev(k=>kidBy(k).gv,kid);
  await as(await ev(t=>stBy(t).em,tch));
- await nav('hb');await page.click(`[data-a="mkprop"][data-v="${rid}"]`);await page.waitForSelector('#mkpf');
+ await nav('hb');await ev(()=>{S.hb=Object.assign(S.hb||{},{m:''});render()});await page.click(`[data-a="mkprop"][data-v="${rid}"]`);await page.waitForSelector('#mkpf');
  const cb2=await page.$$('#mkpf input[type=checkbox]');await cb2[0].check();await page.click('#mkpf button[type=submit]');await W(80);
  ok('teacher proposes',(await ev(i=>DB.mk.find(r=>r.id===i).s,rid))==='tt');
  await as(info.pe);await nav('hb');

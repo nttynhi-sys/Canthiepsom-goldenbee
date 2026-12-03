@@ -391,3 +391,6 @@ table.sheet tfoot .sumrow td{background:var(--card2,#faf6ea);border-top:2px soli
 
 .s11t{font-style:normal;font-size:9px;font-weight:700;color:var(--mu,#777);margin:0 1px 0 3px;vertical-align:middle}
 .atby{margin-top:3px}
+
+/* Học bù: các bảng của từng giáo viên thẳng cột */
+.hbt table{table-layout:fixed;width:100%}.hbt th:nth-child(1){width:44px}.hbt th:nth-child(2){width:17%}.hbt th:nth-child(3){width:21%}.hbt th:nth-child(4){width:19%}.hbt th:nth-child(6){width:11%}.hbt th:nth-child(7){width:12%}.hbt th:nth-child(8){width:104px}.hbt td{white-space:normal}
