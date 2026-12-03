@@ -2898,9 +2898,9 @@ const mkBtn=(d,s,k)=>{const cur=DB.att[attKey(d,s.sid,k.id)];if(s.kind!=='11'||s
  return(r?`<button class="btn s" data-a="nav" data-v="hb">Học bù: ${esc(MKS[r.s]?MKS[r.s][0]:'')}</button>`:`<button class="btn s" data-a="mkfrom" data-v="${d}|${s.sid}|${k.id}">Tạo yêu cầu học bù</button>`)+' '+fill};
 ACT.att=v=>{const [d,sid,h,c]=v.split('|');if(!canKidOn(h,d,sid)||!canEditAtt(d)){toast('Bạn chưa thể sửa điểm danh này');return false}
  const lk=attLock(d,sid,h);if(lk){toast('Ca này đã được '+given(sn(lk))+' chấm công, bạn không chấm đè được. Bạn chỉ chấm các ca ngày khác hoặc giờ khác của mình.');return false}
- const key=attKey(d,sid,h),old=DB.att[key];DB.atb=DB.atb||{};if(old===c){delete DB.att[key];delete DB.atb[key]}else{DB.att[key]=c;DB.atb[key]=U.id}};   /* Học bán trú và học 1-1 (ca 1-1 trong gói) điểm danh riêng: ghi bán trú không tự đổi ca 1-1 */
+ const key=attKey(d,sid,h),old=DB.att[key];DB.atb=DB.atb||{};if(old===c){delete DB.att[key];delete DB.atb[key]}else{DB.att[key]=c;DB.atb[key]=U.id;if(c==='cm'&&mkPrune())toast('Đã xóa đề xuất học bù không còn cần (bé đã đi học)')}};   /* Học bán trú và học 1-1 (ca 1-1 trong gói) điểm danh riêng: ghi bán trú không tự đổi ca 1-1 */
 ACT.attall=v=>{const [d,sid]=v.split('|'),s=dayList(d).find(x=>x.sid===sid);if(!s||!canEditAtt(d)){toast('Bạn chưa thể sửa điểm danh này');return false}
- let n=0;DB.atb=DB.atb||{};s.kids.forEach(k=>{const key=attKey(d,sid,k.id);if(!DB.att[key]){DB.att[key]='cm';DB.atb[key]=U.id;n++}});toast(n?'Đã ghi có mặt cho '+n+' trẻ':'Mọi trẻ đã được điểm danh')};
+ let n=0;DB.atb=DB.atb||{};s.kids.forEach(k=>{const key=attKey(d,sid,k.id);if(!DB.att[key]){DB.att[key]='cm';DB.atb[key]=U.id;n++}});if(n)mkPrune();toast(n?'Đã ghi có mặt cho '+n+' trẻ':'Mọi trẻ đã được điểm danh')};
 /* Bé bán trú có ca 1-1 trong gói: hai mục điểm danh riêng, "Học bán trú" và "Học 1-1" (bé có thể nghỉ 1-1 nhưng vẫn học bán trú) */
 const b2=(d,s,k,can)=>{const li=incSession(k,d),l=li&&DB.lich.find(x=>x.id===li);
  if(!l)return stb(d,s,k,can);
@@ -3029,7 +3029,19 @@ function ddRule(){if(!canMoney())return'';const c=DB.cfg,R=c.rule,dAll=c.pbtDay|
 const MKS={dk:['Chờ đề xuất giờ','wa'],tt:['Chờ phụ huynh chọn','in'],xn:['Đã xác nhận lịch','ok'],xong:['Đã học bù','ok'],huy:['Không học bù','gy']};
 const MKW=['dk','tt','xn','xong'];
 const who={ph:'Phụ huynh',gv:'Giáo viên',tt:'Trung tâm'};
-function syncMk(){DB.mk.forEach(r=>{if(r.s==='xn'){const l=DB.lich.find(x=>x.mk===r.id);if(l&&DB.att[l.date+'|'+l.id+'|'+r.hs]==='cm')r.s='xong'}})}
+/* Xóa đề xuất học bù không còn cần: (a) buổi gốc sau đó được chấm có mặt (bé đi học bình thường);
+   (b) bé đã học bù (buổi bù có điểm danh có mặt, chưa gắn yêu cầu nào) — chỉ áp cho yêu cầu chưa xác nhận lịch. Trả về số yêu cầu đã xóa. */
+function mkPrune(){let n=0;const gone=new Set(),used=new Set();
+ DB.mk.forEach(r=>{if(r.s==='xong'||r.s==='huy'||!r.from)return;
+  if(DB.att[r.from.d+'|'+r.from.sid+'|'+r.hs]==='cm')gone.add(r.id)});
+ const free=DB.lich.filter(l=>l.type==='bu'&&!l.mk&&DB.att[l.date+'|'+l.id+'|'+l.hs]==='cm').sort((a,b)=>a.date<b.date?-1:1);
+ DB.mk.filter(r=>(r.s==='dk'||r.s==='tt')&&!gone.has(r.id)).sort((a,b)=>a.from.d<b.from.d?-1:1).forEach(r=>{
+  const l=free.find(x=>x.hs===r.hs&&x.date>=r.from.d&&!used.has(x.id));if(l){used.add(l.id);gone.add(r.id)}});
+ if(!gone.size)return 0;
+ /* bỏ buổi bù đã xếp cho yêu cầu bị xóa nếu chưa điểm danh; buổi đã điểm danh giữ lại */
+ DB.lich=DB.lich.filter(l=>!(l.mk&&gone.has(l.mk)&&!DB.att[l.date+'|'+l.id+'|'+l.hs]));
+ DB.mk=DB.mk.filter(r=>{if(gone.has(r.id)){n++;return false}return true});return n}
+function syncMk(){mkPrune();DB.mk.forEach(r=>{if(r.s==='xn'){const l=DB.lich.find(x=>x.mk===r.id);if(l&&DB.att[l.date+'|'+l.id+'|'+r.hs]==='cm')r.s='xong'}})}
 const mkSteps=r=>`<div class="steps">${[['dk','1. Đăng ký'],['tt','2. Đề xuất giờ'],['xn','3. Xác nhận'],['xong','Đã học']].map(([k,l],i)=>{const cur=MKW.indexOf(r.s);return`<span class="stp ${r.s==='huy'?'':i<cur?'ok':i===cur?'on':''}">${l}</span>`}).join('')}</div>`;
 const mkOrigin=r=>{const l=DB.lich.find(x=>x.id===r.from.sid),c=DB.att[r.from.d+'|'+r.from.sid+'|'+r.hs];return DAYS[dow(r.from.d)]+' '+vdm(r.from.d)+' · '+slotLb(r.from.slot)+(c?' · '+AC[c]:'')};
 VIEWS.hb=()=>{syncMk();const h=S.hb=Object.assign({f:''},S.hb),all=DB.mk.filter(r=>canKid(r.hs)).sort((a,b)=>a.from.d<b.from.d?1:-1),list=all.filter(r=>!h.f||r.s===h.f),p=pg('hb',list,12);
