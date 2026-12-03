@@ -110,3 +110,5 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Phiếu thu: liệt kê từng ngày nghỉ lễ và tên ngày lễ trong phí dư (`z90`).
 
 - Chấm công 1-1: phân loại giáo viên Fulltime và Partime ở bảng tổng hợp và thẻ từng giáo viên (`z91-cham-cong-1-1-phan-loai-ft-pt`).
+
+- Chấm công 1-1: buổi TT/GV nghỉ đã xếp học bù không tính vào cột TT/GV nghỉ (`z92-cham-cong-tt-da-hoc-bu`).
