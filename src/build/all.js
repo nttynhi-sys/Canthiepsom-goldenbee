@@ -91,9 +91,12 @@ function pdfCuts(box){const bw=box.offsetWidth,pageH=Math.floor(bw*841.89/595.28
   while(again&&g++<40){again=false;for(const x of blk)if(x[0]<end-1&&x[1]>end+1&&x[0]>start+pageH*.3){end=x[0];again=true}}
   end=Math.floor(end);cuts.push(end);start=end}
  cuts.push(total);return{cuts,bw}}
+/* khung và phần đầu của phiếu in (dùng chung cho xuất PDF, ảnh và xem trước trên màn hình, để giống hệt nhau) */
+const PDF_BOX_CSS='width:794px;padding:34px 38px;background:#fff;color:#1d1a16;font:13.5px/1.55 "Be Vietnam Pro",system-ui,sans-serif';
+const pdfHead=()=>`<div style="display:flex;gap:12px;align-items:center;border-bottom:3px solid #f4d133;padding-bottom:10px;margin-bottom:14px"><img src="${LOGO}" style="width:58px;height:58px"><div><div style="font:700 15px 'Baloo 2','Be Vietnam Pro',sans-serif;color:#c8372b;text-transform:uppercase">${esc(DB.cfg.name)}</div><div style="font-size:12px;color:#6b5f50">${esc(DB.cfg.addr||'')}${DB.cfg.tel?' · ĐT '+esc(DB.cfg.tel):''} · Hotline: 0979796361</div><div style="font-size:12px;color:#6b5f50">Hồ sơ in từ hệ thống quản lý · ngày ${vd(TODAY)}</div></div></div>`;
 function pdfBoxMake(html){
-  const box=document.createElement('div');box.className='pdfbox';box.style.cssText='position:fixed;left:-12000px;top:0;width:794px;padding:34px 38px;background:#fff;color:#1d1a16;font:13.5px/1.55 "Be Vietnam Pro",system-ui,sans-serif';
-  box.innerHTML=`<div style="display:flex;gap:12px;align-items:center;border-bottom:3px solid #f4d133;padding-bottom:10px;margin-bottom:14px"><img src="${LOGO}" style="width:58px;height:58px"><div><div style="font:700 15px 'Baloo 2','Be Vietnam Pro',sans-serif;color:#c8372b;text-transform:uppercase">${esc(DB.cfg.name)}</div><div style="font-size:12px;color:#6b5f50">${esc(DB.cfg.addr||'')}${DB.cfg.tel?' · ĐT '+esc(DB.cfg.tel):''} · Hotline: 0979796361</div><div style="font-size:12px;color:#6b5f50">Hồ sơ in từ hệ thống quản lý · ngày ${vd(TODAY)}</div></div></div>`+html;
+  const box=document.createElement('div');box.className='pdfbox';box.style.cssText='position:fixed;left:-12000px;top:0;'+PDF_BOX_CSS;
+  box.innerHTML=pdfHead()+html;
   document.body.appendChild(box);return box}
 /* xuất ảnh PNG gói trong đúng MỘT trang (tỉ lệ A4, tiện gửi Zalo): nội dung dài hơn một trang thì thu nhỏ vừa khung, không chia ảnh */
 async function exportImage(name,html){
@@ -3198,14 +3201,31 @@ function vietqr(amount,memo){const tl=(t,v)=>t+String(v.length).padStart(2,'0')+
 async function hdQrImg(amount,memo){await loadLib(typeof window.GB_QR==='string'?window.GB_QR:new URL('vendor/qrcode-generator/qrcode.js',document.baseURI).href);   /* window.GB_QR đổi đường dẫn khi thử */
  const q=qrcode(0,'M');q.addData(vietqr(amount,memo));q.make();return q.createDataURL(5,2)}
 const hdSlug=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
-ACT.hdopen=v=>{if(!hdCan(v))return false;S.modal={t:'hd',id:v,m:CM}};
-CHG.hdm=v=>{if(S.modal&&S.modal.t==='hd'&&hdMonths().includes(v))S.modal.m=v};
+ACT.hdopen=v=>{if(!hdCan(v))return false;S.modal={t:'hd',id:v,m:CM,pv:'pdf',o:{f:true,l:true,q:true}}};
+CHG.hdm=v=>{if(S.modal&&S.modal.t==='hd'&&hdMonths().includes(v)){S.modal.m=v;S.modal.qr='';S.modal.qrk=null}};
 MODALS.hd=()=>{const id=S.modal.id,k=kidBy(id);if(!k||!hdCan(id)){S.modal=null;return''}
- const ck=(i,t)=>`<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="${i}" checked> ${t}</label>`;
- return mdl('Xuất phiếu thu học phí PDF · '+k.n,`<p class="sm mu" style="margin-bottom:10px">Tạo tệp PDF hoặc ảnh PNG (một ảnh dài, gửi Zalo tiện) gồm học phí (có thời gian từng khoản, chi tiết phí dư tháng trước), lịch học cả tháng và mã QR thanh toán để gửi cho phụ huynh qua Zalo. Cần có mạng khi tạo tệp.</p>
- <div><label for="hd-m">Tháng</label><select id="hd-m" data-c="hdm">${opts(hdMonths().map(x=>[x,mLabel(x)]),S.modal.m)}</select></div>
- <div style="margin:10px 0">${ck('hd-f','Học phí của tháng (thời gian, chi tiết phí dư, đã đóng, còn phải đóng)')}${ck('hd-q','Mã QR chuyển khoản (có sẵn số tiền còn phải đóng)')}${ck('hd-l','Lịch học cả tháng (dạng lịch, mỗi ô một ngày)')}</div>
- <div class="acts" style="justify-content:flex-end"><button class="btn" type="button" data-a="mx">Đóng</button><button class="btn p" type="button" data-a="hdpdf">Xuất PDF</button><button class="btn p" type="button" data-a="hdimg">Xuất ảnh (PNG)</button></div>`)};
+ const md=S.modal;if(!md.o)md.o={f:true,l:true,q:true};if(!md.pv)md.pv='pdf';const o=md.o;
+ const ck=(c,t)=>`<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="hd-${c}" data-c="hdo" data-v="${c}" ${o[c]?'checked':''}> ${t}</label>`;
+ const img=md.pv==='img',none=!o.f&&!o.l&&!o.q;
+ if(o.q&&md.qrk!==md.m){md.qrk=md.m;const m0=md.m;hdQrImg(hdLeft(k,m0),hdMemo(k,m0)).then(u=>{if(S.modal===md&&md.m===m0){md.qr=u;render()}}).catch(()=>{if(S.modal===md){md.qr='';md.qrk=null;toast('Không tạo được mã QR, hãy kiểm tra kết nối mạng')}})}
+ const body=none?'<div class="mu sm" style="padding:30px;text-align:center">Hãy chọn ít nhất một phần để xem trước.</div>':`<div id="hd-pi" style="${PDF_BOX_CSS.replace(/"/g,"'")};transform-origin:0 0;position:absolute;left:0;top:0;box-sizing:content-box">${pdfHead()}${hdHtml(k,md.m,{f:o.f,l:o.l,qr:o.q?(md.qr||''):'',compact:img})}</div>`;
+ setTimeout(hdFit,0);
+ return mdl('Phiếu thu học phí · '+k.n,`<p class="sm mu" style="margin-bottom:10px">Xem trước nội dung phiếu thu ngay bên dưới. Khi đúng ý, bấm Xuất PDF hoặc Xuất ảnh (PNG) để tải về gửi phụ huynh qua Zalo. Cần có mạng khi tạo tệp.</p>
+ <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+ <div style="flex:1 1 250px;min-width:230px">
+ <div><label for="hd-m">Tháng</label><select id="hd-m" data-c="hdm">${opts(hdMonths().map(x=>[x,mLabel(x)]),md.m)}</select></div>
+ <div style="margin:10px 0">${ck('f','Học phí của tháng (thời gian, chi tiết phí dư, đã đóng, còn phải đóng)')}${ck('q','Mã QR chuyển khoản (có sẵn số tiền còn phải đóng)')}${ck('l','Lịch học cả tháng (dạng lịch, mỗi ô một ngày)')}</div>
+ <div class="seg" style="display:flex;gap:6px;margin-bottom:10px"><button class="btn s ${img?'':'p'}" type="button" data-a="hdpv" data-v="pdf" aria-pressed="${!img}">Xem dạng PDF</button><button class="btn s ${img?'p':''}" type="button" data-a="hdpv" data-v="img" aria-pressed="${img}">Xem dạng ảnh (1 trang)</button></div>
+ <div class="acts" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn p" type="button" data-a="hdpdf">Xuất PDF</button><button class="btn p" type="button" data-a="hdimg">Xuất ảnh (PNG)</button><button class="btn" type="button" data-a="mx">Đóng</button></div></div>
+ <div style="flex:2 1 340px;min-width:280px"><div id="hd-pv" aria-label="Xem trước phiếu thu" style="position:relative;overflow:hidden;border:1px solid var(--bd);border-radius:8px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.12);width:100%;height:300px">${body}</div>
+ <div class="sm mu" style="margin-top:6px">${img?'Dạng ảnh: gói trong đúng một trang tỉ lệ A4, nội dung dài sẽ thu nhỏ vừa khung.':'Dạng PDF: nội dung dài sẽ tự chia sang các trang tiếp theo khi tải về.'}</div></div></div>`,true)};
+/* thu phóng khung xem trước vừa chiều rộng; dạng ảnh thì khung đúng tỉ lệ A4 và nội dung thu nhỏ vừa một trang */
+function hdFit(){const f=$q('#hd-pv'),i=$q('#hd-pi');if(!f||!i||!S.modal||S.modal.t!=='hd')return;
+ const fw=f.clientWidth,iw=i.offsetWidth,sc=fw/iw,ih=i.offsetHeight;
+ if(S.modal.pv==='img'){const fh=Math.round(fw*841.89/595.28),k=Math.min(sc,fh/ih);f.style.height=fh+'px';i.style.transform='translateX('+Math.round((fw-iw*k)/2)+'px) scale('+k+')'}
+ else{f.style.height=Math.round(ih*sc)+'px';i.style.transform='scale('+sc+')'}}
+ACT.hdpv=v=>{if(S.modal&&S.modal.t==='hd')S.modal.pv=v==='img'?'img':'pdf'};
+CHG.hdo=(v,t)=>{const md=S.modal,c=t.dataset.v;if(md&&md.t==='hd'&&md.o&&'flq'.includes(c))md.o[c]=!!t.checked};
 /* các số của phiếu thu tháng m (dùng cả cho mã QR) */
 const hdLeft=(k,m)=>{const f=monthFee(k,m);return Math.max(0,f.due-f.paid)};
 const hdMemo=(k,m)=>kcode(k).split('-')[0]+' HP T'+m.slice(5)+' '+m.slice(0,4);
@@ -3272,7 +3292,7 @@ function hdHtml(k,m,opt){
 async function hdRun(id,m,o,img){const k=kidBy(id);if(!k)return;
  try{if(o.q){const left=hdLeft(k,m);o.qr=await hdQrImg(left,hdMemo(k,m))}}catch(e){toast('Không tạo được mã QR, hãy kiểm tra kết nối mạng');return}
  const nm='phieu-thu-hoc-phi-'+hdSlug(k.n)+'-'+m;await(img?exportImage(nm+'.png',hdHtml(k,m,Object.assign({},o,{compact:true}))):exportPDF(nm+'.pdf',hdHtml(k,m,o)))}
-const hdGo=img=>{const md=S.modal;if(!md||md.t!=='hd'||!hdCan(md.id))return false;const o={f:$q('#hd-f').checked,l:$q('#hd-l').checked,q:$q('#hd-q').checked};
+const hdGo=img=>{const md=S.modal;if(!md||md.t!=='hd'||!hdCan(md.id))return false;const o={f:md.o.f,l:md.o.l,q:md.o.q};
  if(!o.f&&!o.l&&!o.q){toast('Hãy chọn ít nhất một phần để xuất');return false}
  hdRun(md.id,md.m,o,img);return false};
 ACT.hdpdf=()=>hdGo(false);ACT.hdimg=()=>hdGo(true);

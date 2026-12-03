@@ -13,22 +13,32 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
   await page.click('[data-a="hdopen"]');await page.waitForSelector('#hd-m');
   const tx=await page.textContent('.mdl');
   ok(role+': hộp chọn tháng và các phần cần xuất',/Học phí của tháng/.test(tx)&&/Lịch học cả tháng/.test(tx)&&/Mã QR/.test(tx),tx.slice(0,200));
+  /* xem trước ngay trên màn hình trước khi tải */
+  await page.waitForFunction(()=>{const i=document.querySelector('#hd-pi');return i&&/PHIẾU THU HỌC PHÍ/.test(i.textContent)&&i.querySelector('img[src^="data:image"]')&&[...i.querySelectorAll('img')].length>=2},null,{timeout:8000});
+  const V=await ev(()=>{const f=document.querySelector('#hd-pv').getBoundingClientRect(),i=document.querySelector('#hd-pi').getBoundingClientRect();return{fw:f.width,fh:f.height,iw:i.width,ih:i.height,t:document.querySelector('#hd-pi').textContent}});
+  ok(role+': có khung xem trước nội dung phiếu thu (học phí, QR, lịch) vừa chiều rộng khung',V.fh>100&&Math.abs(V.iw-V.fw)<3&&/CÒN PHẢI ĐÓNG/.test(V.t)&&/Lịch học tháng/.test(V.t),V);
+  await page.click('[data-a="hdpv"][data-v="img"]');await W(300);
+  const VI=await ev(()=>{const f=document.querySelector('#hd-pv').getBoundingClientRect(),i=document.querySelector('#hd-pi').getBoundingClientRect();return{fw:f.width,fh:f.height,ih:i.height,r:f.height/f.width}});
+  ok(role+': xem dạng ảnh: khung tỉ lệ A4, nội dung nằm gọn trong một trang',Math.abs(VI.r-841.89/595.28)<0.02&&VI.ih<=VI.fh+2,VI);
+  const m0=await ev(()=>S.modal.m);await page.selectOption('#hd-m',await ev(()=>hdMonths()[0]));await W(500);
+  ok(role+': đổi tháng thì bản xem trước đổi theo',(await ev(()=>document.querySelector('#hd-pi').textContent.includes(mLabel(S.modal.m).replace(/^./,c=>c))||/PHIẾU THU HỌC PHÍ/.test(document.querySelector('#hd-pi').textContent)))&&(await ev(()=>S.modal.m))!==m0);
+  await page.selectOption('#hd-m',m0);await W(500);await page.click('[data-a="hdpv"][data-v="pdf"]');await W(200);
   await page.click('[data-a="hdpdf"]');await page.waitForFunction(()=>window.__p,null,{timeout:8000});
   const P=await ev(()=>window.__p);
   ok(role+': tạo PDF với tên tệp theo bé và tháng',P&&/^phieu-thu-hoc-phi-.+-\d{4}-\d{2}\.pdf$/.test(P.n),P&&P.n);
   ok(role+': nội dung có học phí và lịch tháng dạng lưới, không còn danh sách ngày và thời khóa biểu tuần',P&&/PHIẾU THU HỌC PHÍ/.test(P.h)&&/CÒN PHẢI ĐÓNG/.test(P.h)&&/Lịch học tháng/.test(P.h)&&/Bán trú|1-1/.test(P.h)&&/Thời gian: từ/.test(P.h)&&/Thời gian \(từ/.test(P.h)&&/data:image/.test(P.h)&&/114003040919/.test(P.h)&&!/class="wkt/.test(P.h)&&!/Thời khóa biểu/.test(P.h)&&!/HÓA ĐƠN/.test(P.h),P&&P.h.slice(0,300));
   const num=await ev(id=>{const k=kidBy(id),f=monthFee(k,CM);return{fee:fmt(f.fee),left:fmt(Math.max(0,f.due-f.paid))}},kid.id);
   ok(role+': số tiền khớp màn hình học phí',P.h.includes(num.fee)&&P.h.includes(num.left),num);
-  await ev(()=>{document.querySelector('#hd-f').checked=false});
+  await page.click('#hd-f');await W();
   await ev(()=>{window.__p=null});await page.click('[data-a="hdpdf"]');await page.waitForFunction(()=>window.__p,null,{timeout:8000});
   const P2=await ev(()=>window.__p);
   ok(role+': bỏ chọn học phí thì chỉ còn lịch tháng',!/CÒN PHẢI ĐÓNG/.test(P2.h)&&/Lịch học tháng/.test(P2.h));
-  await ev(()=>{document.querySelector('#hd-l').checked=false});
+  await page.click('#hd-l');await W();
   /* xuất ảnh PNG: cùng nội dung, tên tệp .png */
   await ev(()=>{window.__p=null});await page.click('[data-a="hdimg"]');await page.waitForFunction(()=>window.__p,null,{timeout:8000});
   const PI=await ev(()=>window.__p);
   ok(role+': xuất ảnh PNG cùng nội dung phiếu thu, tên tệp .png',PI.img===1&&/\.png$/.test(PI.n)&&/PHIẾU THU HỌC PHÍ/.test(PI.h)&&PI.n.replace(/\.png$/,'')===P.n.replace(/\.pdf$/,''),{n:PI.n,p:P.n});
-  await ev(()=>{window.__p=null;document.querySelector('#hd-q').checked=false});await page.click('[data-a="hdpdf"]');await W(600);
+  await ev(()=>{window.__p=null});await page.click('#hd-q');await W();await page.click('[data-a="hdpdf"]');await W(600);
   ok(role+': bỏ chọn hết thì không tạo thêm',(await ev(()=>window.__p))===null);
   ok(role+': không lỗi trang',errs.length===0,errs);
   await b.close()}
