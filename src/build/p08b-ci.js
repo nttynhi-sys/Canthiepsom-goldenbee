@@ -11,7 +11,7 @@ const strip=tr=>`<span class="trs" role="img" aria-label="${trOk(tr)} lượt đ
 const kidGVs=k=>kTs(k).length?kTs(k):grTs(grBy(k.gr));
 const kidGV=k=>kidGVs(k)[0]||'';
 /* giáo viên sửa, xóa được buổi của bé mình dạy ở mọi ngày (không còn giới hạn 14 ngày) */
-const canEditSess=s=>!!U&&canKid(s.k)&&(isLead()||(isGV()&&(s.by===U.id||kidGVs(kidBy(s.k)||{}).includes(U.id))));
+const canEditSess=s=>!!U&&canKidOn(s.k,s.date)&&(isLead()||(isGV()&&(s.by===U.id||kidGVs(kidBy(s.k)||{}).includes(U.id))));
 const planBy=id=>DB.plans.find(p=>p.id===id);
 /* Chỉ còn mục tiêu ngắn hạn (h:'n'); kế hoạch cũ h:'d' vẫn đọc được và hiện như mục tiêu ngắn hạn. sm: nội dung mục tiêu buổi theo SMART (tùy chọn) */
 function addPlanItem(k,g,h,sm,from){if(DB.plans.some(p=>p.k===k&&p.g===g&&p.s!=='dat'))return false;const f=/^\d{4}-\d{2}-\d{2}$/.test(from||'')&&from<=addD(TODAY,365)?from:TODAY,o={id:'p'+uid(),k,g,h:'n',s:'dang',from:f,due:addD(f,HZ.n[2]),by:U?U.id:''};   /* from: ngày bắt đầu mục tiêu, chọn được mọi ngày */if(sm&&String(sm).trim())o.sm=String(sm).trim().slice(0,400);DB.plans.push(o);return o.id}
@@ -52,7 +52,7 @@ function sessCard(s,showKid){const k=kidBy(s.k),pl=s.st==='kh',rs=s.it.filter(i=
 function hsSess(k){const ss=sessOf(k.id,'','9999-12-31',true).reverse();
  return`<div class="acts" style="margin-bottom:12px"><button class="btn p" data-a="senew" data-v="${k.id}">Ghi buổi can thiệp</button><span class="sm mu">${ss.filter(s=>s.st==='xong').length} buổi đã ghi${ss.some(s=>s.st==='kh')?', '+ss.filter(s=>s.st==='kh').length+' buổi kế hoạch':''}</span></div>`+(ss.length?ss.slice(0,10).map(s=>sessCard(s,false)).join(''):'<p class="empty">Chưa có buổi can thiệp nào. Bấm “Ghi buổi can thiệp” để bắt đầu.</p>')+(ss.length>10?'<p class="sm mu">Hiển thị 10 buổi gần nhất.</p>':'')}
 ACT.sesview=v=>{S.modal={t:'sev',id:v,back:S.modal&&S.modal.t==='hs'?S.modal:null}};
-MODALS.sev=()=>{const s=DB.sess.find(x=>x.id===S.modal.id);if(!s||!canKid(s.k)){S.modal=null;return''}const k=kidBy(s.k),pl=s.st==='kh';
+MODALS.sev=()=>{const s=DB.sess.find(x=>x.id===S.modal.id);if(!s||!canKidOn(s.k,s.date)){S.modal=null;return''}const k=kidBy(s.k),pl=s.st==='kh';
  return mdl('Buổi can thiệp · '+k.n,`<p class="mu sm" style="margin-bottom:10px">${DAYN[dow(s.date)]}, ${vd(s.date)} · Giáo viên ${esc(sn(s.by))} · ${pl?'Kế hoạch buổi, chưa ghi kết quả':'Đã ghi kết quả'}</p><div class="sess-d" style="margin-bottom:8px">${(s.dom||[]).map(domTag).join(' ')}</div>`
  +tbl(['Mục tiêu','Mức hỗ trợ','Kết quả','>Đúng','>Chỉ số tự làm'],s.it.map(i=>{const g=goalOf(i.g),sc=recSc(i);return`<tr><td>${i.sg?`<b>${esc(i.sg)}</b><br><span class="sm mu">Mục tiêu ngắn hạn: ${esc(g?g.n:'(mục tiêu đã xóa)')}</span>`:esc(g?g.n:'(mục tiêu đã xóa)')}<br><span class="sm mu">${g?esc(g.t)+' · '+esc(gSrc(g)):''}</span>${i.nt?`<br><span class="sm">Ghi chú: ${esc(i.nt)}</span>`:''}</td><td>${supTags(i)}</td><td>${trN(i.tr)?strip(i.tr):'<span class="sm mu">Chưa ghi</span>'}</td><td class="r nw">${trN(i.tr)?trOk(i.tr)+'/'+trN(i.tr)+' ('+trPct(i.tr)+'%)':'–'}</td><td class="r">${sc==null?'–':sc}</td></tr>`}).join(''))
  +(s.note?`<p style="margin-top:10px"><b>Nhận xét:</b> ${esc(s.note)}</p>`:'')+(s.home?`<p style="margin-top:6px"><b>Gợi ý luyện tập ở nhà:</b> ${esc(s.home)}</p>`:'')
@@ -61,7 +61,7 @@ ACT.sevback=()=>{S.modal=S.modal.back||null};
 ACT.sedel=v=>{const s=DB.sess.find(x=>x.id===v);if(!s||!canEditSess(s))return false;const back=S.modal.back||null;ask('Xóa buổi can thiệp ngày '+vd(s.date)+' của bé '+kn(s.k)+'? Số liệu của buổi này sẽ không còn trong biểu đồ tiến bộ.',()=>{DB.sess=DB.sess.filter(x=>x.id!==v);S.modal=back;toast('Đã xóa buổi can thiệp')},'Xóa')};
 
 /* ---------- Biểu mẫu ghi buổi can thiệp (theo mẫu ghi dữ liệu của Trung tâm) ---------- */
-function seStart(o){const k=kidBy(o.k);if(!k||!canKid(k.id)){toast('Bạn chưa có quyền ghi buổi can thiệp cho bé này');return false}
+function seStart(o){const k=kidBy(o.k);if(!k||!canKidOn(k.id,o.date)){toast('Bạn chưa có quyền ghi buổi can thiệp cho bé này');return false}
  const back=S.modal&&S.modal.t==='hs'?S.modal:null,ex=o.id?DB.sess.find(s=>s.id===o.id):DB.sess.find(s=>s.k===o.k&&s.date===o.date&&(isLead()||s.by===U.id));
  if(ex){S.modal={t:'se',id:ex.id,k:ex.k,date:ex.date,by:ex.by,dom:(ex.dom||[]).slice(),it:ex.it.map(i=>Object.assign({nt:''},i,{pl:sePlOf(ex.k,i)})),note:ex.note||'',home:ex.home||'',back};return}
  const m={t:'se',id:'',k:o.k,date:o.date,by:isGV()?U.id:(kidGV(k)||U.id),dom:[],it:[],note:'',home:'',back};
@@ -136,7 +136,7 @@ function seGroups(m){const keys=[];m.it.forEach(i=>{const k=i.pl||'';if(!keys.in
   ${p&&p.sm?`<div class="sm mu" style="margin-top:4px">Gợi ý SMART trong kế hoạch: ${esc(p.sm)}</div>`:''}
   <h4 class="sm" style="margin:10px 0 0">Mục tiêu buổi trị liệu (${ix.length})</h4>${ix.map((x,n)=>seItem(m.it[x],x,n+1,p)).join('')}
   <div class="acts" style="margin-top:8px"><button class="btn s p" type="button" data-a="sesub" data-v="${ix[ix.length-1]}">+ Thêm mục tiêu buổi trị liệu (SMART)</button></div></section>`}).join('')).join('')}
-MODALS.se=()=>{const m=S.modal,k=kidBy(m.k);if(!k||!canKid(k.id)){S.modal=null;return''}
+MODALS.se=()=>{const m=S.modal,k=kidBy(m.k);if(!k||!canKidOn(k.id,m.date)){S.modal=null;return''}
  const free=kidPlans(k.id,'dang').filter(p=>!m.it.some(i=>i.g===p.g)),sug=(m.dom.length?free.filter(p=>m.dom.includes(gDom(p.g))):free).slice(0,6),hasRes=m.it.some(i=>trN(i.tr));
  return mdl((m.id?'Sửa buổi can thiệp':'Ghi buổi can thiệp')+' · '+k.n,
  `<p class="mu sm" style="margin-bottom:10px">${age(k.dob)} · ${esc(k.nd)}. Chọn lĩnh vực và mục tiêu của buổi, rồi ghi mức hỗ trợ và kết quả từng lượt. Nếu chưa dạy, lưu như kế hoạch buổi và ghi kết quả sau.</p>
@@ -146,7 +146,7 @@ MODALS.se=()=>{const m=S.modal,k=kidBy(m.k);if(!k||!canKid(k.id)){S.modal=null;r
  ${sePrevPanel(m)}<div class="acts" style="margin:10px 0">${sug.map(p=>`<button class="btn s" data-a="seadd" data-v="${p.g}" title="${esc(gName(p.g))}">+ ${esc(trunc(gName(p.g),42))}</button>`).join('')}${m.dom.map(d=>`<button class="btn s p" data-a="sepick" data-v="${d}">Chọn mục tiêu ${esc(DM[d].s)}</button>`).join('')}<button class="btn s ${m.dom.length?'':'p'}" data-a="sepick" data-v="">${m.dom.length?'Chọn mục tiêu mới từ toàn bộ ngân hàng':'Chọn mục tiêu mới từ ngân hàng'}</button></div>
  <div class="f2"><div><label for="se-n">Nhận xét chung về buổi</label><textarea id="se-n" rows="3" data-c="sef" data-f="note">${esc(m.note)}</textarea></div><div><label for="se-h">Gợi ý luyện tập tại nhà</label><textarea id="se-h" rows="3" data-c="sef" data-f="home">${esc(m.home)}</textarea></div></div>
  <div class="gp-f" style="justify-content:flex-end"><button class="btn" data-a="seclose">Hủy</button><button class="btn p" data-a="sesave">${hasRes?'Lưu buổi can thiệp':'Lưu kế hoạch buổi'}</button></div>`,1)};
-ACT.sesave=()=>{const m=S.modal,k=kidBy(m.k);if(!k||!canKid(k.id))return false;
+ACT.sesave=()=>{const m=S.modal,k=kidBy(m.k);if(!k||!canKidOn(k.id,m.date))return false;
  if(!m.date){toast('Hãy chọn ngày');return false}
  if(!m.it.length){toast('Hãy chọn ít nhất một mục tiêu cho buổi');return false}
  const it=m.it.map(i=>{const sa=supsOf(i),o={g:i.g,sup:supMain(sa),tr:i.tr};if(sa.length>1)o.sups=sa;if(i.nt&&i.nt.trim())o.nt=i.nt.trim();if(i.sg&&i.sg.trim())o.sg=i.sg.trim().slice(0,400);const pp=i.pl?planBy(i.pl):null;if(pp&&pp.k===m.k)o.pl=pp.id;return o}),done=it.some(i=>trN(i.tr));

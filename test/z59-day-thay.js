@@ -30,8 +30,8 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
  ok('không còn trong danh sách cần dạy thay',await ev(p=>!dsNeed(p.d).some(s=>s.sid===p.sid),P));
  ok('hiện tên giáo viên dạy thay ở màn Dạy thay',await ev(p=>{S.ds.all=1;render();return document.querySelector('#main').textContent.includes(sn(p.T2))},P));
  /* giáo viên dạy thay thấy bé và điểm danh được */
- const G=await ev(p=>{setUser(findAccount(stBy(p.T2).em));render();const r=dayList(p.d).find(s=>s.sid===p.sid);return{see:myKids().some(k=>k.id===p.hs),can:canKid(p.hs),row:rowHas(r,U.id),att:canEditAtt(p.d),old:rowHas(r,p.T1)}},P);
- ok('giáo viên dạy thay: thấy bé, điểm danh được buổi đó; giáo viên nghỉ không còn thấy buổi',G.see&&G.can&&G.row&&G.att&&!G.old,G);
+ const G=await ev(p=>{setUser(findAccount(stBy(p.T2).em));render();const r=dayList(p.d).find(s=>s.sid===p.sid);return{see:myKids().some(k=>k.id===p.hs),can:canKidOn(p.hs,p.d,p.sid),row:rowHas(r,U.id),att:canEditAtt(p.d),old:rowHas(r,p.T1)}},P);
+ ok('giáo viên dạy thay: điểm danh được đúng buổi đó (không thêm bé vào danh sách bé của mình); giáo viên nghỉ không còn thấy buổi',!G.see&&G.can&&G.row&&G.att&&!G.old,G);
  ok('giáo viên dạy thay không vào được mục Dạy thay',await ev(()=>!canSub()));
  await ev(()=>{setUser(findAccount(DB.staff.find(s=>s.role==='tt').em));render()});
  /* tiền công theo ca: ca ngày đã qua tính cho giáo viên dạy thay */

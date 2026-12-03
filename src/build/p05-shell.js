@@ -32,13 +32,12 @@ const myGroups=()=>isGV()?DB.groups.filter(g=>grHas(g,U.id)):[];
 /* Thực đơn và thời khóa biểu bán trú: Trưởng Trung tâm, Quản lý, Văn phòng, phụ huynh và giáo viên đứng lớp bán trú (mọi giáo viên được phân vào lớp, ngang nhau). Giáo viên chỉ dạy 1-1 không thấy. */
 const btView=()=>!isGV()||myGroups().length>0;
 const navList=()=>ACCESS[U.role].filter(v=>v!=='tn'||btView());
-/* giáo viên dạy thay thấy bé đã được phân dạy thay (trong 30 ngày gần đây và sắp tới) để điểm danh và ghi buổi */
-const subKid=id=>!!U&&(DB.sub||[]).some(s=>s.gv===U.id&&s.hs===id&&s.d>=addD(TODAY,-30));
+/* giáo viên dạy thay KHÔNG thêm bé vào danh sách bé của mình (myKids, canKid): chỉ làm việc với bé đúng ngày, đúng buổi được phân (canKidOn); các ngày, các tháng khác của bé không xem và không chấm được */
 function myKids(){if(!U)return[];if(seesAll())return DB.kids;
- if(isGV()){const gs=myGroups().map(g=>g.id);return DB.kids.filter(k=>kHas(k,U.id)||(k.gr&&gs.includes(k.gr))||DB.lich.some(l=>l.gv===U.id&&l.hs===k.id)||subKid(k.id))}
+ if(isGV()){const gs=myGroups().map(g=>g.id);return DB.kids.filter(k=>kHas(k,U.id)||(k.gr&&gs.includes(k.gr))||DB.lich.some(l=>l.gv===U.id&&l.hs===k.id))}
  return DB.kids.filter(k=>pkeyOf(k)===U.pkey)}
 const canKid=id=>myKids().some(k=>k.id===id);
-/* điểm danh một buổi cụ thể: giáo viên dạy thay luôn điểm danh được bé của buổi mình dạy thay đúng ngày đó, dù đã quá 30 ngày (subKid chỉ giữ bé trong danh sách 30 ngày gần đây) */
+/* một buổi cụ thể: bé của mình, hoặc bé của buổi mình được phân dạy thay đúng ngày đó (không xét ngày khác của bé) */
 const canKidOn=(id,d,sid)=>canKid(id)||(!!U&&(DB.sub||[]).some(s=>s.gv===U.id&&s.hs===id&&s.d===d&&(!sid||s.sid===sid)));
 const rdKey=n=>n.id+'|'+(U?U.id:'');
 /* thông báo gửi riêng (n.to là mảng mã nhân sự, ví dụ phân công dạy thay): chỉ người nhận tính là chưa đọc và nhận thông báo; Trưởng Trung tâm, Quản lý, Văn phòng vẫn xem được trong danh sách */
