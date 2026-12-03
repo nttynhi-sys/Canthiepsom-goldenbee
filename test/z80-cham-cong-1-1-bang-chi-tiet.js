@@ -11,11 +11,11 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
    return{m,gv:x.gv,kids:x.kids.map(k=>({id:k.k.id,n:k.n,cm:k.cm,p:k.p,kp:k.kp,days:k.days.length,cong:k.cong})),tot:x.kids.reduce((a,k)=>a+k.n,0),cong:x.cong,cards:L.length}});
   ok(role+': có bảng tổng hợp cho giáo viên có ca 1-1',P.cards>=1,P);
   /* mặc định: chỉ bảng tổng hợp, chưa có ngày giờ cụ thể */
-  const D0=await ev(()=>{const tx=document.querySelector('#main').textContent;return{chips:document.querySelectorAll('.chipb').length,tags:document.querySelectorAll('.ccdet').length,h:["Tổng ca","Buổi học","Học bù","Buổi phép","Công tổng"].every(s=>tx.includes(s)),btn:document.querySelectorAll('[data-a="ccdet"]').length,sum:document.querySelectorAll('.ccsum').length,old:/Các ngày/.test(tx)}});
+  const D0=await ev(()=>{const tx=document.querySelector('#main').textContent;return{chips:document.querySelectorAll('.chipb').length,tags:document.querySelectorAll('.ccdet').length,h:['Tổng ca','Buổi học','Buổi phép','Công tổng'].every(s=>tx.includes(s)),btn:document.querySelectorAll('[data-a="ccdet"]').length,sum:document.querySelectorAll('.ccsum').length,old:/Các ngày/.test(tx)}});
   ok(role+': mặc định chưa hiện ngày giờ cụ thể, chỉ có bảng tổng hợp',D0.chips===0&&D0.tags===0&&!D0.old,D0);
   ok(role+': bảng có cột Tổng ca, Buổi học, Buổi phép, Công tổng, nút Chi tiết từng bé và dòng Tổng',D0.h&&D0.btn>=P.kids.length&&D0.sum>=1,D0);
   /* dòng Tổng của giáo viên khớp tổng các bé */
-  const T=await ev(g=>{const card=[...document.querySelectorAll('#main .card')].find(c=>c.querySelector('h2')&&c.querySelector('h2').textContent===sn(g));const r=card.querySelector('.ccsum');const c=[...r.children].map(x=>x.textContent.trim());return{tot:+c[1],cm:+c[2],cong:c[8]}},P.gv);
+  const T=await ev(g=>{const card=[...document.querySelectorAll('#main .card')].find(c=>c.querySelector('h2')&&c.querySelector('h2').textContent===sn(g));const r=card.querySelector('.ccsum');const c=[...r.children].map(x=>x.textContent.trim());return{tot:+c[1],cm:+c[2],cong:c[7]}},P.gv);
   ok(role+': dòng Tổng khớp tổng ca và công của giáo viên',T.tot===P.tot&&String(T.cong)===(await ev(c=>cgf(c),P.cong)),{T,P:P.tot});
   /* bấm Chi tiết một bé: chỉ bé đó hiện các ngày */
   const k0=P.kids[0];
