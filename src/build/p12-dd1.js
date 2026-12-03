@@ -52,9 +52,9 @@ const mkBtn=(d,s,k)=>{const cur=DB.att[attKey(d,s.sid,k.id)];if(s.kind!=='11'||s
  return(r?`<button class="btn s" data-a="nav" data-v="hb">Học bù: ${esc(MKS[r.s]?MKS[r.s][0]:'')}</button>`:`<button class="btn s" data-a="mkfrom" data-v="${d}|${s.sid}|${k.id}">Tạo yêu cầu học bù</button>`)+' '+fill};
 ACT.att=v=>{const [d,sid,h,c]=v.split('|');if(!canKidOn(h,d,sid)||!canEditAtt(d)){toast('Bạn chưa thể sửa điểm danh này');return false}
  const lk=attLock(d,sid,h);if(lk){toast('Ca này đã được '+given(sn(lk))+' chấm công, bạn không chấm đè được. Bạn chỉ chấm các ca ngày khác hoặc giờ khác của mình.');return false}
- const key=attKey(d,sid,h),old=DB.att[key];DB.atb=DB.atb||{};if(old===c){delete DB.att[key];delete DB.atb[key]}else{DB.att[key]=c;DB.atb[key]=U.id}};   /* Học bán trú và học 1-1 (ca 1-1 trong gói) điểm danh riêng: ghi bán trú không tự đổi ca 1-1 */
+ const key=attKey(d,sid,h),old=DB.att[key];DB.atb=DB.atb||{};if(old===c){delete DB.att[key];delete DB.atb[key]}else{DB.att[key]=c;DB.atb[key]=U.id;if(c==='cm'&&mkPrune())toast('Đã xóa đề xuất học bù không còn cần (bé đã đi học)')}};   /* Học bán trú và học 1-1 (ca 1-1 trong gói) điểm danh riêng: ghi bán trú không tự đổi ca 1-1 */
 ACT.attall=v=>{const [d,sid]=v.split('|'),s=dayList(d).find(x=>x.sid===sid);if(!s||!canEditAtt(d)){toast('Bạn chưa thể sửa điểm danh này');return false}
- let n=0;DB.atb=DB.atb||{};s.kids.forEach(k=>{const key=attKey(d,sid,k.id);if(!DB.att[key]){DB.att[key]='cm';DB.atb[key]=U.id;n++}});toast(n?'Đã ghi có mặt cho '+n+' trẻ':'Mọi trẻ đã được điểm danh')};
+ let n=0;DB.atb=DB.atb||{};s.kids.forEach(k=>{const key=attKey(d,sid,k.id);if(!DB.att[key]){DB.att[key]='cm';DB.atb[key]=U.id;n++}});if(n)mkPrune();toast(n?'Đã ghi có mặt cho '+n+' trẻ':'Mọi trẻ đã được điểm danh')};
 /* Bé bán trú có ca 1-1 trong gói: hai mục điểm danh riêng, "Học bán trú" và "Học 1-1" (bé có thể nghỉ 1-1 nhưng vẫn học bán trú) */
 const b2=(d,s,k,can)=>{const li=incSession(k,d),l=li&&DB.lich.find(x=>x.id===li);
  if(!l)return stb(d,s,k,can);

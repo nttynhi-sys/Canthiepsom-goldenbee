@@ -2,7 +2,19 @@
 const MKS={dk:['Chờ đề xuất giờ','wa'],tt:['Chờ phụ huynh chọn','in'],xn:['Đã xác nhận lịch','ok'],xong:['Đã học bù','ok'],huy:['Không học bù','gy']};
 const MKW=['dk','tt','xn','xong'];
 const who={ph:'Phụ huynh',gv:'Giáo viên',tt:'Trung tâm'};
-function syncMk(){DB.mk.forEach(r=>{if(r.s==='xn'){const l=DB.lich.find(x=>x.mk===r.id);if(l&&DB.att[l.date+'|'+l.id+'|'+r.hs]==='cm')r.s='xong'}})}
+/* Xóa đề xuất học bù không còn cần: (a) buổi gốc sau đó được chấm có mặt (bé đi học bình thường);
+   (b) bé đã học bù (buổi bù có điểm danh có mặt, chưa gắn yêu cầu nào) — chỉ áp cho yêu cầu chưa xác nhận lịch. Trả về số yêu cầu đã xóa. */
+function mkPrune(){let n=0;const gone=new Set(),used=new Set();
+ DB.mk.forEach(r=>{if(r.s==='xong'||r.s==='huy'||!r.from)return;
+  if(DB.att[r.from.d+'|'+r.from.sid+'|'+r.hs]==='cm')gone.add(r.id)});
+ const free=DB.lich.filter(l=>l.type==='bu'&&!l.mk&&DB.att[l.date+'|'+l.id+'|'+l.hs]==='cm').sort((a,b)=>a.date<b.date?-1:1);
+ DB.mk.filter(r=>(r.s==='dk'||r.s==='tt')&&!gone.has(r.id)).sort((a,b)=>a.from.d<b.from.d?-1:1).forEach(r=>{
+  const l=free.find(x=>x.hs===r.hs&&x.date>=r.from.d&&!used.has(x.id));if(l){used.add(l.id);gone.add(r.id)}});
+ if(!gone.size)return 0;
+ /* bỏ buổi bù đã xếp cho yêu cầu bị xóa nếu chưa điểm danh; buổi đã điểm danh giữ lại */
+ DB.lich=DB.lich.filter(l=>!(l.mk&&gone.has(l.mk)&&!DB.att[l.date+'|'+l.id+'|'+l.hs]));
+ DB.mk=DB.mk.filter(r=>{if(gone.has(r.id)){n++;return false}return true});return n}
+function syncMk(){mkPrune();DB.mk.forEach(r=>{if(r.s==='xn'){const l=DB.lich.find(x=>x.mk===r.id);if(l&&DB.att[l.date+'|'+l.id+'|'+r.hs]==='cm')r.s='xong'}})}
 const mkSteps=r=>`<div class="steps">${[['dk','1. Đăng ký'],['tt','2. Đề xuất giờ'],['xn','3. Xác nhận'],['xong','Đã học']].map(([k,l],i)=>{const cur=MKW.indexOf(r.s);return`<span class="stp ${r.s==='huy'?'':i<cur?'ok':i===cur?'on':''}">${l}</span>`}).join('')}</div>`;
 const mkOrigin=r=>{const l=DB.lich.find(x=>x.id===r.from.sid),c=DB.att[r.from.d+'|'+r.from.sid+'|'+r.hs];return DAYS[dow(r.from.d)]+' '+vdm(r.from.d)+' · '+slotLb(r.from.slot)+(c?' · '+AC[c]:'')};
 VIEWS.hb=()=>{syncMk();const h=S.hb=Object.assign({f:''},S.hb),all=DB.mk.filter(r=>canKid(r.hs)).sort((a,b)=>a.from.d<b.from.d?1:-1),list=all.filter(r=>!h.f||r.s===h.f),p=pg('hb',list,12);
