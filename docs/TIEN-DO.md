@@ -102,3 +102,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Chấm công 1-1: thẻ Đối chiếu dạy thay mọi giáo viên, nhắc dạy thay ở tháng khác (`z84`).
 
 - Điểm danh: lưu người chấm và khóa chấm đè ca 1-1 nhiều giáo viên; bé bán trú có ca 1-1 điểm danh riêng Học bán trú và Học 1-1 (`z85`, `cloud-diem-danh-nguoi-cham`).
+- Học bù: nút "Sửa ngày giờ học bù" cho buổi đã xếp nhầm (đổi ngày, giờ, giáo viên; điểm danh chuyển theo) (`z86-sua-ngay-gio-hoc-bu`).

@@ -3647,6 +3647,7 @@ MODALS.mkd=()=>{const r=DB.mk.find(x=>x.id===S.modal.id);if(!r||!canKid(r.hs)){S
  return mdl('Học bù của bé '+kn(r.hs),`<p class="mu sm" style="margin-bottom:8px">Buổi nghỉ gốc: ${mkOrigin(r)}</p>${r.s==='huy'?tg(MKS.huy[0],'gy'):mkSteps(r)}
  <h3 style="margin-top:14px">Giờ đề xuất</h3>${props||'<p class="empty">Chưa có giờ đề xuất.</p>'}
  ${(r.s==='dk'||r.s==='tt')&&staff?`<div style="margin-top:10px"><button class="btn p" data-a="mkprop" data-v="${r.id}">${r.s==='tt'?'Đề xuất lại hoặc xếp lịch luôn':'Đề xuất hoặc xếp lịch luôn'}</button></div>`:''}
+ ${mkEditOk(r)?`<div style="margin-top:10px"><button class="btn" data-a="mkedit" data-v="${r.id}">Sửa ngày giờ học bù</button><span class="sm mu"> Dùng khi xếp nhầm ngày, giờ hoặc giáo viên.</span></div>`:''}
  <h3 style="margin-top:14px">Nhật ký</h3>${r.log.map(x=>`<div class="rw sm"><span>${vd(x.at)} · ${who[x.by]||x.by}</span><span>${esc(x.tx)}</span></div>`).join('')}
  ${open||r.s==='xn'?`<div class="acts" style="margin-top:14px;justify-content:flex-end"><button class="btn no" data-a="mkno" data-v="${r.id}">Không học bù</button></div>${feeTx('<p class="sm mu" style="margin-top:6px">Chọn “Không học bù” thì phí nghỉ được tính theo quy định, không còn được miễn vì học bù.</p>')}`:''}`)};
 ACT.mkno=v=>{const r=DB.mk.find(x=>x.id===v);if(!r)return;ask('Đóng yêu cầu học bù này?'+feeTx(' Phí nghỉ sẽ được tính theo quy định.'),()=>{DB.lich=DB.lich.filter(x=>x.mk!==v);r.s='huy';r.pick=null;r.log.push({at:TODAY,by:isPH()?'ph':'gv',tx:'Không học bù'});S.modal=null;toast('Đã đóng yêu cầu học bù')},'Đóng yêu cầu')};
@@ -3683,6 +3684,34 @@ ACT.mkdirect=()=>{const f=$q('#mkpf'),m=S.modal;if(!f||!(isLead()||isGV())||!m||
  DB.lich=DB.lich.filter(l=>l.mk!==r.id);DB.lich.push(x);r.props=[{id:'p0',d:p.d,slot:p.slot,gv:m.gv,by:'tt'}];r.pick='p0';r.s='xn';
  r.log.push({at:TODAY,by:isLead()?'tt':'gv',tx:(isLead()?'Trung tâm':'Giáo viên')+' xếp lịch học bù theo thỏa thuận với phụ huynh'});S.modal=null;toast('Đã xếp lịch học bù')};
 
+/* --- Sửa ngày giờ học bù đã xếp (xếp nhầm): giữ nguyên mã buổi nên điểm danh, ghi chú, người chấm đi theo --- */
+function mkLich(r){return DB.lich.find(l=>l.mk===r.id&&l.type==='bu')}
+function mkEditOk(r){return(r.s==='xn'||r.s==='xong')&&!isPH()&&(isLead()||isGV())&&!!mkLich(r)}
+ACT.mkedit=v=>{const r=DB.mk.find(x=>x.id===v),l=r&&mkLich(r);if(!l||!mkEditOk(r))return false;S.modal={t:'mke',id:v,d:l.date,tm:l.slot,gv:l.gv,err:''}};
+MODALS.mke=()=>{const m=S.modal,r=DB.mk.find(x=>x.id===m.id),l=r&&mkLich(r);if(!l){S.modal=null;return''}
+ const gs=pool11().map(s=>[s.id,tName(s)]);if(!gs.some(x=>x[0]===m.gv))gs.unshift([m.gv,sn(m.gv)]);
+ return mdl('Sửa ngày giờ học bù của '+kn(r.hs),`<p class="sm" style="margin-bottom:8px">Đang xếp: <b>${DAYN[dow(l.date)]} ${vd(l.date)} · ${slotLb(l.slot)}</b> · ${esc(sn(l.gv))}</p>
+ <form id="mkef" class="f"><div class="f2"><div><label for="me-d">Ngày học bù</label><input id="me-d" name="d" type="date" required value="${esc(m.d)}"></div><div><label for="me-t">Giờ bắt đầu</label><input id="me-t" name="t" type="time" step="60" list="mkdl2" required value="${esc(m.tm)}"></div></div>
+ <datalist id="mkdl2">${SLOTS.map(t=>`<option value="${t}"></option>`).join('')}</datalist>
+ <div><label for="me-g">Giáo viên dạy bù</label><select id="me-g" name="g">${opts(gs,m.gv)}</select></div>
+ <p class="sm mu" style="margin:0">Điểm danh, ghi chú đã nhập cho buổi bù này sẽ chuyển theo ngày mới. Giáo viên, bé hoặc ngày nghỉ bị trùng thì hệ thống báo ngay. Học phí không đổi.</p>
+ <div class="err" role="alert">${esc(m.err||'')}</div><div class="acts" style="justify-content:flex-end"><button class="btn" type="button" data-a="mx">Hủy</button><button class="btn p" type="submit">Lưu thay đổi</button></div></form>`)};
+FORM.mkef=f=>{const m=S.modal,r=DB.mk.find(x=>x.id===m.id),l=r&&mkLich(r);if(!l||!mkEditOk(r))return false;
+ const d=f.elements.d.value,t=f.elements.t.value,g=f.elements.g.value;m.d=d;m.tm=t;m.gv=g;
+ if(!d||!t){m.err='Hãy nhập đủ ngày và giờ.';return}
+ if(!slotValid(t)){m.err=slotMsg+'.';return}
+ if(d===l.date&&t===l.slot&&g===l.gv){m.err='Chưa có gì thay đổi.';return}
+ const c=conflict(Object.assign({},l,{date:d,slot:t,gv:g}));   /* cùng mã buổi nên không tự trùng với chính nó */
+ if(c){m.err=c+'.';return}
+ const o=l.date,og=l.gv,os=l.slot;
+ if(d!==o){   /* dời điểm danh, ghi chú, người chấm sang khóa ngày mới */
+  const mv=[DB.att,DB.atn,DB.atb].filter(Boolean),ok0=attKey(o,l.id,r.hs),nk=attKey(d,l.id,r.hs);
+  if(mv.some(M=>M[ok0]!==undefined&&M[nk]!==undefined)){m.err='Ngày mới đã có điểm danh cho buổi này.';return}
+  mv.forEach(M=>{if(M[ok0]!==undefined){M[nk]=M[ok0];delete M[ok0]}})}
+ l.date=d;l.slot=t;l.gv=g;
+ r.props=[{id:'p0',d,slot:t,gv:g,by:'gv'}];r.pick='p0';
+ r.log.push({at:TODAY,by:isLead()?'tt':'gv',tx:'Sửa lịch học bù: từ '+DAYN[dow(o)]+' '+vdm(o)+' '+os+(og!==g?' ('+sn(og)+')':'')+' sang '+DAYN[dow(d)]+' '+vdm(d)+' '+t+(og!==g?' ('+sn(g)+')':'')});
+ S.modal=null;toast('Đã sửa lịch học bù sang '+DAYN[dow(d)]+' '+vdm(d)+' '+t)};
 /* --- Bé vắng: xếp bé khác (đang chờ học bù, hoặc có buổi nghỉ chưa bù) vào đúng ngày và khung giờ của bé vắng --- */
 ACT.mkfill=v=>{const [d,sid,h]=v.split('|');if(!canEditAtt(d)||!canKid(h)||!DB.lich.find(x=>x.id===sid))return false;S.modal={t:'mkfill',d,sid,h,err:''}};
 function mkFillOpts(h){const o=[];
