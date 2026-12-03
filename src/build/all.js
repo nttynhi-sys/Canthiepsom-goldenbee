@@ -1307,6 +1307,8 @@ const isSch=d=>isW(d)||sunHas(d);
 const sunTeacher=id=>DB.lich.some(l=>l.gv===id&&l.type==='11'&&l.day===0);
 const HOLK={le:'Nghỉ lễ',tt:'Trung tâm cho nghỉ'};
 const holIn=m=>(DB.hol||[]).filter(h=>h.d.slice(0,7)===m&&dow(h.d)!==0).sort((a,b)=>a.d<b.d?-1:1);
+/* Chi tiết từng ngày nghỉ lễ / Trung tâm nghỉ được hoàn phí (phân bổ theo thứ tự ngày, tổng không vượt tổng hoàn hc) */
+const holItems=(k,m,hc)=>{let left=hc;const out=[];holIn(m).forEach(h=>{if(left<=0)return;const v=holKid(k,h.d).money;if(!(v>0))return;const a=Math.min(v,left);left-=a;out.push({d:h.d,n:h.n||'',k:h.k||'le',amt:a})});return out};
 /* Học đột xuất: bé bán trú xin học thêm một ngày ngoài lịch (ví dụ thứ Bảy). Collection bx = {id,hs,d,gr,a?,n,by,at}: a = học phí ngày đó (không có thì giá bán trú một ngày của bé, kidBt).
    Ngày này có hàng điểm danh như ngày bán trú (sched trả xtra:1) nhưng KHÔNG nằm trong hóa đơn tháng của chính ngày đó: học phí cộng vào tháng sau (bxCharge, monthFee, feeBreak). Bé nghỉ P, TT/GV nghỉ hoặc nhập viện thì không tính; có mặt, nghỉ KP hoặc chưa điểm danh thì tính. */
 const bxOn=(k,d)=>(DB.bx||[]).find(x=>x.hs===k.id&&x.d===d)||null;
@@ -1368,7 +1370,7 @@ function settle(k,m){
   const o=feeOf(k,x.kind,x.d,x.sid,code,m);
   r.rows.push({d:x.d,sid:x.sid,kind:x.kind,slot:x.slot,code,note:o.note,rf:o.rf,ls:o.ls});
   r.refund+=o.rf;r.lost+=o.ls}
- const hc=holCredit(k,m);if(hc>0){r.hol=hc;r.refund+=hc;r.rows.push({d:m+'-01',kind:'hol',slot:'',code:'tt',note:'Học phí đã lập trước, sau đó đặt ngày nghỉ lễ hoặc Trung tâm nghỉ: hoàn phần các ngày nghỉ',rf:hc,ls:0})}
+ const hc=holCredit(k,m);if(hc>0){r.hol=hc;r.refund+=hc;r.rows.push({d:m+'-01',kind:'hol',slot:'',code:'tt',note:'Học phí đã lập trước, sau đó đặt ngày nghỉ lễ hoặc Trung tâm nghỉ: hoàn phần các ngày nghỉ',rf:hc,ls:0,items:holItems(k,m,hc)})}
  if(r.stop){r.hol=0;r.refund=0;r.rows.forEach(x=>{x.rf=0;x.note+=' (bé đã ngưng can thiệp: không hoàn)'})}
  r.refund=Math.round(r.refund);r.lost=Math.round(r.lost);return r}
 function postSettle(k,m){const key=k.id+'|'+m,old=DB.set[key];if(old&&old.man)return;   /* số trừ phí dư nhập tay được giữ nguyên */
@@ -3364,7 +3366,7 @@ function hdHtml(k,m,opt){
    if(sp.man)o+=`<p style="margin:0;font-size:12px">Trung tâm đã điều chỉnh số trừ phí dư: <b>${fmt(sp.amt)}</b>.</p>`;
    else{
     o+=(sum?`<p style="margin:0 0 6px;font-size:12px;color:#6b5f50">Tháng ${pm.slice(5)}: ${sum}.</p>`:'')
-    +(S1.rows.length?`<table style="width:100%;border-collapse:collapse"><thead><tr><th ${th}>Ngày</th><th ${th}>Buổi</th><th ${th}>Tình trạng</th><th ${thr}>Công tính phí</th><th ${thr}>Hoàn lại</th></tr></thead><tbody>${S1.rows.map(r=>`<tr><td ${td}>${r.kind==='hol'?'—':vdm(r.d)}</td><td ${td}>${r.kind==='hol'?'':(r.kind==='bt'?'Bán trú':'1-1 '+esc(slotLb(r.slot||'')))}</td><td ${td}>${r.kind==='hol'?LB.hol:(LB[r.code]||'')}${mkTx(r)}</td><td ${tr}>${cong(r)}</td><td ${tr}>${r.rf?fmt(r.rf):'0 ₫'}</td></tr>`).join('')}${sp.amt-S1.refund>0&&!S1.stop?`<tr><td ${td} colspan="4">Điều chỉnh khác do Trung tâm ghi</td><td ${tr}>${fmt(sp.amt-S1.refund)}</td></tr>`:''}<tr><td ${td} colspan="4"><b>Tổng phí dư trừ vào học phí ${mLow(m)}</b></td><td ${tr}><b>${fmt(sp.amt)}</b></td></tr></tbody></table>`:`<p style="margin:0;font-size:12px">Tháng ${pm.slice(5)} bé không có buổi nghỉ phát sinh phí dư.</p>`)
+    +(S1.rows.length?`<table style="width:100%;border-collapse:collapse"><thead><tr><th ${th}>Ngày</th><th ${th}>Buổi</th><th ${th}>Tình trạng</th><th ${thr}>Công tính phí</th><th ${thr}>Hoàn lại</th></tr></thead><tbody>${S1.rows.map(r=>r.kind==='hol'&&r.items&&r.items.length?r.items.map(it=>`<tr><td ${td}>${vdm(it.d)}</td><td ${td}>Cả ngày</td><td ${td}><b>${esc(HOLK[it.k]||HOLK.le)}${it.n?': '+esc(it.n):''}</b><br><span style="color:#6b5f50">Trừ ngày lễ, học phí đã đóng gồm ngày này</span></td><td ${tr}></td><td ${tr}>${fmt(it.amt)}</td></tr>`).join(''):`<tr><td ${td}>${r.kind==='hol'?'—':vdm(r.d)}</td><td ${td}>${r.kind==='hol'?'':(r.kind==='bt'?'Bán trú':'1-1 '+esc(slotLb(r.slot||'')))}</td><td ${td}>${r.kind==='hol'?LB.hol:(LB[r.code]||'')}${mkTx(r)}</td><td ${tr}>${cong(r)}</td><td ${tr}>${r.rf?fmt(r.rf):'0 ₫'}</td></tr>`).join('')}${sp.amt-S1.refund>0&&!S1.stop?`<tr><td ${td} colspan="4">Điều chỉnh khác do Trung tâm ghi</td><td ${tr}>${fmt(sp.amt-S1.refund)}</td></tr>`:''}<tr><td ${td} colspan="4"><b>Tổng phí dư trừ vào học phí ${mLow(m)}</b></td><td ${tr}><b>${fmt(sp.amt)}</b></td></tr></tbody></table>`:`<p style="margin:0;font-size:12px">Tháng ${pm.slice(5)} bé không có buổi nghỉ phát sinh phí dư.</p>`)
     +(bus.length?`<p style="margin:6px 0 0;font-size:12px;color:#6b5f50">Học bù đã học: ${bus.map(l=>vdm(l.date)+' '+esc(slotLb(l.slot))).join(', ')}.</p>`:'')}}}
  if(opt.qr){
   const memo=hdMemo(k,m);
