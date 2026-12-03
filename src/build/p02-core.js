@@ -90,9 +90,12 @@ function pdfCuts(box){const bw=box.offsetWidth,pageH=Math.floor(bw*841.89/595.28
   while(again&&g++<40){again=false;for(const x of blk)if(x[0]<end-1&&x[1]>end+1&&x[0]>start+pageH*.3){end=x[0];again=true}}
   end=Math.floor(end);cuts.push(end);start=end}
  cuts.push(total);return{cuts,bw}}
+/* khung và phần đầu của phiếu in (dùng chung cho xuất PDF, ảnh và xem trước trên màn hình, để giống hệt nhau) */
+const PDF_BOX_CSS='width:794px;padding:34px 38px;background:#fff;color:#1d1a16;font:13.5px/1.55 "Be Vietnam Pro",system-ui,sans-serif';
+const pdfHead=()=>`<div style="display:flex;gap:12px;align-items:center;border-bottom:3px solid #f4d133;padding-bottom:10px;margin-bottom:14px"><img src="${LOGO}" style="width:58px;height:58px"><div><div style="font:700 15px 'Baloo 2','Be Vietnam Pro',sans-serif;color:#c8372b;text-transform:uppercase">${esc(DB.cfg.name)}</div><div style="font-size:12px;color:#6b5f50">${esc(DB.cfg.addr||'')}${DB.cfg.tel?' · ĐT '+esc(DB.cfg.tel):''} · Hotline: 0979796361</div><div style="font-size:12px;color:#6b5f50">Hồ sơ in từ hệ thống quản lý · ngày ${vd(TODAY)}</div></div></div>`;
 function pdfBoxMake(html){
-  const box=document.createElement('div');box.className='pdfbox';box.style.cssText='position:fixed;left:-12000px;top:0;width:794px;padding:34px 38px;background:#fff;color:#1d1a16;font:13.5px/1.55 "Be Vietnam Pro",system-ui,sans-serif';
-  box.innerHTML=`<div style="display:flex;gap:12px;align-items:center;border-bottom:3px solid #f4d133;padding-bottom:10px;margin-bottom:14px"><img src="${LOGO}" style="width:58px;height:58px"><div><div style="font:700 15px 'Baloo 2','Be Vietnam Pro',sans-serif;color:#c8372b;text-transform:uppercase">${esc(DB.cfg.name)}</div><div style="font-size:12px;color:#6b5f50">${esc(DB.cfg.addr||'')}${DB.cfg.tel?' · ĐT '+esc(DB.cfg.tel):''} · Hotline: 0979796361</div><div style="font-size:12px;color:#6b5f50">Hồ sơ in từ hệ thống quản lý · ngày ${vd(TODAY)}</div></div></div>`+html;
+  const box=document.createElement('div');box.className='pdfbox';box.style.cssText='position:fixed;left:-12000px;top:0;'+PDF_BOX_CSS;
+  box.innerHTML=pdfHead()+html;
   document.body.appendChild(box);return box}
 /* xuất ảnh PNG gói trong đúng MỘT trang (tỉ lệ A4, tiện gửi Zalo): nội dung dài hơn một trang thì thu nhỏ vừa khung, không chia ảnh */
 async function exportImage(name,html){
