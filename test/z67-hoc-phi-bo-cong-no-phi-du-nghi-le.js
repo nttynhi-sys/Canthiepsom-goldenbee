@@ -32,10 +32,11 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
   const gross=invoice(kid,m);DB.lg.push({id:'z67a',hs:kid.id,date:m+'-01',kind:'hp',amt:gross,m,note:'Học phí (nhập tay)',man:1});
   /* sau đó mới đặt ngày nghỉ lễ: một ngày bán trú trong tháng, sau hôm nay không cần */
   const d=mDates(m).find(x=>btHas(kid,dow(x))&&!isClosed(x));DB.hol.push({id:'z67h',d,n:'Nghỉ lễ thử',k:'le'});
-  const net=invoice(kid,m),val=holVal(kid,m),cr=holCredit(kid,m);
+  const off=holCredit(kid,m);kid.hlp={[m]:1};const net=invoice(kid,m),val=holVal(kid,m),cr=holCredit(kid,m);
   const sp=surplusPrev(kid,nm),fb=feeBreak(kid,nm),st=settle(kid,m);
-  return{gross,net,val,cr,spAmt:sp.amt,spHol:sp.hol,gross12:fb.gross,due12:fb.due,rf:st.refund,sh:st.hol,rows:st.rows.filter(r=>r.kind==='hol').length,d}},K);
+  return{off,gross,net,val,cr,spAmt:sp.amt,spHol:sp.hol,gross12:fb.gross,due12:fb.due,rf:st.refund,sh:st.hol,rows:st.rows.filter(r=>r.kind==='hol').length,d}},K);
  ok('học phí đã lập đủ tháng, sau đó đặt ngày lễ: phí dư = học phí của ngày nghỉ',R.val>0&&R.net===R.gross-R.val&&R.cr===R.val,R);
+ ok('chưa tích "HP đóng đã gồm ngày lễ": không có phí dư ngày lễ',R.off===0,R);
  ok('phí dư tháng sau gồm khoản nghỉ lễ, có dòng giải thích trong cách tính',R.sh===R.cr&&R.rf>=R.cr&&R.rows===1&&R.spAmt===R.rf&&R.spHol===R.cr,R);
  ok('học phí tháng sau = ngày học tháng sau trừ phí dư tháng này',R.due12===Math.max(0,R.gross12-R.spAmt),R);
  const P1=await ev(k=>{const kid=kidBy(k.id),nm=sm(CM,1);postSettle(kid,CM);const e=DB.lg.filter(x=>x.hs===kid.id&&x.kind==='hoan'&&x.m===nm);return{n:e.length,a:e.reduce((s,x)=>s+x.amt,0),note:e[0]&&e[0].note,ex:settle(kid,CM).refund,sp:surplusPrev(kid,nm)}},K);

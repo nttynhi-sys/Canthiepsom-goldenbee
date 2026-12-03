@@ -1,0 +1,24 @@
+/* Ô tích "HP đóng đã gồm ngày lễ": có tích mới có phí dư ngày lễ, ghi rõ "Trừ ngày lễ" trên phiếu thu; phiếu thu gọn, không ghi chú và ngoặc đơn */
+const {open,login}=require('./h.js');
+let fails=0,passes=0;
+const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x).slice(0,500))}};
+(async()=>{const {b,page,errs}=await open();await login(page,'tt');
+ const ev=(f,a)=>page.evaluate(f,a),W=ms=>page.waitForTimeout(ms||100);
+ const K=await ev(()=>{const kid=DB.kids.find(k=>k.st==='dang'&&k.bt&&btOf(k).length),m=CM;
+  DB.hol=(DB.hol||[]).filter(h=>h.d.slice(0,7)!==m);DB.lg=DB.lg.filter(e=>!(e.hs===kid.id&&(e.kind==='hp'||e.kind==='hoan')));
+  for(const key of Object.keys(DB.set))if(key.startsWith(kid.id+'|'))delete DB.set[key];delete kid.hlp;
+  DB.lg.push({id:'z90a',hs:kid.id,date:m+'-01',kind:'hp',amt:invoice(kid,m),m,note:'Học phí (nhập tay)',man:1});
+  const d=mDates(m).find(x=>btHas(kid,dow(x))&&!isClosed(x));DB.hol.push({id:'z90h',d,n:'Nghỉ lễ thử',k:'le'});
+  S.v='hp';S.hp={};render();return{id:kid.id,m}});
+ const sel=`[data-c="hlpf"][data-v="${K.id}|${K.m}"]`;
+ ok('có ô tích HP đóng đã gồm ngày lễ ở dòng của bé',!!(await page.$(sel)));
+ ok('mặc định chưa tích: không có phí dư ngày lễ',await ev(a=>holCredit(kidBy(a.id),a.m)===0&&!kidBy(a.id).hlp,K));
+ await page.check(sel);await W();
+ const T=await ev(a=>{const k=kidBy(a.id),nm=sm(a.m,1),st=settle(k,a.m),h=hdHtml(k,nm,{f:1,l:0,q:0});return{hlp:k.hlp,cr:holCredit(k,a.m),hol:surplusPrev(k,nm).hol,rows:st.rows.filter(r=>r.kind==='hol').length,txt:/Trừ ngày lễ/.test(h)}},K);
+ ok('tích: lưu cờ theo tháng, có phí dư ngày lễ',T.hlp&&T.hlp[K.m]===1&&T.cr>0&&T.hol===T.cr&&T.rows===1,T);
+ ok('phiếu thu tháng sau ghi rõ "Trừ ngày lễ"',T.txt,T);
+ await page.uncheck(sel);await W();
+ const U=await ev(a=>{const k=kidBy(a.id),nm=sm(a.m,1),h=hdHtml(k,nm,{f:1,l:0,q:0});return{cr:holCredit(k,a.m),hol:surplusPrev(k,nm).hol||0,rows:settle(k,a.m).rows.filter(r=>r.kind==='hol').length,txt:/Trừ ngày lễ/.test(h)}},K);
+ ok('bỏ tích: học phí tháng sau không hiển thị gì về ngày lễ',U.cr===0&&U.hol===0&&U.rows===0&&!U.txt,U);
+ ok('không lỗi trình duyệt',errs.length===0,errs);
+ await b.close();console.log(`\n${passes} PASS, ${fails} FAIL`);process.exit(fails?1:0)})();

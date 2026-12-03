@@ -3189,7 +3189,10 @@ const xtraTxt=f=>f.xtra?'+ '+fnum(f.xtra)+' học đột xuất '+f.xitems.map(i
 function hpManual(k,m,amt){DB.lg=DB.lg.filter(e=>!(e.hs===k.id&&e.kind==='hp'&&e.m===m));
  if(amt&&amt>0)DB.lg.push({id:'e'+uid(),hs:k.id,date:m+'-01',kind:'hp',amt:Math.round(amt),m,note:'Học phí '+mLow(m)+' (nhập tay)',man:1})}
 function feeCell(k,m){const id=k.id+'|'+m,st=DB.lg.filter(e=>e.hs===k.id&&e.kind==='hp'&&e.m===m),man=st.length&&st.every(e=>e.man);
- return`<div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px"><input type="text" inputmode="numeric" value="${fnum(billed(k.id,m))}" data-c="hpv" data-v="${esc(id)}" aria-label="Học phí ${mLow(m)} của ${esc(k.n)}" style="width:110px;text-align:right"><span class="sm mu">${man?tg('Nhập tay','in'):st.length?'Đã lập hóa đơn':'Tính theo lịch'}</span>${(x=>x.xtra?'<span class="sm" style="color:var(--ac)">'+esc(xtraTxt(x))+'</span>':'')(monthFee(k,m))}</div>`}
+ return`<div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px"><input type="text" inputmode="numeric" value="${fnum(billed(k.id,m))}" data-c="hpv" data-v="${esc(id)}" aria-label="Học phí ${mLow(m)} của ${esc(k.n)}" style="width:110px;text-align:right"><span class="sm mu">${man?tg('Nhập tay','in'):st.length?'Đã lập hóa đơn':'Tính theo lịch'}</span>${(x=>x.xtra?'<span class="sm" style="color:var(--ac)">'+esc(xtraTxt(x))+'</span>':'')(monthFee(k,m))}${hlpBox(k,m)}</div>`}
+function hlpBox(k,m){if(!canMoney()||!(holVal(k,m)>0))return'';return`<label class="sm" style="display:flex;gap:4px;align-items:center;cursor:pointer" title="Tích nếu học phí ${mLow(m)} phụ huynh đã đóng có gồm học phí các ngày nghỉ lễ: phần này sẽ được ghi rõ là phí dư trừ vào học phí tháng sau"><input type="checkbox" data-c="hlpf" data-v="${esc(k.id+'|'+m)}" ${hlpOn(k,m)?'checked':''}> HP đóng đã gồm ngày lễ</label>`}
+CHG.hlpf=(v,t)=>{if(!canMoney())return false;const [id,m]=String(t.dataset.v||'').split('|'),k=kidBy(id);if(!k||!/^\d{4}-\d{2}$/.test(m||''))return false;
+ k.hlp=Object.assign({},k.hlp);if(t.checked)k.hlp[m]=1;else delete k.hlp[m];toast(t.checked?'Đã tích: học phí '+mLow(m)+' gồm ngày lễ, phần này tính vào phí dư':'Đã bỏ tích: không có phí dư ngày lễ')};
 CHG.hpv=(v,t)=>{if(!canMoney())return false;const [id,m]=String(t.dataset.v||'').split('|'),k=kidBy(id);if(!k||!/^\d{4}-\d{2}$/.test(m||''))return false;
  const s=String(v||'').trim(),n=s.replace(/[^\d]/g,'');if(s!==''&&n==='')return false;
  hpManual(k,m,s===''?0:+n);toast(+n>0?'Đã đặt học phí '+mLow(m)+' của '+given(k.n)+': '+fmt(+n):'Đã bỏ học phí nhập tay của '+given(k.n)+', tính lại theo lịch học');setTimeout(render,0);return false};
@@ -3352,17 +3355,17 @@ function hdHtml(k,m,opt){
   <p style="margin:6px 0 0;font-size:12px;color:#6b5f50">Học phí đóng trước đầu tháng. Phí dư (nghỉ có phép, Trung tâm nghỉ) được trừ vào học phí tháng sau.</p>`;
   /* chi tiết phí dư tháng trước: từng ngày nghỉ P, KP, nhập viện, Trung tâm nghỉ, học bù và số công tính phí */
   if(f.sur>0||(k.st==='dang'&&sched(k,pm).length)){
-   const sp=surplusPrev(k,m),S1=settle(k,pm),LB={p:'Nghỉ có phép (P)',kp:'Nghỉ không phép (KP)',tt:'Trung tâm / giáo viên nghỉ',bv:'Nhập viện có giấy',hol:'Ngày nghỉ lễ / Trung tâm nghỉ (đã thu trước)'},
+   const sp=surplusPrev(k,m),S1=settle(k,pm),LB={p:'Nghỉ có phép',kp:'Nghỉ không phép',tt:'Trung tâm / giáo viên nghỉ',bv:'Nhập viện có giấy',hol:'Trừ ngày lễ / Trung tâm nghỉ, học phí đã đóng gồm các ngày này'},
     bus=DB.lich.filter(l=>l.type==='bu'&&l.hs===k.id&&l.date.slice(0,7)===pm&&DB.att[attKey(l.date,l.id,k.id)]==='cm').sort((a,c)=>a.date<c.date?-1:1),
-    cong=r=>{const t=r.rf+r.ls;return r.kind==='hol'?'':(t>0?(Math.round(r.ls/t*100)/100).toString().replace('.',',')+' buổi ('+Math.round(r.ls/t*100)+'%)':'0 buổi (đã bù hoặc không tính)')},
+    cong=r=>{const t=r.rf+r.ls;return r.kind==='hol'?'':(t>0?(Math.round(r.ls/t*100)/100).toString().replace('.',',')+' buổi':'0 buổi')},
     mkTx=r=>{const mk=r.sid&&makeupFor(k.id,r.d,r.sid);return mk?' · đã thỏa thuận học bù'+(mk.pick&&(mk.pick.date||mk.pick.d)?' ngày '+vdm(mk.pick.date||mk.pick.d):''):''},
     sum=[S1.cm?S1.cm+' buổi có mặt':'',S1.p?S1.p+' nghỉ P':'',S1.kp?S1.kp+' nghỉ KP':'',S1.tt?S1.tt+' Trung tâm/GV nghỉ':'',S1.bv?S1.bv+' nhập viện':'',bus.length?bus.length+' buổi học bù':''].filter(Boolean).join(' · ');
    o+=h2('Chi tiết phí dư '+mLow(pm)+' (trừ vào học phí '+mLow(m)+')');
    if(sp.man)o+=`<p style="margin:0;font-size:12px">Trung tâm đã điều chỉnh số trừ phí dư: <b>${fmt(sp.amt)}</b>.</p>`;
    else{
     o+=(sum?`<p style="margin:0 0 6px;font-size:12px;color:#6b5f50">Tháng ${pm.slice(5)}: ${sum}.</p>`:'')
-    +(S1.rows.length?`<table style="width:100%;border-collapse:collapse"><thead><tr><th ${th}>Ngày</th><th ${th}>Buổi</th><th ${th}>Tình trạng</th><th ${thr}>Công tính phí</th><th ${thr}>Hoàn lại</th></tr></thead><tbody>${S1.rows.map(r=>`<tr><td ${td}>${r.kind==='hol'?'—':vdm(r.d)}</td><td ${td}>${r.kind==='hol'?'':(r.kind==='bt'?'Bán trú':'1-1 '+esc(slotLb(r.slot||'')))}</td><td ${td}>${LB[r.code]||''}${mkTx(r)}${r.sid&&anOf(r.d,r.sid,k.id)?'<br><span style="color:#6b5f50">Ghi chú: '+esc(anOf(r.d,r.sid,k.id))+'</span>':''}</td><td ${tr}>${cong(r)}</td><td ${tr}>${r.rf?fmt(r.rf):'0 ₫'}</td></tr>`).join('')}${sp.amt-S1.refund>0&&!S1.stop?`<tr><td ${td} colspan="4">Điều chỉnh khác do Trung tâm ghi</td><td ${tr}>${fmt(sp.amt-S1.refund)}</td></tr>`:''}<tr><td ${td} colspan="4"><b>Tổng phí dư trừ vào học phí ${mLow(m)}</b></td><td ${tr}><b>${fmt(sp.amt)}</b></td></tr></tbody></table>`:`<p style="margin:0;font-size:12px">Tháng ${pm.slice(5)} bé không có buổi nghỉ phát sinh phí dư.</p>`)
-    +(bus.length?`<p style="margin:6px 0 0;font-size:12px;color:#6b5f50">Học bù đã học: ${bus.map(l=>vdm(l.date)+' ('+esc(slotLb(l.slot))+')').join(', ')}.</p>`:'')}}}
+    +(S1.rows.length?`<table style="width:100%;border-collapse:collapse"><thead><tr><th ${th}>Ngày</th><th ${th}>Buổi</th><th ${th}>Tình trạng</th><th ${thr}>Công tính phí</th><th ${thr}>Hoàn lại</th></tr></thead><tbody>${S1.rows.map(r=>`<tr><td ${td}>${r.kind==='hol'?'—':vdm(r.d)}</td><td ${td}>${r.kind==='hol'?'':(r.kind==='bt'?'Bán trú':'1-1 '+esc(slotLb(r.slot||'')))}</td><td ${td}>${r.kind==='hol'?LB.hol:(LB[r.code]||'')}${mkTx(r)}</td><td ${tr}>${cong(r)}</td><td ${tr}>${r.rf?fmt(r.rf):'0 ₫'}</td></tr>`).join('')}${sp.amt-S1.refund>0&&!S1.stop?`<tr><td ${td} colspan="4">Điều chỉnh khác do Trung tâm ghi</td><td ${tr}>${fmt(sp.amt-S1.refund)}</td></tr>`:''}<tr><td ${td} colspan="4"><b>Tổng phí dư trừ vào học phí ${mLow(m)}</b></td><td ${tr}><b>${fmt(sp.amt)}</b></td></tr></tbody></table>`:`<p style="margin:0;font-size:12px">Tháng ${pm.slice(5)} bé không có buổi nghỉ phát sinh phí dư.</p>`)
+    +(bus.length?`<p style="margin:6px 0 0;font-size:12px;color:#6b5f50">Học bù đã học: ${bus.map(l=>vdm(l.date)+' '+esc(slotLb(l.slot))).join(', ')}.</p>`:'')}}}
  if(opt.qr){
   const memo=hdMemo(k,m);
   o+=`<div class="nb" style="display:flex;gap:14px;align-items:center;margin-top:14px;padding:10px 12px;border:1px solid #e2d8c5;border-radius:8px;background:#fffdf6"><img src="${opt.qr}" style="width:150px;height:150px;flex:none" alt="Mã QR chuyển khoản">
@@ -4335,7 +4338,9 @@ function holImpact(d){const w=dow(d),r={bt:0,s11:0,money:0,att:0,bu:0};if(w===0)
    Phí dư = học phí đã lập trừ học phí tính đúng theo lịch và ngày nghỉ (invoice), nhưng không quá tiền học phí của chính các ngày nghỉ của bé đó;
    học phí đã lập bằng hoặc nhỏ hơn số tính đúng thì không có phí dư. Trừ vào học phí tháng sau cùng với khoản hoàn do bé nghỉ. */
 function holVal(k,m){return holIn(m).reduce((s,h)=>s+holKid(k,h.d).money,0)}
-function holCredit(k,m){if(k.st!=='dang')return 0;const H=DB.lg.filter(e=>e.hs===k.id&&e.kind==='hp'&&e.m===m).reduce((s,e)=>s+e.amt,0);if(!(H>0))return 0;
+/* Học phí tháng m đã đóng có gồm học phí các ngày nghỉ lễ hay không (nhân viên tích ở Học phí học sinh); chưa tích thì không có phí dư ngày lễ */
+const hlpOn=(k,m)=>!!(k.hlp&&k.hlp[m]);
+function holCredit(k,m){if(k.st!=='dang'||!hlpOn(k,m))return 0;const H=DB.lg.filter(e=>e.hs===k.id&&e.kind==='hp'&&e.m===m).reduce((s,e)=>s+e.amt,0);if(!(H>0))return 0;
  const v=holVal(k,m);if(!(v>0))return 0;return Math.max(0,Math.min(Math.round(H-invoice(k,m)),v))}
 const holMonthsBilled=ds=>[...new Set(ds.map(d=>d.slice(0,7)))].filter(m=>DB.lg.some(e=>e.kind==='hp'&&e.m===m));
 

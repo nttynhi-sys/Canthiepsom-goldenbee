@@ -19,7 +19,9 @@ function holImpact(d){const w=dow(d),r={bt:0,s11:0,money:0,att:0,bu:0};if(w===0)
    Phí dư = học phí đã lập trừ học phí tính đúng theo lịch và ngày nghỉ (invoice), nhưng không quá tiền học phí của chính các ngày nghỉ của bé đó;
    học phí đã lập bằng hoặc nhỏ hơn số tính đúng thì không có phí dư. Trừ vào học phí tháng sau cùng với khoản hoàn do bé nghỉ. */
 function holVal(k,m){return holIn(m).reduce((s,h)=>s+holKid(k,h.d).money,0)}
-function holCredit(k,m){if(k.st!=='dang')return 0;const H=DB.lg.filter(e=>e.hs===k.id&&e.kind==='hp'&&e.m===m).reduce((s,e)=>s+e.amt,0);if(!(H>0))return 0;
+/* Học phí tháng m đã đóng có gồm học phí các ngày nghỉ lễ hay không (nhân viên tích ở Học phí học sinh); chưa tích thì không có phí dư ngày lễ */
+const hlpOn=(k,m)=>!!(k.hlp&&k.hlp[m]);
+function holCredit(k,m){if(k.st!=='dang'||!hlpOn(k,m))return 0;const H=DB.lg.filter(e=>e.hs===k.id&&e.kind==='hp'&&e.m===m).reduce((s,e)=>s+e.amt,0);if(!(H>0))return 0;
  const v=holVal(k,m);if(!(v>0))return 0;return Math.max(0,Math.min(Math.round(H-invoice(k,m)),v))}
 const holMonthsBilled=ds=>[...new Set(ds.map(d=>d.slice(0,7)))].filter(m=>DB.lg.some(e=>e.kind==='hp'&&e.m===m));
 
