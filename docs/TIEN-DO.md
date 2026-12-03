@@ -112,3 +112,5 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Chấm công 1-1: phân loại giáo viên Fulltime và Partime ở bảng tổng hợp và thẻ từng giáo viên (`z91-cham-cong-1-1-phan-loai-ft-pt`).
 
 - Chấm công 1-1: buổi TT/GV nghỉ đã xếp học bù không tính vào cột TT/GV nghỉ (`z92-cham-cong-tt-da-hoc-bu`).
+
+- Chấm công 1-1: nghỉ P, KP, TT/GV nghỉ đã xếp lịch bù hiện "(đã xếp lịch bù)" và không tính; quá hết tháng sau chưa bù thì tính lại và hiện ngày (`z93-cham-cong-da-xep-lich-bu`).
