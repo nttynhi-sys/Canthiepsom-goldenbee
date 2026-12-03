@@ -166,7 +166,7 @@ FORM.dsaf=f=>{const m=S.modal,l=dsLesson(m.sid),gv=f.elements.gv.value,n=String(
   [...new Set(prevs.map(x=>x.gv))].forEach(pg=>dsNotify(pg,'cancel',prevs.filter(x=>x.gv===pg)))}
  const sendP=f.elements.pn?f.elements.pn.checked:m.pn!==false;let sentP=false;
  if(sendP){sentP=dsNotifyParent('assign',l,ok.map(d=>({d,gv,slot:slot!==l.slot?slot:''})));if(sentP)ok.forEach(d=>{const sb=subOf(d,l.id);if(sb)sb.pn=1})}
- S.modal=null;toast('Đã phân '+given(sn(gv))+' dạy thay '+ok.length+' buổi'+(slot!==l.slot?', đổi giờ sang '+slot:'')+(sent?', đã gửi thông báo cho giáo viên':'')+(sentP?', đã báo phụ huynh':'')+(skip.length?'. Bỏ qua '+skip.length+' ngày: '+skip.join('; '):''))};
+ S.modal=null;toast('Đã phân '+given(sn(gv))+' dạy thay '+ok.length+' buổi'+(slot!==l.slot?', đổi giờ sang '+slot:'')+(sent?', đã gửi thông báo cho giáo viên':'')+(sentP?', đã báo phụ huynh':'')+'. Công dạy thay tính vào '+[...new Set(ok.map(d=>mLow(d.slice(0,7))))].join(', ')+(skip.length?'. Bỏ qua '+skip.length+' ngày: '+skip.join('; '):''))};
 ACT.dsdel=v=>{if(!canSub())return false;const [d,sid]=v.split('|'),l=dsLesson(sid),s=subOf(d,sid);if(!l||!s)return false;
  ask('Bỏ dạy thay buổi '+slotLb(effSlot(l,d))+' ngày '+vdm(d)+' của '+given(kn(l.hs))+'? Buổi sẽ về lại giáo viên của bé ('+given(sn(l.gv))+').',()=>{const sb=subOf(d,sid);dsUndo(l,d);let pt=false;if(sb){dsNotify(sb.gv,'cancel',[{d,sid,hs:l.hs,slot:sb.slot||'',og:l.gv}]);if(sb.pn)pt=dsNotifyParent('cancel',l,[{d}])}toast('Đã bỏ dạy thay'+(sb?' và báo cho '+given(sn(sb.gv)):'')+(pt?', đã báo phụ huynh':''))},'Bỏ dạy thay')};
 /* nhắc lại lịch dạy thay: gửi thêm một thông báo cho giáo viên dạy thay của buổi đó */
