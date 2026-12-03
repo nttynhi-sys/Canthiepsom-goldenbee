@@ -2793,15 +2793,14 @@ function ccOneRows(m){const out=[];
    const sb=subOf(d,l.id),code=DB.att[attKey(d,l.id,l.hs)]||'';
    out.push({l,k,d,g:effGv(l,d),og:l.gv,sb,code,kind:l.type,slot:effSlot(l,d),st:code||(d<=TODAY?'chua':'sap')})})}
  return out}
-function ccOneStat(gv,m,rows){rows=rows||ccOneRows(m);const pc=gvPct(),mine=rows.filter(r=>r.g===gv),given=rows.filter(r=>r.og===gv&&r.g!==gv),by={},byBu={};
+function ccOneStat(gv,m,rows){rows=rows||ccOneRows(m);const pc=gvPct(),mine=rows.filter(r=>r.g===gv),given=rows.filter(r=>r.og===gv&&r.g!==gv),by={},bySub={};
  const o={gv,rows:mine,n:mine.length,cm:0,bu:0,p:0,kp:0,tt:0,bv:0,chua:0,sap:0,subIn:0,given:given.length,givenRows:given,cong:0,kids:[]};
  mine.forEach(r=>{const c=r.st;if(c==='cm'){o.cm++;if(r.kind==='bu')o.bu++}else if(o[c]!=null)o[c]++;if(r.og!==gv)o.subIn++;o.cong+=r.code&&pc[r.code]!=null?pc[r.code]/100:0;
-  const bu=r.kind==='bu',M=bu?byBu:by,b=M[r.k.id]=M[r.k.id]||{k:r.k,grp:bu?'bu':'main',key:gv+'|'+r.k.id+(bu?'|bu':''),n:0,cm:0,p:0,kp:0,tt:0,bv:0,chua:0,sap:0,cong:0,days:[]};b.n++;if(b[c]!=null)b[c]++;b.cong+=r.code&&pc[r.code]!=null?pc[r.code]/100:0;b.days.push(r)});
- /* trẻ GV dạy chính (có tên trong danh sách giáo viên của bé hoặc có ca 1-1 hằng tuần) luôn hiện dù tháng này chưa có ca; trẻ GV được giao dạy bù đang chờ xếp giờ (yêu cầu học bù chưa có lịch) hiện ở nhóm dạy bù */
- const blank=(k,grp,extra)=>Object.assign({k,grp,key:gv+'|'+k.id+(grp==='bu'?'|bu':''),n:0,cm:0,p:0,kp:0,tt:0,bv:0,chua:0,sap:0,cong:0,days:[]},extra||{});
+  const sb=r.og!==gv,M=sb?bySub:by,b=M[r.k.id]=M[r.k.id]||{k:r.k,grp:sb?'sub':'main',key:gv+'|'+r.k.id+(sb?'|dt':''),n:0,cm:0,p:0,kp:0,tt:0,bv:0,chua:0,sap:0,cong:0,days:[]};b.n++;if(b[c]!=null)b[c]++;b.cong+=r.code&&pc[r.code]!=null?pc[r.code]/100:0;b.days.push(r)});
+ /* trẻ GV dạy chính (có ca 1-1 hằng tuần với giáo viên, hoặc có tên trong danh sách giáo viên của bé) luôn hiện dù tháng này chưa có ca; trẻ dạy thay = các buổi giáo viên này dạy thay giáo viên khác (r.og!==gv), tách thành nhóm riêng */
+ const blank=(k,grp,extra)=>Object.assign({k,grp,key:gv+'|'+k.id+(grp==='sub'?'|dt':''),n:0,cm:0,p:0,kp:0,tt:0,bv:0,chua:0,sap:0,cong:0,days:[]},extra||{});
  DB.kids.forEach(k=>{if(k.st==='dang'&&!by[k.id]&&(kHas(k,gv)||DB.lich.some(l=>l.hs===k.id&&l.type==='11'&&l.gv===gv)))by[k.id]=blank(k,'main')});
- DB.mk.forEach(r=>{if((r.s==='dk'||r.s==='tt')&&r.from.d.slice(0,7)===m&&mkGV(r)===gv){const k=kidBy(r.hs);if(k&&k.st==='dang'&&!byBu[k.id])byBu[k.id]=blank(k,'bu',{wait:true})}});
- const srt=a=>Object.values(a).sort((x,y)=>x.k.n<y.k.n?-1:1);o.kidsMain=srt(by);o.kidsBu=srt(byBu);o.kids=o.kidsMain.concat(o.kidsBu);o.nk=new Set(o.kids.map(q=>q.k.id)).size;return o}
+ const srt=a=>Object.values(a).sort((x,y)=>x.k.n<y.k.n?-1:1);o.kidsMain=srt(by);o.kidsSub=srt(bySub);o.kids=o.kidsMain.concat(o.kidsSub);o.nk=new Set(o.kids.map(q=>q.k.id)).size;return o}
 const CC11={cm:['Có mặt','ok'],p:['Nghỉ P','wa'],kp:['Nghỉ KP','er'],tt:['TT/GV nghỉ','in'],bv:['Nhập viện','in'],chua:['Chưa điểm danh','er'],sap:['Sắp tới','gy']};
 const cc11List=(m,rows)=>{const ids=[...new Set(rows.map(r=>r.g).concat(rows.map(r=>r.og)))].filter(id=>id&&stBy(id)&&stBy(id).st==='dang');
  return ids.filter(id=>!isGV()||id===U.id).map(id=>ccOneStat(id,m,rows)).filter(o=>o.n||o.given||o.kids.length).sort((a,b)=>sn(a.gv)<sn(b.gv)?-1:1)};
@@ -2818,12 +2817,12 @@ function cc11(){const m=S.cc.m,R=ccOneRows(m),L=cc11List(m,R),sum=f=>L.reduce((a
    return canEditAtt(r.d)&&canKidOn(o.k.id,r.d,r.l.id)?`<button type="button" class="chipb" data-a="scopen" data-v="${esc(o.k.id)}|${r.d}" title="${tt}. Bấm để điểm danh" aria-label="Điểm danh ${esc(o.k.n)} ngày ${vd(r.d)}">${tgs}</button>`:`<span title="${tt}">${tgs}</span>`}).join(' ');
  const det=L.filter(x=>x.kids.length).map(x=>{const open=x.kids.filter(o=>DT[o.key]).length,all=open===x.kids.length;
   const rowOf=o=>{const on=!!DT[o.key];
-   return`<tr><td><b>${esc(o.k.n)}</b>${o.wait?' '+tg('Chờ xếp giờ bù','wa'):''}<br><span class="sm mu">${esc(kcode(o.k))}</span></td><td class="r">${o.n}</td><td class="r">${o.cm}</td><td class="r">${o.p}</td><td class="r">${o.kp}</td><td class="r">${o.tt}</td><td class="r">${o.bv}</td><td class="r"><b>${cgf(o.cong)}</b></td><td class="nw"><button type="button" class="btn s ${on?'p':''}" data-a="ccdet" data-v="${esc(o.key)}" aria-expanded="${on}" aria-label="Chi tiết các buổi của ${esc(o.k.n)}">${on?'Ẩn chi tiết':'Chi tiết'}</button></td></tr>`
+   return`<tr><td><b>${esc(o.k.n)}</b><br><span class="sm mu">${esc(kcode(o.k))}</span></td><td class="r">${o.n}</td><td class="r">${o.cm}</td><td class="r">${o.p}</td><td class="r">${o.kp}</td><td class="r">${o.tt}</td><td class="r">${o.bv}</td><td class="r"><b>${cgf(o.cong)}</b></td><td class="nw"><button type="button" class="btn s ${on?'p':''}" data-a="ccdet" data-v="${esc(o.key)}" aria-expanded="${on}" aria-label="Chi tiết các buổi của ${esc(o.k.n)}">${on?'Ẩn chi tiết':'Chi tiết'}</button></td></tr>`
     +(on?`<tr class="ccdet"><td colspan="9"><div class="sm mu" style="margin-bottom:4px">Các buổi của ${esc(given(o.k.n))} (${o.days.length} buổi)</div>${chips(x,o)||'<span class="sm mu">Chưa có buổi trong tháng này.</span>'}</td></tr>`:'')};
   const grpRow=(t,n)=>`<tr class="ccgrp"><td colspan="9"><b>${t}</b> <span class="sm mu">(${n} bé)</span></td></tr>`,none='<tr><td colspan="9" class="sm mu">Chưa có trong tháng này.</td></tr>';
-  const rows=grpRow('Trẻ dạy chính',x.kidsMain.length)+(x.kidsMain.map(rowOf).join('')||none)+grpRow('Trẻ dạy bù',x.kidsBu.length)+(x.kidsBu.map(rowOf).join('')||none);
+  const rows=grpRow('Trẻ dạy chính',x.kidsMain.length)+(x.kidsMain.map(rowOf).join('')||none)+grpRow('Trẻ dạy thay',x.kidsSub.length)+(x.kidsSub.map(rowOf).join('')||none);
   const tot=x.kids.reduce((a,o)=>({n:a.n+o.n,cm:a.cm+o.cm,p:a.p+o.p,kp:a.kp+o.kp,tt:a.tt+o.tt,bv:a.bv+o.bv}),{n:0,cm:0,p:0,kp:0,tt:0,bv:0});
-  return`<div class="card"><div class="top"><div><h2>${esc(sn(x.gv))}</h2><p class="mu sm">${x.n} ca 1-1 · ${x.kidsMain.length} bé dạy chính · ${x.kidsBu.length} bé dạy bù · ${x.cm} có mặt · công 1-1 quy đổi <b>${cgf(x.cong)}</b>${x.given?' · '+x.given+' ca được người khác dạy thay (không tính)':''}</p></div><button type="button" class="btn s" data-a="ccdeta" data-v="${esc(x.gv)}">${all?'Ẩn mọi chi tiết':'Mở mọi chi tiết'}</button></div>`
+  return`<div class="card"><div class="top"><div><h2>${esc(sn(x.gv))}</h2><p class="mu sm">${x.n} ca 1-1 · ${x.kidsMain.length} bé dạy chính · ${x.kidsSub.length} bé dạy thay · ${x.cm} có mặt · công 1-1 quy đổi <b>${cgf(x.cong)}</b>${x.given?' · '+x.given+' ca được người khác dạy thay (không tính)':''}</p></div><button type="button" class="btn s" data-a="ccdeta" data-v="${esc(x.gv)}">${all?'Ẩn mọi chi tiết':'Mở mọi chi tiết'}</button></div>`
   +tbl(['Bé','>Tổng ca','>Buổi học','>Buổi phép (P)','>Nghỉ KP','>TT/GV nghỉ','>Nhập viện','>Công tổng',''],rows+`<tr class="ccsum"><td><b>Tổng ${x.nk} bé</b></td><td class="r"><b>${tot.n}</b></td><td class="r"><b>${tot.cm}</b></td><td class="r"><b>${tot.p}</b></td><td class="r"><b>${tot.kp}</b></td><td class="r"><b>${tot.tt}</b></td><td class="r"><b>${tot.bv}</b></td><td class="r"><b>${cgf(x.cong)}</b></td><td></td></tr>`)+`</div>`}).join('');
  return ctl+sumT+tb+det}
 ACT.ccdet=v=>{const c=S.cc=S.cc||{},d=c.det||(c.det={});if(d[v])delete d[v];else d[v]=1};
