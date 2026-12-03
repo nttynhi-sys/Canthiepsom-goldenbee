@@ -14,9 +14,10 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
  ok('có ô tích HP đóng đã gồm ngày lễ ở dòng của bé',!!(await page.$(sel)));
  ok('mặc định chưa tích: không có phí dư ngày lễ',await ev(a=>holCredit(kidBy(a.id),a.m)===0&&!kidBy(a.id).hlp,K));
  await page.check(sel);await W();
- const T=await ev(a=>{const k=kidBy(a.id),nm=sm(a.m,1),st=settle(k,a.m),h=hdHtml(k,nm,{f:1,l:0,q:0});return{hlp:k.hlp,cr:holCredit(k,a.m),hol:surplusPrev(k,nm).hol,rows:st.rows.filter(r=>r.kind==='hol').length,txt:/Trừ ngày lễ/.test(h)}},K);
+ const T=await ev(a=>{const k=kidBy(a.id),nm=sm(a.m,1),st=settle(k,a.m),h=hdHtml(k,nm,{f:1,l:0,q:0});return{hlp:k.hlp,cr:holCredit(k,a.m),hol:surplusPrev(k,nm).hol,rows:st.rows.filter(r=>r.kind==='hol').length,txt:/Trừ ngày lễ/.test(h),det:(()=>{const hh=DB.hol.find(x=>x.id==='z90h');return h.includes('Nghỉ lễ thử')&&h.includes(vdm(hh.d))})()}},K);
  ok('tích: lưu cờ theo tháng, có phí dư ngày lễ',T.hlp&&T.hlp[K.m]===1&&T.cr>0&&T.hol===T.cr&&T.rows===1,T);
  ok('phiếu thu tháng sau ghi rõ "Trừ ngày lễ"',T.txt,T);
+ ok('phiếu thu ghi cụ thể ngày nghỉ lễ và nội dung nghỉ lễ',T.det,T);
  await page.uncheck(sel);await W();
  const U=await ev(a=>{const k=kidBy(a.id),nm=sm(a.m,1),h=hdHtml(k,nm,{f:1,l:0,q:0});return{cr:holCredit(k,a.m),hol:surplusPrev(k,nm).hol||0,rows:settle(k,a.m).rows.filter(r=>r.kind==='hol').length,txt:/Trừ ngày lễ/.test(h)}},K);
  ok('bỏ tích: học phí tháng sau không hiển thị gì về ngày lễ',U.cr===0&&U.hol===0&&U.rows===0&&!U.txt,U);

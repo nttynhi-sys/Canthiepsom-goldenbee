@@ -65,6 +65,8 @@ const isSch=d=>isW(d)||sunHas(d);
 const sunTeacher=id=>DB.lich.some(l=>l.gv===id&&l.type==='11'&&l.day===0);
 const HOLK={le:'Nghỉ lễ',tt:'Trung tâm cho nghỉ'};
 const holIn=m=>(DB.hol||[]).filter(h=>h.d.slice(0,7)===m&&dow(h.d)!==0).sort((a,b)=>a.d<b.d?-1:1);
+/* Chi tiết từng ngày nghỉ lễ / Trung tâm nghỉ được hoàn phí (phân bổ theo thứ tự ngày, tổng không vượt tổng hoàn hc) */
+const holItems=(k,m,hc)=>{let left=hc;const out=[];holIn(m).forEach(h=>{if(left<=0)return;const v=holKid(k,h.d).money;if(!(v>0))return;const a=Math.min(v,left);left-=a;out.push({d:h.d,n:h.n||'',k:h.k||'le',amt:a})});return out};
 /* Học đột xuất: bé bán trú xin học thêm một ngày ngoài lịch (ví dụ thứ Bảy). Collection bx = {id,hs,d,gr,a?,n,by,at}: a = học phí ngày đó (không có thì giá bán trú một ngày của bé, kidBt).
    Ngày này có hàng điểm danh như ngày bán trú (sched trả xtra:1) nhưng KHÔNG nằm trong hóa đơn tháng của chính ngày đó: học phí cộng vào tháng sau (bxCharge, monthFee, feeBreak). Bé nghỉ P, TT/GV nghỉ hoặc nhập viện thì không tính; có mặt, nghỉ KP hoặc chưa điểm danh thì tính. */
 const bxOn=(k,d)=>(DB.bx||[]).find(x=>x.hs===k.id&&x.d===d)||null;
@@ -126,7 +128,7 @@ function settle(k,m){
   const o=feeOf(k,x.kind,x.d,x.sid,code,m);
   r.rows.push({d:x.d,sid:x.sid,kind:x.kind,slot:x.slot,code,note:o.note,rf:o.rf,ls:o.ls});
   r.refund+=o.rf;r.lost+=o.ls}
- const hc=holCredit(k,m);if(hc>0){r.hol=hc;r.refund+=hc;r.rows.push({d:m+'-01',kind:'hol',slot:'',code:'tt',note:'Học phí đã lập trước, sau đó đặt ngày nghỉ lễ hoặc Trung tâm nghỉ: hoàn phần các ngày nghỉ',rf:hc,ls:0})}
+ const hc=holCredit(k,m);if(hc>0){r.hol=hc;r.refund+=hc;r.rows.push({d:m+'-01',kind:'hol',slot:'',code:'tt',note:'Học phí đã lập trước, sau đó đặt ngày nghỉ lễ hoặc Trung tâm nghỉ: hoàn phần các ngày nghỉ',rf:hc,ls:0,items:holItems(k,m,hc)})}
  if(r.stop){r.hol=0;r.refund=0;r.rows.forEach(x=>{x.rf=0;x.note+=' (bé đã ngưng can thiệp: không hoàn)'})}
  r.refund=Math.round(r.refund);r.lost=Math.round(r.lost);return r}
 function postSettle(k,m){const key=k.id+'|'+m,old=DB.set[key];if(old&&old.man)return;   /* số trừ phí dư nhập tay được giữ nguyên */
