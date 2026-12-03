@@ -3389,9 +3389,9 @@ function ccOneRows(m){const out=[];
    out.push({l,k,d,g:effGv(l,d),og:l.gv,sb,code,kind:l.type,slot:effSlot(l,d),st:code||(d<=TODAY?'chua':'sap'),...ccMk(k,l,d,code)})})}
  return out}
 function ccOneStat(gv,m,rows){rows=rows||ccOneRows(m);const pc=gvPct(),mine=rows.filter(r=>r.g===gv),given=rows.filter(r=>r.og===gv&&r.g!==gv),by={},bySub={};
- const o={gv,rows:mine,mu:{p:0,kp:0,tt:0},od:mine.filter(r=>r.od),n:mine.filter(r=>!r.mu).length,cm:0,bu:0,p:0,kp:0,tt:0,bv:0,chua:0,sap:0,subIn:0,given:given.length,givenRows:given,cong:0,kids:[]};
+ const o={gv,rows:mine,mu:{p:0,kp:0,tt:0},od:mine.filter(r=>r.od),n:mine.length,cm:0,bu:0,p:0,kp:0,tt:0,bv:0,chua:0,sap:0,subIn:0,given:given.length,givenRows:given,cong:0,kids:[]};
  mine.forEach(r=>{const c=r.st;const MU=!!r.mu;if(MU&&o.mu[c]!=null)o.mu[c]++;if(!MU&&c==='cm'){o.cm++;if(r.kind==='bu')o.bu++}else if(!MU&&o[c]!=null)o[c]++;if(!MU&&r.og!==gv)o.subIn++;if(!MU)o.cong+=r.code&&pc[r.code]!=null?pc[r.code]/100:0;
-  const sb=r.og!==gv,M=sb?bySub:by,b=M[r.k.id]=M[r.k.id]||{k:r.k,grp:sb?'sub':'main',key:gv+'|'+r.k.id+(sb?'|dt':''),mu:{p:0,kp:0,tt:0},n:0,cm:0,p:0,kp:0,tt:0,bv:0,chua:0,sap:0,cong:0,days:[]};if(MU&&b.mu[c]!=null)b.mu[c]++;if(!MU){b.n++;if(b[c]!=null)b[c]++;b.cong+=r.code&&pc[r.code]!=null?pc[r.code]/100:0}b.days.push(r)});
+  const sb=r.og!==gv,M=sb?bySub:by,b=M[r.k.id]=M[r.k.id]||{k:r.k,grp:sb?'sub':'main',key:gv+'|'+r.k.id+(sb?'|dt':''),mu:{p:0,kp:0,tt:0},n:0,cm:0,p:0,kp:0,tt:0,bv:0,chua:0,sap:0,cong:0,days:[]};if(MU&&b.mu[c]!=null)b.mu[c]++;b.n++;if(!MU){if(b[c]!=null)b[c]++;b.cong+=r.code&&pc[r.code]!=null?pc[r.code]/100:0}b.days.push(r)});
  /* trẻ GV dạy chính (có ca 1-1 hằng tuần với giáo viên, hoặc có tên trong danh sách giáo viên của bé) luôn hiện dù tháng này chưa có ca; trẻ dạy thay = các buổi giáo viên này dạy thay giáo viên khác (r.og!==gv), tách thành nhóm riêng */
  const blank=(k,grp,extra)=>Object.assign({k,grp,key:gv+'|'+k.id+(grp==='sub'?'|dt':''),mu:{p:0,kp:0,tt:0},n:0,cm:0,p:0,kp:0,tt:0,bv:0,chua:0,sap:0,cong:0,days:[]},extra||{});
  DB.kids.forEach(k=>{if(k.st==='dang'&&!by[k.id]&&(kHas(k,gv)||DB.lich.some(l=>l.hs===k.id&&l.type==='11'&&l.gv===gv)))by[k.id]=blank(k,'main')});

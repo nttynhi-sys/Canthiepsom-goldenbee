@@ -23,7 +23,7 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
   return{gv:l.gv,m,hs:l.hs,d,b:{n:before.n,tt:before.tt,kn:kb.n,ktt:kb.tt},a:{n:after.n,tt:after.tt,kn:ka.n,ktt:ka.tt,days:ka.days.length,mu:ka.days.some(r=>r.mu)}}});
  ok('chưa xếp học bù thì buổi TT/GV nghỉ tính vào cột TT/GV nghỉ',P.b.tt>=1&&P.b.ktt>=1,P);
  ok('đã xếp học bù thì cột TT/GV nghỉ giảm 1 (tổng và theo bé)',P.a.tt===P.b.tt-1&&P.a.ktt===P.b.ktt-1,P);
- ok('buổi đã học bù không còn tính vào tổng ca',P.a.n===P.b.n-1&&P.a.kn===P.b.kn-1,P);
+ ok('Tổng ca vẫn là số ca theo lịch trong tháng (không giảm khi đã xếp bù)',P.a.n===P.b.n&&P.a.kn===P.b.kn,P);
  ok('buổi vẫn hiện ở Chi tiết, đánh dấu đã học bù',P.a.days>=P.b.kn&&P.a.mu,P);
  const T=await ev(p=>{const k=DB.mk.find(r=>r.id==='mkz92');k.s='huy';return ccOneStat(p.gv,p.m).tt},P);
  ok('hủy yêu cầu bù thì tính lại vào TT/GV nghỉ',T===P.b.tt,{T,P});
