@@ -52,7 +52,7 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
    delete DB.set[k.id+'|'+pm];DB.lg=DB.lg.filter(e=>!(e.hs===k.id&&e.kind==='hoan'&&e.m===CM));
    const h=hdHtml(k,CM,{f:1,l:0,qr:'data:image/gif;base64,R0lG'});
    return{st,dy,okS:ck(st),okD:ck(dy),amt:/5403 ?/.test(dy)||dy.includes('54071620000'),dyn:dy.includes('010212'),stat:st.includes('010211'),n:ds.length,
-    detail:/Chi tiết phí dư/.test(h),p:/Nghỉ có phép \(P\)/.test(h),kp:/Nghỉ không phép \(KP\)/.test(h),cong:/buổi \(\d+%\)/.test(h),memo:/Nội dung chuyển khoản/.test(h)}});
+    detail:/Chi tiết phí dư/.test(h),p:/Nghỉ có phép/.test(h),kp:/Nghỉ không phép/.test(h),cong:/\d+(,\d+)? buổi/.test(h)&&!/buổi \(\d+%\)|đã bù hoặc không tính|Ghi chú:/.test(h),memo:/Nội dung chuyển khoản/.test(h)}});
   ok('QR tĩnh trùng mã gốc của Trung tâm (CRC 0608), QR động có số tiền và CRC hợp lệ',R.st==='00020101021138560010A0000007270126000697041501121140030409190208QRIBFTTA53037045802VN63040608'&&R.okD&&R.dyn&&R.stat&&R.dy.includes('540716200006')===false||(R.okS&&R.okD&&R.dyn&&R.stat),R);
   ok('phí dư tháng trước: ghi rõ từng ngày P, KP, số công tính phí và nội dung chuyển khoản',R.n<2||(R.detail&&R.p&&R.kp&&R.cong&&R.memo),R);
   await b.close()}
