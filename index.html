@@ -572,6 +572,9 @@ th{color:color-mix(in srgb,#00acc1 62%,var(--tx));background:color-mix(in srgb,#
 
 /* Chấm công 1-1: dòng tổng và dòng chi tiết các buổi */
 .ccsum td{background:var(--bg2,#faf6ea);border-top:2px solid var(--bd,#e2d8c5)}.ccdet td{background:var(--bg2,#faf6ea)}
+.dtm{font-style:normal;font-size:9px;font-weight:700;line-height:1;margin-left:2px;padding:1px 3px;border-radius:3px;background:#f4d133;color:#1d1a16;vertical-align:middle}
+.btn.dt{min-width:34px;font-weight:700}.btn.dt.y{background:#f4d133;color:#1d1a16;border-color:#d9b81a}
+table.sheet tfoot .sumrow td{background:var(--card2,#faf6ea);border-top:2px solid var(--bd)}
 </style></head><body>
 <div id="app"></div>
 <script>
@@ -1928,12 +1931,16 @@ function feeOf(k,kind,d,sid,code,m){
   else if(code==='tt'){note='Trung tâm cho nghỉ (thiên tai, dịch bệnh...): xếp học bù, không tính phí nghỉ'}}
  return{rf:Math.round(rf),ls:Math.round(ls),note}}
 function settle(k,m){
- const r={k:k.id,m,rows:[],cells:{},days:{},hol:0,plan:0,planInc:0,planBt:0,cm:0,p:0,kp:0,tt:0,bv:0,bu:0,none:0,lost:0,refund:0,stop:k.st==='nghi'};
+ const r={k:k.id,m,rows:[],cells:{},days:{},hol:0,plan:0,planInc:0,planBt:0,cm:0,p:0,kp:0,tt:0,bv:0,bu:0,buX:0,none:0,lost:0,refund:0,stop:k.st==='nghi'};
  const put=(d,c)=>{const a=r.cells[d]=r.cells[d]||[];if(!a.includes(c))a.push(c)};
  for(const x of schedF(k,m)){
   r.days[x.d]=1;const code=DB.att[x.d+'|'+x.sid+'|'+k.id]||'';
   if(x.xtra){if(code){put(x.d,CL[code]);r[code]++}else if(x.d<WD){r.none++;put(x.d,'?')}continue}   /* học đột xuất: học phí cộng vào tháng sau, không hoàn phí nghỉ ở đây */
-  if(x.kind==='bu'){if(code==='cm'){r.bu++;put(x.d,'B')}else if(x.d<WD)put(x.d,'?');continue}
+  if(x.kind==='bu'){   /* học bù: có mặt → B; nghỉ (P, KP, TT/GV nghỉ) vẫn được tổng hợp ở cột riêng (không có phí); chưa ghi ngày đã qua → chưa ghi */
+   if(code==='cm'){r.bu++;put(x.d,'B')}
+   else if(code){r.buX++;put(x.d,CL[code]);r[code]++}
+   else if(x.d<WD){r.none++;put(x.d,'?')}
+   continue}
   if(x.kind==='11'){if(x.inc){r.planInc++;continue}r.plan++}else r.planBt++;   /* ca 1-1 trong gói bán trú tính theo ngày bán trú, không tính riêng */
   if(!code){if(x.d<WD){r.none++;put(x.d,'?')}continue}
   put(x.d,CL[code]);r[code]++;
@@ -3465,13 +3472,22 @@ function ddRoll(){const t=S.dd,d=t.date,can=canEditAtt(d);
  const kp=`<div class="grid">${kpi('Lượt học',tot,'trong ngày')}${kpi('Đã điểm danh',rec+'/'+tot,tot?Math.round(rec*100/tot)+'%':'',rec<tot?'er':'ok')}${kpi('Có mặt',cm,rec?Math.round(cm*100/rec)+'% số đã ghi':'')}${kpi('Nghỉ',rec-cm,'P, KP, TT/GV nghỉ, nhập viện')}</div>`;
  if(!ds.length)return ctl+`<div class="card"><p class="empty">${dow(d)===0?'Chủ nhật không có buổi 1-1 hay học bù nào (bán trú nghỉ).':isClosed(d)?'Trung tâm nghỉ ngày này: '+esc(holOf(d).n)+'. Ngày nghỉ không tính học phí và không cần điểm danh.':'Không có buổi học nào phù hợp trong ngày này.'}</p></div>`;
  const hint=`<p class="note sm" style="margin-bottom:12px"><b>Cách ghi P và KP:</b> Nghỉ P khi phụ huynh báo trong nhóm chung trước 7g sáng cùng ngày với ca sáng, trước 12g với ca chiều và tối (bán trú: báo trước 1 ngày hoặc trước 7g sáng). Báo sau mốc này hoặc không báo thì ghi KP. Bấm lại vào trạng thái đang chọn để xóa.</p>`;
- const t1=one.length?`<div class="card"><h2>Can thiệp 1-1 và học bù</h2>`+tbl(['Ca','Bé','Giáo viên','Trạng thái','Ghi chú'],one.map(s=>{const k=s.kids[0];return`<tr><td class="nw">${slotLb(s.slot)}${s.kind==='bu'?'<br>'+tg('Học bù','y'):''}${s.inc?'<br>'+tg('1-1 của bán trú','in'):''}</td><td><b>${esc(k.n)}</b></td><td>${esc(given(sn(s.gv)))}${s.sub?'<br>'+tg('Dạy thay','y')+(s.sub.slot?' '+tg('Đổi giờ','wa'):''):''}</td><td>${stb(d,s,k,can)}</td><td>${feeNote(d,s,k)} ${mkBtn(d,s,k)}${anBox(d,s,k,can&&canKidOn(k.id,d,s.sid))}</td></tr>`}).join(''))+`</div>`:'';
+ const t1=one.length?`<div class="card"><h2>Can thiệp 1-1 và học bù</h2>`+tbl(['Ca','Bé','Giáo viên','Trạng thái','Ghi chú'],one.map(s=>{const k=s.kids[0];return`<tr><td class="nw">${slotLb(s.slot)}${s.kind==='bu'?'<br>'+tg('Học bù','y'):''}${s.inc?'<br>'+tg('1-1 của bán trú','in'):''}</td><td><b>${esc(k.n)}</b></td><td>${esc(given(sn(s.gv)))}${s.sub?'<br>'+tg('Dạy thay','y')+(s.sub.slot?' '+tg('Đổi giờ','wa'):''):''}</td><td>${stb(d,s,k,can)} ${dtBtn(d,s)}</td><td>${feeNote(d,s,k)} ${mkBtn(d,s,k)}${anBox(d,s,k,can&&canKidOn(k.id,d,s.sid))}</td></tr>`}).join(''))+`</div>`:'';
  const t2=grp.map(s=>`<div class="card"><div class="top"><div><h2>${esc(s.label)}</h2><p class="mu sm">Giáo viên ${esc(s.ts.map(sn).join(', ')||'Chưa phân công')} · ${s.kids.length} trẻ${s.xk&&Object.keys(s.xk).length?' (có '+Object.keys(s.xk).length+' bé học đột xuất)':''}</p></div><button class="btn s" data-a="attall" data-v="${d}|${s.sid}" ${can?'':'disabled'}>Ghi mọi trẻ có mặt</button></div>`+tbl(['Bé','Trạng thái','Ghi chú'],s.kids.map(k=>`<tr><td><b>${esc(k.n)}</b>${s.xk&&s.xk[k.id]?'<br>'+tg('Học đột xuất','y'):''}</td><td>${stb(d,s,k,can)}</td><td>${feeNote(d,s,k)}${anBox(d,s,k,can&&canKidOn(k.id,d,s.sid))}</td></tr>`).join(''))+`</div>`).join('');
  return ctl+kp+hint+t1+t2}
+/* Nút DT (dạy thay) ở mỗi buổi 1-1 hoặc học bù: sáng màu khi buổi đó có giáo viên dạy thay; bấm để xem tên giáo viên dạy thay và giờ dạy thay (dữ liệu collection sub, xem subOf/effSlot ở p04-domain.js) */
+const dtBtn=(d,s)=>{if(!s||s.kind==='bt'||!DB.lich.some(l=>l.id===s.sid))return'';const sb=subOf(d,s.sid);
+ return`<button type="button" class="btn s dt ${sb?'y':''}" data-a="dtopen" data-v="${d}|${s.sid}" title="${sb?'Có giáo viên dạy thay: bấm để xem tên và giờ dạy':'Không có dạy thay: bấm để xem'}" aria-label="Dạy thay ${vd(d)}">DT</button>`};
+ACT.dtopen=v=>{const [d,sid]=v.split('|');S.modal={t:'dt',d,sid}};
+MODALS.dt=()=>{const m=S.modal,l=DB.lich.find(x=>x.id===m.sid),k=l&&kidBy(l.hs);if(!l||!k){S.modal=null;return''}
+ const sb=subOf(m.d,l.id),eff=effSlot(l,m.d),base=l.slot;
+ const row=(a,b)=>`<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--bd)"><div class="mu" style="width:150px;flex:none">${a}</div><div><b>${b}</b></div></div>`;
+ return mdl('Dạy thay · '+k.n+' · '+DAYN[dow(m.d)]+' '+vd(m.d),sb?`<p style="margin-bottom:8px">${tg('Có giáo viên dạy thay','y')}</p>${row('Giáo viên dạy thay',esc(sn(sb.gv)))}${row('Giờ dạy thay',esc(slotLb(eff)))}${sb.slot&&sb.slot!==base?row('Giờ học thường lệ',esc(slotLb(base))):''}${row('Thay cho giáo viên',esc(sn(sb.og||l.gv)))}`
+  :`<p style="margin-bottom:8px">${tg('Không có dạy thay','gy')}</p><p class="mu sm" style="margin-bottom:8px">Buổi này do giáo viên thường lệ dạy.</p>${row('Giáo viên',esc(sn(l.gv)))}${row('Giờ học',esc(slotLb(base)))}${typeof canSub==='function'&&canSub()?'<div class="acts" style="margin-top:12px;justify-content:flex-end"><button class="btn p" data-a="nav" data-v="ds">Phân giáo viên dạy thay</button></div>':''}`)};
 /* --- sửa nhanh một ô trong bảng chấm công --- */
 ACT.scopen=v=>{const [h,d]=v.split('|');S.modal={t:'sc',id:h,d}};
 MODALS.sc=()=>{const m=S.modal,k=kidBy(m.id),xs=sched(k,m.d.slice(0,7)).filter(x=>x.d===m.d),can=canEditAtt(m.d);
- return mdl(k.n+' · '+DAYN[dow(m.d)]+' '+vd(m.d),(can?'':'<p class="note sm" style="margin-bottom:10px">Bạn chưa sửa được ngày này.</p>')+(xs.map(x=>{const s={sid:x.sid,kind:x.kind,inc:x.inc,xk:x.xtra?{[k.id]:bxOn(k,m.d)}:null};return`<div class="card"><b>${x.kind==='bt'?(x.xtra?'Học đột xuất · ':'Bán trú · ')+esc((grBy(x.sid)||{}).n||''):x.kind==='bu'?'Học bù · '+slotLb(x.slot):(x.inc?'Ca 1-1 của bán trú · ':'Can thiệp 1-1 · ')+slotLb(x.slot)}</b><div style="margin:8px 0">${stb(m.d,s,k,can)}</div>${feeNote(m.d,s,k)} ${mkBtn(m.d,s,k)}${anBox(m.d,s,k,can&&canKidOn(k.id,m.d,s.sid))}</div>`}).join('')||'<p class="empty">Bé không có lịch học ngày này.</p>'))};
+ return mdl(k.n+' · '+DAYN[dow(m.d)]+' '+vd(m.d),(can?'':'<p class="note sm" style="margin-bottom:10px">Bạn chưa sửa được ngày này.</p>')+(xs.map(x=>{const s={sid:x.sid,kind:x.kind,inc:x.inc,xk:x.xtra?{[k.id]:bxOn(k,m.d)}:null};return`<div class="card"><b>${x.kind==='bt'?(x.xtra?'Học đột xuất · ':'Bán trú · ')+esc((grBy(x.sid)||{}).n||''):x.kind==='bu'?'Học bù · '+slotLb(x.slot):(x.inc?'Ca 1-1 của bán trú · ':'Can thiệp 1-1 · ')+slotLb(x.slot)}</b><div style="margin:8px 0">${stb(m.d,s,k,can)} ${dtBtn(m.d,s)}</div>${feeNote(m.d,s,k)} ${mkBtn(m.d,s,k)}${anBox(m.d,s,k,can&&canKidOn(k.id,m.d,s.sid))}</div>`}).join('')||'<p class="empty">Bé không có lịch học ngày này.</p>'))};
 
 /* --- thêm bé bán trú học đột xuất vào ngày đang xem (ví dụ thứ Bảy) --- */
 ACT.bxopen=()=>{const d=S.dd.date;if(!canEditAtt(d)||dow(d)===0||isClosed(d)){toast('Không thêm được học đột xuất vào ngày này');return false}S.modal={t:'bxa',d}};
@@ -3498,17 +3514,19 @@ const postState=(k,r,m)=>{const s=DB.set[k.id+'|'+m];if(!r.refund&&!s)return['�
 function sheetRows(){const t=S.dd,m=t.m;if(t.fl==='ref'&&!canMoney())t.fl='';const q=t.q.toLowerCase(),has=new Set();for(const key in DB.att)if(key.startsWith(m))has.add(key.split('|')[2]);
  return myKids().filter(k=>t.kid?k.id===t.kid:(k.st==='dang'||has.has(k.id))).filter(k=>!q||(k.n+' '+k.id).toLowerCase().includes(q))
   .map(k=>({k,r:settle(k,m),inv:canMoney()?billed(k.id,m):0}))
-  .filter(x=>(x.r.plan+x.r.planBt+x.r.bu)>0&&(!t.pr||(t.pr==='11'?x.r.plan>0:x.r.planBt>0))&&(!t.fl||(t.fl==='abs'?x.r.p+x.r.kp+x.r.tt+x.r.bv>0:t.fl==='none'?x.r.none>0:(x.r.refund+x.r.lost)>0)))}
+  .filter(x=>(x.r.plan+x.r.planBt+x.r.bu+x.r.buX)>0&&(!t.pr||(t.pr==='11'?x.r.plan>0:x.r.planBt>0))&&(!t.fl||(t.fl==='abs'?x.r.p+x.r.kp+x.r.tt+x.r.bv>0:t.fl==='none'?x.r.none>0:(x.r.refund+x.r.lost)>0)))}
 ACT.ddm=v=>{S.dd.m=sm(S.dd.m,+v);S.pg.ddsh=1};
 ACT.ddclr=()=>{S.dd.kid='';S.pg.ddsh=1};
 INP.ddq=v=>{S.dd.q=v;S.pg.ddsh=1};CHG.ddpr=v=>{S.dd.pr=v;S.pg.ddsh=1};CHG.ddfl=v=>{S.dd.fl=v;S.pg.ddsh=1};
 const cellH=(k,r,d)=>{if(dow(d)===0&&!r.cells[d]&&!(r.days&&r.days[d]&&canEditAtt(d)&&canKid(k.id)))return'<td class="dc sun"></td>';   /* Chủ nhật có ca 1-1 hoặc học bù chưa ghi: hiện nút + để điểm danh như các ngày khác */
  if(isClosed(d))return`<td class="dc"><i class="sc sc-L" title="${esc(holOf(d).n)}">L</i></td>`;const c=r.cells[d];
  if(!c&&r.days&&r.days[d]&&canEditAtt(d)&&canKid(k.id))return`<td class="dc"><button class="dcell dnew" data-a="scopen" data-v="${k.id}|${d}" title="${vd(d)}: bấm để điểm danh" aria-label="Điểm danh ${vd(d)}">+</button></td>`;
- const an=((typeof AN_IDX==='object'&&AN_IDX)||{})[d+'|'+k.id];
- return`<td class="dc">${c?`<button class="dcell" data-a="scopen" data-v="${k.id}|${d}" title="${vd(d)}${an?': '+esc(an.join(' · ')):''}">${c.map(x=>`<i class="sc sc-${symCls(x)}">${x}</i>`).join('')}${an?'<i class="anm" aria-label="Có ghi chú">✎</i>':''}</button>`:''}</td>`};
-let AN_IDX=null;
-function ddSheet(){AN_IDX=anIndex();const t=S.dd,m=t.m,ds=mDates(m),rows=sheetRows(),L=canMoney(),p=pg('ddsh',rows,20);
+ const an=((typeof AN_IDX==='object'&&AN_IDX)||{})[d+'|'+k.id],dt=((typeof DT_IDX==='object'&&DT_IDX)||{})[d+'|'+k.id];
+ return`<td class="dc">${c?`<button class="dcell" data-a="scopen" data-v="${k.id}|${d}" title="${vd(d)}${an?': '+esc(an.join(' · ')):''}">${c.map(x=>`<i class="sc sc-${symCls(x)}">${x}</i>`).join('')}${an?'<i class="anm" aria-label="Có ghi chú">✎</i>':''}${dt?'<i class="dtm" aria-label="Có dạy thay" title="Có giáo viên dạy thay">DT</i>':''}</button>`:''}</td>`};
+let AN_IDX=null,DT_IDX=null;
+function dtIndex(){const o={};for(const x of (DB.sub||[]))o[x.d+'|'+x.hs]=(o[x.d+'|'+x.hs]||0)+1;return o}
+function ddSheet(){AN_IDX=anIndex();DT_IDX=dtIndex();const t=S.dd,m=t.m,ds=mDates(m),rows=sheetRows(),L=canMoney(),p=pg('ddsh',rows,20);
+ const TS=rows.reduce((a,x)=>{for(const f of ['plan','planBt','cm','p','kp','tt','bv','bu','none','lost','refund'])a[f]+=x.r[f];return a},{plan:0,planBt:0,cm:0,p:0,kp:0,tt:0,bv:0,bu:0,none:0,lost:0,refund:0});
  const T=rows.reduce((a,x)=>({inv:a.inv+x.inv,lost:a.lost+x.r.lost,ref:a.ref+x.r.refund,none:a.none+x.r.none,cm:a.cm+x.r.cm,ab:a.ab+x.r.p+x.r.kp+x.r.tt+x.r.bv}),{inv:0,lost:0,ref:0,none:0,cm:0,ab:0});
  const need=rows.filter(x=>x.r.refund>0).length,done=rows.filter(x=>x.r.refund>0&&DB.set[x.k.id+'|'+m]&&DB.set[x.k.id+'|'+m].amt===x.r.refund).length;
  const kp=L?`<div class="grid">${kpi('Học phí '+mLow(m),fmt(T.inv),rows.length+' trẻ có lịch học')}${kpi('Phí mất do nghỉ',fmt(T.lost),'nghỉ không phép và nghỉ có phép')}${kpi('Hoàn trừ vào tháng sau',fmt(T.ref),'đã ghi '+done+'/'+need+' khoản','ok')}${kpi('Lượt chưa ghi',T.none,'cần điểm danh bổ sung',T.none?'er':'ok')}</div>`:`<div class="grid">${kpi('Trẻ có lịch',rows.length,mLabel(m))}${kpi('Lượt có mặt',T.cm,'')}${kpi('Lượt nghỉ',T.ab,'P, KP, TT/GV nghỉ, nhập viện')}${kpi('Lượt chưa ghi',T.none,'cần điểm danh bổ sung',T.none?'er':'ok')}</div>`;
@@ -3518,8 +3536,8 @@ function ddSheet(){AN_IDX=anIndex();const t=S.dd,m=t.m,ds=mDates(m),rows=sheetRo
  const head1=`<tr><th class="s1">Bé</th><th class="s2">Chương trình</th>${ds.map(d=>`<th class="dc ${dow(d)===0?'sun':''}">${pd(d).getDate()}<br><span class="mu">${DAYS[dow(d)]}</span></th>`).join('')}<th class="r" title="Số ca 1-1 tính riêng theo lịch (không kể ca 1-1 trong gói bán trú)">KH 1-1</th><th class="r" title="Số ngày bán trú theo lịch">KH BT</th><th class="r">Có mặt</th><th class="r">P</th><th class="r">KP</th><th class="r">TT/GV</th><th class="r">Viện</th><th class="r">Bù</th><th class="r">Chưa ghi</th>${L?'<th class="r">Học phí</th><th class="r">Phí mất</th><th class="r">Hoàn</th><th>Ghi nhận</th>':''}</tr>`;
  const body=p.rows.map(({k,r,inv})=>{const ps=postState(k,r,m);
   return`<tr><td class="s1"><button class="lk" data-a="sdopen" data-v="${k.id}|${m}">${esc(k.n)}</button><div class="sm mu">${esc(kcode(k))}${k.st!=='dang'?' · '+KST[k.st]:''}</div></td><td class="s2 nw">${progShort(k)}</td>${ds.map(d=>cellH(k,r,d)).join('')}<td class="r">${r.plan}</td><td class="r">${r.planBt}</td><td class="r"><b>${r.cm}</b></td><td class="r">${r.p}</td><td class="r">${r.kp}</td><td class="r">${r.tt}</td><td class="r">${r.bv}</td><td class="r">${r.bu}</td><td class="r ${r.none?'er':''}">${r.none}</td>${L?`<td class="r nw">${fnum(inv)}</td><td class="r nw">${fnum(r.lost)}</td><td class="r nw"><b>${fnum(r.refund)}</b></td><td>${ps[1]?tg(ps[0],ps[1]):ps[0]}</td>`:''}</tr>`}).join('');
- return kp+ctl+`<div class="card"><div class="legend">${Object.entries(SYM).map(([c,l])=>`<span><i class="sc sc-${symCls(c)}">${c}</i> ${l}</span>`).join('')}</div>
- <div class="tw"><table class="sheet"><thead>${head1}</thead><tbody>${body||`<tr><td colspan="${ds.length+(L?15:11)}" class="empty">Không có trẻ phù hợp trong ${mLabel(m)}.</td></tr>`}</tbody></table></div>${p.html}
+ return kp+ctl+`<div class="card"><div class="legend">${Object.entries(SYM).map(([c,l])=>`<span><i class="sc sc-${symCls(c)}">${c}</i> ${l}</span>`).join('')}<span><i class="dtm">DT</i> Có giáo viên dạy thay (bấm ô ngày rồi bấm DT)</span></div>
+ <div class="tw"><table class="sheet"><thead>${head1}</thead><tbody>${body||`<tr><td colspan="${ds.length+(L?15:11)}" class="empty">Không có trẻ phù hợp trong ${mLabel(m)}.</td></tr>`}</tbody>${rows.length?`<tfoot><tr class="sumrow"><td class="s1"><b>Tổng ${rows.length} trẻ</b></td><td class="s2"></td><td class="dc" colspan="${ds.length}"></td><td class="r"><b>${TS.plan}</b></td><td class="r"><b>${TS.planBt}</b></td><td class="r"><b>${TS.cm}</b></td><td class="r"><b>${TS.p}</b></td><td class="r"><b>${TS.kp}</b></td><td class="r"><b>${TS.tt}</b></td><td class="r"><b>${TS.bv}</b></td><td class="r"><b>${TS.bu}</b></td><td class="r ${TS.none?'er':''}"><b>${TS.none}</b></td>${L?`<td class="r nw"><b>${fnum(T.inv)}</b></td><td class="r nw"><b>${fnum(TS.lost)}</b></td><td class="r nw"><b>${fnum(TS.refund)}</b></td><td></td>`:''}</tr></tfoot>`:''}</table></div>${p.html}
  <p class="sm mu" style="margin-top:8px">${L?'Bấm vào tên bé để xem cách tính chi tiết':'Bấm vào tên bé để xem các buổi nghỉ'}, bấm vào một ô ngày để ${isVP()?'xem':'sửa'} điểm danh. Dấu ? là buổi đã qua nhưng chưa được ghi. ${L?'Khoản hoàn trừ vào học phí tháng sau; phí mất không hoàn lại.':''}</p></div>`}
 ACT.ddpost=()=>{if(!canMoney())return false;const m=S.dd.m,ks=sheetRows().map(x=>x.k),n=ks.filter(k=>settle(k,m).refund>0).length;
  ask('Ghi khoản hoàn của '+mLow(m)+' cho '+n+' trẻ vào sổ học phí tháng '+sm(m,1).slice(5)+'/'+sm(m,1).slice(0,4)+'? Các khoản đã ghi trước đó của tháng này sẽ được cập nhật theo bảng hiện tại.',()=>{ks.forEach(k=>postSettle(k,m));toast('Đã ghi khoản hoàn vào sổ học phí')},'Ghi khoản hoàn')};
