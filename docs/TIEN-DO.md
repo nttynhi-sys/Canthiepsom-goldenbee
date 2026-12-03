@@ -105,3 +105,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Học bù: nút "Sửa ngày giờ học bù" cho buổi đã xếp nhầm (đổi ngày, giờ, giáo viên; điểm danh chuyển theo) (`z86-sua-ngay-gio-hoc-bu`).
 - Học bù: tự xóa đề xuất khi bé đã đi học đúng buổi gốc hoặc đã học bù (`z87-xoa-de-xuat-hoc-bu-thua`).
 - Học bù: bảng theo tháng, gom theo giáo viên, đánh số thứ tự, xếp theo tên bé (`z88-hoc-bu-bang-theo-gv`).
+- Học phí: thêm cột GV phụ trách, cột tên bé rộng không cắt dòng (`z89-hoc-phi-cot-gv`).
