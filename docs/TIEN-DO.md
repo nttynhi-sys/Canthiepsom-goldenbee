@@ -98,3 +98,5 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - 13/11 `5dcefff` bỏ phòng học. 12/11 `bbaeba1` Fulltime/Partime; `4095043` lưới 1-1 chỉ hiện khung giờ có ca.
 
 - Dạy thay liên kết: thống kê chuyên cần theo người dạy thật; đơn nghỉ không ghi GV nghỉ vào buổi đã có người dạy thay (`z83`).
+
+- Chấm công 1-1: thẻ Đối chiếu dạy thay mọi giáo viên, nhắc dạy thay ở tháng khác (`z84`).
