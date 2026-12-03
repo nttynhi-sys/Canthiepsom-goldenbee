@@ -3354,7 +3354,7 @@ function ccLeave(){const rows=DB.lr.filter(l=>seesAll()||l.st===U.id).sort((a,b)
  return`<div class="card">`+tbl(['Nhân viên','Loại','Thời gian','Số ngày','Lý do','Trạng thái',''],rows.map(l=>`<tr><td><b>${esc(sn(l.st))}</b></td><td>${LRT[l.type]}</td><td class="nw">${vdm(l.f)}${l.t!==l.f?' đến '+vdm(l.t):''}</td><td>${lrDays(l)}</td><td>${esc(l.why)}</td><td>${tg(LRS[l.s][0],LRS[l.s][1])}</td><td class="nw">${l.s==='cho'&&isLead()?`<button class="btn s p" data-a="lrok" data-v="${l.id}">Duyệt</button> <button class="btn s no" data-a="lrno" data-v="${l.id}">Từ chối</button>`:l.s==='cho'&&l.st===U.id?`<button class="btn s no" data-a="lrdel" data-v="${l.id}">Hủy đơn</button>`:''}</td></tr>`).join(''),'Chưa có đơn nghỉ nào.')+`<p class="note sm" style="margin-top:10px">Khi duyệt đơn nghỉ của giáo viên, các buổi 1-1 rơi vào thời gian nghỉ tự động được ghi "Trung tâm/GV nghỉ" và tạo yêu cầu học bù cho từng bé.${feeTx(' Nếu gia đình không nhận học bù, trung tâm hoàn phí buổi đó theo quy định.')}</p></div>`}
 function applyLeave(l){let n=0;
  for(let d=l.f;d<=l.t;d=addD(d,1)){if(!isSch(d))continue;   /* cả Chủ nhật có ca của giáo viên nghỉ */
-  DB.lich.forEach(x=>{if(x.gv===l.st&&((x.type==='11'&&x.day===dow(d))||(x.type==='bu'&&x.date===d))){const key=d+'|'+x.id+'|'+x.hs;
+  DB.lich.forEach(x=>{if(x.gv===l.st&&!subOf(d,x.id)&&((x.type==='11'&&x.day===dow(d))||(x.type==='bu'&&x.date===d))){   /* buổi đã có người dạy thay thì không ghi GV nghỉ */const key=d+'|'+x.id+'|'+x.hs;
    if(!DB.att[key]){DB.att[key]='tt';n++;if(x.type==='11'&&!DB.mk.some(r=>r.hs===x.hs&&r.from.d===d&&r.from.sid===x.id))DB.mk.push({id:'mk'+uid(),hs:x.hs,from:{d,sid:x.id,kind:'11',slot:x.slot},by:'gv',why:'Giáo viên nghỉ phép',s:'dk',props:[],pick:null,log:[{at:TODAY,by:'tt',tx:'Tạo tự động khi duyệt đơn nghỉ của giáo viên'}]})}}})}
  return n}
 ACT.lrok=v=>{if(!isLead())return false;const l=DB.lr.find(x=>x.id===v);if(!l)return;l.s='duyet';const n=applyLeave(l);toast(n?'Đã duyệt. '+n+' buổi học được ghi nhận Trung tâm/GV nghỉ':'Đã duyệt đơn nghỉ')};
@@ -4661,7 +4661,7 @@ FORM.tbf=f=>{const e=f.elements,g=e.tg.value;if(!g)return false;
 CHG.tkm=v=>{S.tk.m=v};
 /* điểm danh trong tháng, kèm những giáo viên phụ trách buổi đó (ca 1-1: một người; bán trú: mọi giáo viên của lớp, ngang nhau). Buổi chưa có giáo viên thì bỏ qua. */
 function attRows(m){const lich={},out=[];DB.lich.forEach(l=>{lich[l.id]=l});
- for(const key in DB.att){if(!key.startsWith(m))continue;const sid=key.split('|')[1],c=DB.att[key];let gvs;if(sid[0]==='G')gvs=grTs(grBy(sid));else{const l=lich[sid];gvs=l&&l.gv?[l.gv]:[]}
+ for(const key in DB.att){if(!key.startsWith(m))continue;const kp=key.split('|'),sid=kp[1],c=DB.att[key];let gvs;if(sid[0]==='G')gvs=grTs(grBy(sid));else{const l=lich[sid],g=l?effGv(l,kp[0]):'';gvs=g?[g]:[]}   /* buổi dạy thay tính cho người dạy thay */
   if(gvs.length)out.push({gvs,c})}
  return out}
 /* theo từng giáo viên: một buổi bán trú tính cho mọi giáo viên của lớp */

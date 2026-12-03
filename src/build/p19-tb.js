@@ -21,7 +21,7 @@ FORM.tbf=f=>{const e=f.elements,g=e.tg.value;if(!g)return false;
 CHG.tkm=v=>{S.tk.m=v};
 /* điểm danh trong tháng, kèm những giáo viên phụ trách buổi đó (ca 1-1: một người; bán trú: mọi giáo viên của lớp, ngang nhau). Buổi chưa có giáo viên thì bỏ qua. */
 function attRows(m){const lich={},out=[];DB.lich.forEach(l=>{lich[l.id]=l});
- for(const key in DB.att){if(!key.startsWith(m))continue;const sid=key.split('|')[1],c=DB.att[key];let gvs;if(sid[0]==='G')gvs=grTs(grBy(sid));else{const l=lich[sid];gvs=l&&l.gv?[l.gv]:[]}
+ for(const key in DB.att){if(!key.startsWith(m))continue;const kp=key.split('|'),sid=kp[1],c=DB.att[key];let gvs;if(sid[0]==='G')gvs=grTs(grBy(sid));else{const l=lich[sid],g=l?effGv(l,kp[0]):'';gvs=g?[g]:[]}   /* buổi dạy thay tính cho người dạy thay */
   if(gvs.length)out.push({gvs,c})}
  return out}
 /* theo từng giáo viên: một buổi bán trú tính cho mọi giáo viên của lớp */
