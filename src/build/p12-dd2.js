@@ -12,10 +12,10 @@ ACT.ddm=v=>{S.dd.m=sm(S.dd.m,+v);S.pg.ddsh=1};
 ACT.ddclr=()=>{S.dd.kid='';S.pg.ddsh=1};
 INP.ddq=v=>{S.dd.q=v;S.pg.ddsh=1};CHG.ddpr=v=>{S.dd.pr=v;S.pg.ddsh=1};CHG.ddfl=v=>{S.dd.fl=v;S.pg.ddsh=1};
 const cellH=(k,r,d)=>{if(dow(d)===0&&!r.cells[d]&&!(r.days&&r.days[d]&&canEditAtt(d)&&canKid(k.id)))return'<td class="dc sun"></td>';   /* Chủ nhật có ca 1-1 hoặc học bù chưa ghi: hiện nút + để điểm danh như các ngày khác */
- if(isClosed(d))return`<td class="dc"><i class="sc sc-L" title="${esc(holOf(d).n)}">L</i></td>`;const c=r.cells[d];
- if(!c&&r.days&&r.days[d]&&canEditAtt(d)&&canKid(k.id))return`<td class="dc"><button class="dcell dnew" data-a="scopen" data-v="${k.id}|${d}" title="${vd(d)}: bấm để điểm danh" aria-label="Điểm danh ${vd(d)}">+</button></td>`;
+ if(isClosed(d))return`<td class="dc"><i class="sc sc-L" title="${esc(holOf(d).n)}">L</i></td>`;const c=r.cells[d],c11=r.c11&&r.c11[d];
+ if(!c&&!c11&&r.days&&r.days[d]&&canEditAtt(d)&&canKid(k.id))return`<td class="dc"><button class="dcell dnew" data-a="scopen" data-v="${k.id}|${d}" title="${vd(d)}: bấm để điểm danh" aria-label="Điểm danh ${vd(d)}">+</button></td>`;
  const an=((typeof AN_IDX==='object'&&AN_IDX)||{})[d+'|'+k.id],dt=((typeof DT_IDX==='object'&&DT_IDX)||{})[d+'|'+k.id];
- return`<td class="dc">${c?`<button class="dcell" data-a="scopen" data-v="${k.id}|${d}" title="${vd(d)}${an?': '+esc(an.join(' · ')):''}">${c.map(x=>`<i class="sc sc-${symCls(x)}">${x}</i>`).join('')}${an?'<i class="anm" aria-label="Có ghi chú">✎</i>':''}${dt?'<i class="dtm" aria-label="Có dạy thay" title="Có giáo viên dạy thay">DT</i>':''}</button>`:''}</td>`};
+ return`<td class="dc">${c||c11?`<button class="dcell" data-a="scopen" data-v="${k.id}|${d}" title="${vd(d)}${an?': '+esc(an.join(' · ')):''}">${(c||[]).map(x=>`<i class="sc sc-${symCls(x)}">${x}</i>`).join('')}${c11?`<i class="s11t" title="Học 1-1 (kèm bán trú)">1-1</i><i class="sc sc-${symCls(c11)}" title="Học 1-1">${c11}</i>`:''}${an?'<i class="anm" aria-label="Có ghi chú">✎</i>':''}${dt?'<i class="dtm" aria-label="Có dạy thay" title="Có giáo viên dạy thay">DT</i>':''}</button>`:''}</td>`};
 let AN_IDX=null,DT_IDX=null;
 function dtIndex(){const o={};for(const x of (DB.sub||[]))o[x.d+'|'+x.hs]=(o[x.d+'|'+x.hs]||0)+1;return o}
 function ddSheet(){AN_IDX=anIndex();DT_IDX=dtIndex();const t=S.dd,m=t.m,ds=mDates(m),rows=sheetRows(),L=canMoney(),p=pg('ddsh',rows,20);

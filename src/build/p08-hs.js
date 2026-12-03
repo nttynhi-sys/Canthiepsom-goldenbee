@@ -288,7 +288,7 @@ function hsDelKid(id){
  DB.rp=DB.rp.filter(x=>x.hs!==id);
  DB.lg=DB.lg.filter(x=>x.hs!==id);
  DB.media.forEach(m=>{if(Array.isArray(m.ks)&&m.ks.includes(id))m.ks=m.ks.filter(x=>x!==id)});
- Object.keys(DB.att).forEach(x=>{if(x.split('|').includes(id))delete DB.att[x]});
+ Object.keys(DB.att).forEach(x=>{if(x.split('|').includes(id)){delete DB.att[x];if(DB.atb)delete DB.atb[x]}});
  Object.keys(DB.set).forEach(x=>{if(x.split('|').includes(id))delete DB.set[x]});
  kidRenumber();   /* dồn số hiển thị của các bé còn lại cho liên tục, không đụng đến khóa k.id */
 }

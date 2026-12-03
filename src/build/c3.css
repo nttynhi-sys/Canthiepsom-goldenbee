@@ -388,3 +388,6 @@ th{color:color-mix(in srgb,#00acc1 62%,var(--tx));background:color-mix(in srgb,#
 .btn.dt{min-width:34px;font-weight:700}.btn.dt.y{background:#f4d133;color:#1d1a16;border-color:#d9b81a}
 table.sheet tfoot .sumrow td{background:var(--card2,#faf6ea);border-top:2px solid var(--bd)}
 .ccgrp td{background:var(--bg2,#faf6ea);padding-top:8px}
+
+.s11t{font-style:normal;font-size:9px;font-weight:700;color:var(--mu,#777);margin:0 1px 0 3px;vertical-align:middle}
+.atby{margin-top:3px}

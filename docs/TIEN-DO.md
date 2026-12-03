@@ -100,3 +100,5 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Dạy thay liên kết: thống kê chuyên cần theo người dạy thật; đơn nghỉ không ghi GV nghỉ vào buổi đã có người dạy thay (`z83`).
 
 - Chấm công 1-1: thẻ Đối chiếu dạy thay mọi giáo viên, nhắc dạy thay ở tháng khác (`z84`).
+
+- Điểm danh: lưu người chấm và khóa chấm đè ca 1-1 nhiều giáo viên; bé bán trú có ca 1-1 điểm danh riêng Học bán trú và Học 1-1 (`z85`, `cloud-diem-danh-nguoi-cham`).

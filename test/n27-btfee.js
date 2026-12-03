@@ -91,7 +91,7 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
  ok('ngày bán trú chưa có ca 1-1 được báo trong hồ sơ',miss.join()==='1,3'&&/chưa có ca 1-1/.test(await ev(()=>document.querySelector('.mdc').innerText)),miss);
  await ev(()=>{S.modal=null;render()});
 
- /* ---------- 4. điểm danh: nghỉ ngày bán trú thì ca 1-1 trong gói nghỉ theo ---------- */
+ /* ---------- 4. điểm danh: Học bán trú và Học 1-1 ghi riêng ---------- */
  const at=await ev(()=>{
   const k=DB.kids.find(x=>x.id==='tst1'),dm=mDates(sm(CM,-1)).filter(d=>dow(d)===2&&d<WD);const d=dm[0];
   const li=incSession(k,d),g=k.gr;
@@ -116,7 +116,7 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
   DB.cfg.rule.bvRefund11=old11;if(old11===undefined)delete DB.cfg.rule.bvRefund11;
   delete DB.att[d+'|'+g+'|tst1'];
   return{d,li,mir,rfP,gone,rows2,rowsBv,rowsTt,rowsBv0,rowsBvDef}});
- ok('ghi nghỉ ngày bán trú: ca 1-1 trong gói nghỉ theo',at.mir==='p',at);
+ ok('ghi nghỉ ngày bán trú: ca 1-1 trong gói điểm danh riêng, không tự đổi theo (Học bán trú và Học 1-1 là hai mục)',!at.mir,at);
  ok('nghỉ có phép: hoàn 180.000 (phí 1-1), mất 200.000; chỉ một dòng quyết toán',at.rfP.length===1&&at.rfP[0][0]==='bt'&&at.rfP[0][1]===180000&&at.rfP[0][2]===200000,at);
  ok('bỏ điểm danh ngày bán trú thì ca 1-1 trong gói cũng bỏ',at.gone,at);
  ok('nghỉ không phép: mất cả 380.000, không hoàn',at.rows2.length===1&&at.rows2[0][1]===0&&at.rows2[0][2]===380000,at);
