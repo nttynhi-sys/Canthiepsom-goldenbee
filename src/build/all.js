@@ -2793,12 +2793,12 @@ function ccOneRows(m){const out=[];
  for(const d of mDates(m)){if(isClosed(d)||!isSch(d))continue;const w=dow(d);
   DB.lich.forEach(l=>{if(!((l.type==='11'&&l.day===w)||(l.type==='bu'&&l.date===d)))return;const k=kidBy(l.hs);if(!k||k.st!=='dang')return;
    const sb=subOf(d,l.id),code=DB.att[attKey(d,l.id,l.hs)]||'';
-   out.push({l,k,d,g:effGv(l,d),og:l.gv,sb,code,kind:l.type,slot:effSlot(l,d),st:code||(d<=TODAY?'chua':'sap')})})}
+   out.push({l,k,d,g:effGv(l,d),og:l.gv,sb,code,kind:l.type,slot:effSlot(l,d),st:code||(d<=TODAY?'chua':'sap'),mu:code==='tt'&&l.type==='11'&&!!makeupFor(k.id,d,l.id)})})}
  return out}
 function ccOneStat(gv,m,rows){rows=rows||ccOneRows(m);const pc=gvPct(),mine=rows.filter(r=>r.g===gv),given=rows.filter(r=>r.og===gv&&r.g!==gv),by={},bySub={};
- const o={gv,rows:mine,n:mine.length,cm:0,bu:0,p:0,kp:0,tt:0,bv:0,chua:0,sap:0,subIn:0,given:given.length,givenRows:given,cong:0,kids:[]};
- mine.forEach(r=>{const c=r.st;if(c==='cm'){o.cm++;if(r.kind==='bu')o.bu++}else if(o[c]!=null)o[c]++;if(r.og!==gv)o.subIn++;o.cong+=r.code&&pc[r.code]!=null?pc[r.code]/100:0;
-  const sb=r.og!==gv,M=sb?bySub:by,b=M[r.k.id]=M[r.k.id]||{k:r.k,grp:sb?'sub':'main',key:gv+'|'+r.k.id+(sb?'|dt':''),n:0,cm:0,p:0,kp:0,tt:0,bv:0,chua:0,sap:0,cong:0,days:[]};b.n++;if(b[c]!=null)b[c]++;b.cong+=r.code&&pc[r.code]!=null?pc[r.code]/100:0;b.days.push(r)});
+ const o={gv,rows:mine,n:mine.filter(r=>!r.mu).length,cm:0,bu:0,p:0,kp:0,tt:0,bv:0,chua:0,sap:0,subIn:0,given:given.length,givenRows:given,cong:0,kids:[]};
+ mine.forEach(r=>{const c=r.st;const MU=!!r.mu;if(!MU&&c==='cm'){o.cm++;if(r.kind==='bu')o.bu++}else if(!MU&&o[c]!=null)o[c]++;if(!MU&&r.og!==gv)o.subIn++;if(!MU)o.cong+=r.code&&pc[r.code]!=null?pc[r.code]/100:0;
+  const sb=r.og!==gv,M=sb?bySub:by,b=M[r.k.id]=M[r.k.id]||{k:r.k,grp:sb?'sub':'main',key:gv+'|'+r.k.id+(sb?'|dt':''),n:0,cm:0,p:0,kp:0,tt:0,bv:0,chua:0,sap:0,cong:0,days:[]};if(!MU){b.n++;if(b[c]!=null)b[c]++;b.cong+=r.code&&pc[r.code]!=null?pc[r.code]/100:0}b.days.push(r)});
  /* trẻ GV dạy chính (có ca 1-1 hằng tuần với giáo viên, hoặc có tên trong danh sách giáo viên của bé) luôn hiện dù tháng này chưa có ca; trẻ dạy thay = các buổi giáo viên này dạy thay giáo viên khác (r.og!==gv), tách thành nhóm riêng */
  const blank=(k,grp,extra)=>Object.assign({k,grp,key:gv+'|'+k.id+(grp==='sub'?'|dt':''),n:0,cm:0,p:0,kp:0,tt:0,bv:0,chua:0,sap:0,cong:0,days:[]},extra||{});
  DB.kids.forEach(k=>{if(k.st==='dang'&&!by[k.id]&&(kHas(k,gv)||DB.lich.some(l=>l.hs===k.id&&l.type==='11'&&l.gv===gv)))by[k.id]=blank(k,'main')});
@@ -2830,7 +2830,7 @@ function cc11(){const m=S.cc.m,R=ccOneRows(m),L=cc11List(m,R),sum=f=>L.reduce((a
  const tb=`<div class="card"><h2>Tổng hợp theo giáo viên</h2>`+tbl(['Giáo viên','Loại','>Tổng ca','>Có mặt','>Học bù','>Nghỉ P','>Nghỉ KP','>TT/GV nghỉ','>Nhập viện','>Chưa ghi','>Sắp tới','>Dạy thay','>Được thay','>Công 1-1','>Số bé'],GRP.map(g=>`<tr class="ccgrp"><td colspan="15"><b>${g[0]}</b> <span class="sm mu">(${g[1].length} giáo viên)</span></td></tr>`+g[1].map(rowT).join('')+subT(g[1])).join(''))+`</div>`;
  /* mỗi giáo viên một bảng tổng hợp theo từng bé (tổng ca, buổi học, buổi phép, nghỉ KP, TT/GV nghỉ, nhập viện, công); bấm "Chi tiết" mới hiện các ngày giờ cụ thể (chip bấm điểm danh được) */
  const DT=S.cc.det||(S.cc.det={});
- const chips=(x,o)=>o.days.map(r=>{const an=anOf(r.d,r.l.id,o.k.id),tgs=tg(vdm(r.d)+' '+slotLb(r.slot)+(r.kind==='bu'?' (bù)':'')+(r.og!==x.gv?' (thay)':'')+(an?' ✎':''),CC11[r.st][1]),tt=esc(CC11[r.st][0])+(r.og!==x.gv?' · dạy thay '+esc(sn(r.og)):'')+(an?' · Ghi chú: '+esc(an):'');
+ const chips=(x,o)=>o.days.map(r=>{const an=anOf(r.d,r.l.id,o.k.id),tgs=tg(vdm(r.d)+' '+slotLb(r.slot)+(r.kind==='bu'?' (bù)':'')+(r.og!==x.gv?' (thay)':'')+(r.mu?' (đã học bù)':'')+(an?' ✎':''),r.mu?'gy':CC11[r.st][1]),tt=esc(CC11[r.st][0])+(r.mu?' · đã xếp học bù nên không tính vào TT/GV nghỉ':'')+(r.og!==x.gv?' · dạy thay '+esc(sn(r.og)):'')+(an?' · Ghi chú: '+esc(an):'');
    /* bấm vào ngày của bé để điểm danh ngay (mọi ngày, kể cả Chủ nhật và ngày sắp tới), như ô ngày ở Bảng chấm công học sinh */
    return canEditAtt(r.d)&&canKidOn(o.k.id,r.d,r.l.id)?`<button type="button" class="chipb" data-a="scopen" data-v="${esc(o.k.id)}|${r.d}" title="${tt}. Bấm để điểm danh" aria-label="Điểm danh ${esc(o.k.n)} ngày ${vd(r.d)}">${tgs}</button>`:`<span title="${tt}">${tgs}</span>`}).join(' ');
  const cardOf=x=>{const open=x.kids.filter(o=>DT[o.key]).length,all=open===x.kids.length;
@@ -2848,7 +2848,7 @@ ACT.ccdet=v=>{const c=S.cc=S.cc||{},d=c.det||(c.det={});if(d[v])delete d[v];else
 ACT.ccdeta=v=>{const c=S.cc=S.cc||{},d=c.det||(c.det={}),L=cc11List(c.m,ccOneRows(c.m)),x=L.find(y=>y.gv===v);if(!x)return false;const all=x.kids.every(o=>d[o.key]);x.kids.forEach(o=>{if(all)delete d[o.key];else d[o.key]=1})};
 ACT.cc11xl=()=>{if(!seesAll())return false;const m=S.cc.m,R=ccOneRows(m),L=cc11List(m,R);
  exportXLSX('cham-cong-1-1-'+m+'.xlsx',[{n:'Tổng hợp',rows:[['Giáo viên','Loại','Tổng ca','Có mặt','Học bù','Nghỉ P','Nghỉ KP','TT/GV nghỉ','Nhập viện','Chưa ghi','Sắp tới','Dạy thay','Được thay','Công 1-1 quy đổi','Số bé']].concat(L.map(x=>{const s=stBy(x.gv);return[sn(x.gv),s?(isFT(s)?'Fulltime':'Partime'):'',x.n,x.cm,x.bu,x.p,x.kp,x.tt,x.bv,x.chua,x.sap,x.subIn,x.given,Math.round(x.cong*100)/100,x.nk]}))},
-  {n:'Chi tiết',rows:[['Giáo viên','Ngày','Giờ','Loại','Mã bé','Họ tên bé','Trạng thái','Giáo viên gốc (nếu dạy thay)']].concat(L.reduce((a,x)=>a.concat(x.rows.map(r=>[sn(x.gv),vd(r.d),r.slot,r.kind==='bu'?'Học bù':'1-1',kcode(r.k),r.k.n,CC11[r.st][0],r.og!==x.gv?sn(r.og):''])),[]))},
+  {n:'Chi tiết',rows:[['Giáo viên','Ngày','Giờ','Loại','Mã bé','Họ tên bé','Trạng thái','Giáo viên gốc (nếu dạy thay)']].concat(L.reduce((a,x)=>a.concat(x.rows.map(r=>[sn(x.gv),vd(r.d),r.slot,r.kind==='bu'?'Học bù':'1-1',kcode(r.k),r.k.n,CC11[r.st][0]+(r.mu?' (đã học bù, không tính)':''),r.og!==x.gv?sn(r.og):''])),[]))},
   {n:'Đối chiếu dạy thay',rows:[['Ngày','Giờ','Mã bé','Họ tên bé','Giáo viên nghỉ (gốc)','Giáo viên dạy thay','Điểm danh','Hiện ở Chấm công 1-1','Công và lương']].concat(ccSubRec(m,R).map(r=>[vd(r.x.d),r.l?effSlot(r.l,r.x.d):'',r.k?kcode(r.k):r.x.hs,r.k?r.k.n:'',sn(r.x.og),sn(r.x.gv),CC11[r.st][0],r.ok?'Có':r.why,r.pay]))}])};
 /* ===== 7. Điểm danh: theo ngày ===== */
 const STB={'11':['cm','p','kp','tt'],bt:['cm','p','kp','bv','tt'],bu:['cm','p','kp'],inc:['cm','p','kp','bv','tt']};
