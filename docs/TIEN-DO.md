@@ -108,3 +108,5 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Học phí: thêm cột GV phụ trách, cột tên bé rộng không cắt dòng (`z89-hoc-phi-cot-gv`).
 - Học phí: ô tích "HP đóng đã gồm ngày lễ" (chỉ khi tích mới có phí dư ngày lễ, phiếu thu ghi "Trừ ngày lễ"); phiếu thu PDF bỏ ghi chú và ngoặc đơn (`z90-hp-gom-ngay-le`).
 - Phiếu thu: liệt kê từng ngày nghỉ lễ và tên ngày lễ trong phí dư (`z90`).
+
+- Chấm công 1-1: phân loại giáo viên Fulltime và Partime ở bảng tổng hợp và thẻ từng giáo viên (`z91-cham-cong-1-1-phan-loai-ft-pt`).
