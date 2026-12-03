@@ -579,6 +579,9 @@ table.sheet tfoot .sumrow td{background:var(--card2,#faf6ea);border-top:2px soli
 
 .s11t{font-style:normal;font-size:9px;font-weight:700;color:var(--mu,#777);margin:0 1px 0 3px;vertical-align:middle}
 .atby{margin-top:3px}
+
+/* Học bù: các bảng của từng giáo viên thẳng cột */
+.hbt table{table-layout:fixed;width:100%}.hbt th:nth-child(1){width:44px}.hbt th:nth-child(2){width:17%}.hbt th:nth-child(3){width:21%}.hbt th:nth-child(4){width:19%}.hbt th:nth-child(6){width:11%}.hbt th:nth-child(7){width:12%}.hbt th:nth-child(8){width:104px}.hbt td{white-space:normal}
 </style></head><body>
 <div id="app"></div>
 <script>
@@ -3628,13 +3631,27 @@ function mkPrune(){let n=0;const gone=new Set(),used=new Set();
 function syncMk(){mkPrune();DB.mk.forEach(r=>{if(r.s==='xn'){const l=DB.lich.find(x=>x.mk===r.id);if(l&&DB.att[l.date+'|'+l.id+'|'+r.hs]==='cm')r.s='xong'}})}
 const mkSteps=r=>`<div class="steps">${[['dk','1. Đăng ký'],['tt','2. Đề xuất giờ'],['xn','3. Xác nhận'],['xong','Đã học']].map(([k,l],i)=>{const cur=MKW.indexOf(r.s);return`<span class="stp ${r.s==='huy'?'':i<cur?'ok':i===cur?'on':''}">${l}</span>`}).join('')}</div>`;
 const mkOrigin=r=>{const l=DB.lich.find(x=>x.id===r.from.sid),c=DB.att[r.from.d+'|'+r.from.sid+'|'+r.hs];return DAYS[dow(r.from.d)]+' '+vdm(r.from.d)+' · '+slotLb(r.from.slot)+(c?' · '+AC[c]:'')};
+/* Nhân viên: bảng theo tháng, gom theo giáo viên, sắp theo tên bé, đánh số thứ tự từng giáo viên */
+const hbRow=(r,i)=>{const l=DB.lich.find(x=>x.mk===r.id),c=DB.att[r.from.d+'|'+r.from.sid+'|'+r.hs],set=l&&(r.s==='xn'||r.s==='xong');
+ return`<tr class="k" data-a="mkopen" data-v="${r.id}"><td class="r">${i}</td><td class="nw"><b>${esc(kn(r.hs))}</b></td><td class="nw">${DAYS[dow(r.from.d)]} ${vd(r.from.d)} · ${slotLb(r.from.slot)}${c?`<div class="sm mu">${esc(AC[c])}</div>`:''}</td><td class="nw">${set?`${DAYS[dow(l.date)]} ${vd(l.date)} · ${slotLb(l.slot)}`:'<span class="mu">Chưa xếp</span>'}</td><td>${esc(r.why)}</td><td class="nw">${who[r.by]||''}</td><td class="nw">${tg(MKS[r.s][0],MKS[r.s][1])}</td><td class="nw">${r.s==='dk'?`<button class="btn s p" data-a="mkprop" data-v="${r.id}">Đề xuất giờ</button>`:`<button class="btn s" data-a="mkopen" data-v="${r.id}">Xem</button>`}</td></tr>`};
+function hbStaff(all,h){const ms=[...new Set(all.map(r=>r.from.d.slice(0,7)).concat(TODAY.slice(0,7)))].sort().reverse();
+ if(h.m===undefined)h.m=TODAY.slice(0,7);
+ const list=all.filter(r=>(!h.m||r.from.d.slice(0,7)===h.m)&&(!h.f||r.s===h.f)),g={};
+ list.forEach(r=>{const id=mkGV(r)||'?';(g[id]=g[id]||[]).push(r)});
+ const other=h.m?all.filter(r=>r.from.d.slice(0,7)!==h.m&&(r.s==='dk'||r.s==='tt')&&(!h.f||r.s===h.f)).length:0,ids=Object.keys(g).sort((a,b)=>sn(a).localeCompare(sn(b),'vi')),th=['>STT','Bé','Buổi nghỉ gốc','Lịch học bù','Lý do','Người đăng ký','Trạng thái',''];
+ const sel=`<div class="f2" style="margin-bottom:12px"><div><label for="hbm">Tháng (theo ngày nghỉ)</label><select id="hbm" data-c="hbm"><option value="">Tất cả tháng</option>${opts(ms.map(m=>[m,mLow(m)]),h.m)}</select></div><div><label for="hbf">Trạng thái</label><select id="hbf" data-c="hbf"><option value="">Tất cả</option>${opts(Object.entries(MKS).map(([k,v])=>[k,v[0]]),h.f)}</select></div></div>`;
+ const body=ids.map(id=>{const rows=g[id].sort((a,b)=>kn(a.hs).localeCompare(kn(b.hs),'vi')||(a.from.d<b.from.d?-1:1));
+  return`<h3 style="margin:16px 0 6px">${esc(id==='?'?'Chưa có giáo viên':sn(id))} <span class="mu sm">· ${rows.length} yêu cầu</span></h3>`+'<div class="hbt">'+tbl(th,rows.map((r,i)=>hbRow(r,i+1)).join(''))+'</div>'}).join('');
+ return`<div class="card">${sel}<p class="sm mu" style="margin:0 0 4px">${list.length} yêu cầu${h.m?' trong '+mLow(h.m):''}, gom theo giáo viên phụ trách buổi nghỉ gốc, sắp theo tên bé.${other?` <b>Còn ${other} yêu cầu đang chờ xếp giờ ở tháng khác.</b> <button class="btn s" data-a="hball">Xem tất cả tháng</button>`:''}</p>${body||'<p class="empty">Chưa có yêu cầu học bù nào.</p>'}<p class="note sm" style="margin-top:10px">Trung tâm chỉ giải quyết học bù khi hai bên cùng thỏa thuận.${feeTx(' Nếu không học bù, phí nghỉ được tính theo quy định ở mục Điểm danh.')}</p></div>`}
 VIEWS.hb=()=>{syncMk();const h=S.hb=Object.assign({f:''},S.hb),all=DB.mk.filter(r=>canKid(r.hs)).sort((a,b)=>a.from.d<b.from.d?1:-1),list=all.filter(r=>!h.f||r.s===h.f),p=pg('hb',list,12);
  const cnt=k=>all.filter(r=>r.s===k).length;
  return head('Học bù',isPH()?'Đăng ký và chọn giờ học bù cho bé':'Quy trình học bù 3 bước: đăng ký, đề xuất giờ, xác nhận','<button class="btn p" data-a="mknew">Đăng ký học bù</button>')
  +`<div class="grid">${kpi('Chờ đề xuất giờ',cnt('dk'),'cần giáo viên hoặc Trung tâm xếp',cnt('dk')&&!isPH()?'er':'')}${kpi('Chờ phụ huynh chọn',cnt('tt'),'đã có giờ đề xuất')}${kpi('Đã xác nhận',cnt('xn'),'sắp học bù')}${kpi('Đã học bù',cnt('xong'),'hoàn tất','ok')}</div>`
- +`<div class="card"><div class="f2" style="margin-bottom:12px"><div><label for="hbf">Trạng thái</label><select id="hbf" data-c="hbf"><option value="">Tất cả</option>${opts(Object.entries(MKS).map(([k,v])=>[k,v[0]]),h.f)}</select></div></div>`
+ +(!isPH()?hbStaff(all,h):'')+(isPH()?`<div class="card"><div class="f2" style="margin-bottom:12px"><div><label for="hbf">Trạng thái</label><select id="hbf" data-c="hbf"><option value="">Tất cả</option>${opts(Object.entries(MKS).map(([k,v])=>[k,v[0]]),h.f)}</select></div></div>`
  +tbl(['Bé','Buổi nghỉ gốc','Người đăng ký','Lý do','Tiến độ',''],p.rows.map(r=>{const l=DB.lich.find(x=>x.mk===r.id);return`<tr class="k" data-a="mkopen" data-v="${r.id}"><td><b>${esc(kn(r.hs))}</b></td><td class="nw">${mkOrigin(r)}</td><td>${who[r.by]}</td><td>${esc(r.why)}</td><td>${r.s==='huy'?tg(MKS.huy[0],'gy'):mkSteps(r)}${l&&(r.s==='xn'||r.s==='xong')?`<div class="sm mu" style="margin-top:4px">Học bù ${vdm(l.date)} · ${slotLb(l.slot)}</div>`:''}</td><td class="nw">${r.s==='dk'&&!isPH()?`<button class="btn s p" data-a="mkprop" data-v="${r.id}">Đề xuất giờ</button>`:r.s==='tt'?`<button class="btn s" data-a="mkopen" data-v="${r.id}">${isPH()?'Chọn giờ':'Xem'}</button>`:''}</td></tr>`}).join(''),'Chưa có yêu cầu học bù nào.')+p.html
- +`<p class="note sm" style="margin-top:10px">Trung tâm chỉ giải quyết học bù khi hai bên cùng thỏa thuận.${feeTx(' Nếu không học bù, phí nghỉ được tính theo quy định ở mục Điểm danh.')}</p></div>`};
+ +`<p class="note sm" style="margin-top:10px">Trung tâm chỉ giải quyết học bù khi hai bên cùng thỏa thuận.${feeTx(' Nếu không học bù, phí nghỉ được tính theo quy định ở mục Điểm danh.')}</p></div>`:'')};
+CHG.hbm=v=>{S.hb.m=v};
+ACT.hball=()=>{S.hb.m=''};
 CHG.hbf=v=>{S.hb.f=v;S.pg.hb=1};
 function mkCands(h){const out=[];for(const key in DB.att){const [d,sid,hs]=key.split('|');if(hs!==h||(isPH()&&d<addD(TODAY,-45)))continue;   /* nhân viên chọn được cả buổi nghỉ cũ hơn 45 ngày để nhập lại dữ liệu bù cũ */const c=DB.att[key];if(!['p','kp','tt'].includes(c))continue;const l=DB.lich.find(x=>x.id===sid&&x.type==='11');if(!l||mkFor(h,d,sid))continue;
   /* ca 1-1 trong gói bán trú: nếu cả ngày bán trú đã ghi nghỉ thì khoản hoàn xử lý theo ngày bán trú, không xếp học bù thêm */
