@@ -19,5 +19,8 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
  ok('Bảng chấm công học sinh có cột GV phụ trách sau Chương trình',sh&&sh[2]==='GV phụ trách',hs.map(h=>h.slice(0,4)));
  const cell=await ev(()=>{const t=document.querySelector('table.sheet'),tr=t&&t.querySelector('tbody tr');return tr?tr.children[2].textContent.trim():null});
  ok('ô GV có nội dung',!!cell,cell);
+ const fm=await ev(()=>{const g=DB.groups.find(g=>grTs(g).length>1),k=DB.kids.find(k=>k.bt&&k.gr===g.id);return{bt:gvBt(grTs(g)),exp:grTs(g).map(i=>sn(i).trim().split(/\s+/).pop()).join(' + '),one:gvOne(kTs(k)),exp1:kTs(k).map(i=>given(sn(i))).join(', ')}});
+ ok('GV bán trú ghi gọn "Ni + Linh + Sun" (tên gọi nối bằng +)',fm.bt===fm.exp&&fm.bt.includes(' + '),fm);
+ ok('GV 1-1 ghi gọn "Hồng Loan, Kim Anh" (hai chữ cuối, cách nhau dấu phẩy)',fm.one===fm.exp1,fm);
  ok('không lỗi trình duyệt',errs.length===0,errs);
  await b.close();console.log(`\n${passes} PASS, ${fails} FAIL`);process.exit(fails?1:0)})();
