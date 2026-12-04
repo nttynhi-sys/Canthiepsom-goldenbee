@@ -124,7 +124,7 @@ function ccLeave(){const rows=DB.lr.filter(l=>seesAll()||l.st===U.id).sort((a,b)
  return`<div class="card">`+tbl(['Nhân viên','Loại','Thời gian','Số ngày','Lý do','Trạng thái',''],rows.map(l=>`<tr><td><b>${esc(sn(l.st))}</b></td><td>${LRT[l.type]}</td><td class="nw">${vdm(l.f)}${l.t!==l.f?' đến '+vdm(l.t):''}</td><td>${lrDays(l)}</td><td>${esc(l.why)}</td><td>${tg(LRS[l.s][0],LRS[l.s][1])}</td><td class="nw">${l.s==='cho'&&isLead()?`<button class="btn s p" data-a="lrok" data-v="${l.id}">Duyệt</button> <button class="btn s no" data-a="lrno" data-v="${l.id}">Từ chối</button>`:l.s==='cho'&&l.st===U.id?`<button class="btn s no" data-a="lrdel" data-v="${l.id}">Hủy đơn</button>`:''}</td></tr>`).join(''),'Chưa có đơn nghỉ nào.')+`<p class="note sm" style="margin-top:10px">Khi duyệt đơn nghỉ của giáo viên, các buổi 1-1 rơi vào thời gian nghỉ tự động được ghi "Trung tâm/GV nghỉ" và tạo yêu cầu học bù cho từng bé.${feeTx(' Nếu gia đình không nhận học bù, trung tâm hoàn phí buổi đó theo quy định.')}</p></div>`}
 function applyLeave(l){let n=0;
  for(let d=l.f;d<=l.t;d=addD(d,1)){if(!isSch(d))continue;   /* cả Chủ nhật có ca của giáo viên nghỉ */
-  DB.lich.forEach(x=>{if(x.gv===l.st&&!subOf(d,x.id)&&((x.type==='11'&&x.day===dow(d))||(x.type==='bu'&&x.date===d))){   /* buổi đã có người dạy thay thì không ghi GV nghỉ */const key=d+'|'+x.id+'|'+x.hs;
+  DB.lich.forEach(x=>{if(x.gv===l.st&&!subOf(d,x.id)&&(lWk(x,dow(d),d)||(x.type==='bu'&&x.date===d))){   /* buổi đã có người dạy thay thì không ghi GV nghỉ */const key=d+'|'+x.id+'|'+x.hs;
    if(!DB.att[key]){DB.att[key]='tt';n++;if(x.type==='11'&&!DB.mk.some(r=>r.hs===x.hs&&r.from.d===d&&r.from.sid===x.id))DB.mk.push({id:'mk'+uid(),hs:x.hs,from:{d,sid:x.id,kind:'11',slot:x.slot},by:'gv',why:'Giáo viên nghỉ phép',s:'dk',props:[],pick:null,log:[{at:TODAY,by:'tt',tx:'Tạo tự động khi duyệt đơn nghỉ của giáo viên'}]})}}})}
  return n}
 ACT.lrok=v=>{if(!isLead())return false;const l=DB.lr.find(x=>x.id===v);if(!l)return;l.s='duyet';const n=applyLeave(l);toast(n?'Đã duyệt. '+n+' buổi học được ghi nhận Trung tâm/GV nghỉ':'Đã duyệt đơn nghỉ')};
@@ -145,7 +145,7 @@ function ccMk(k,l,d,code){if(l.type!=='11'||!CC_MK.includes(code))return{mu:fals
  return{mu:!(late&&!done),od:late&&!done}}
 function ccOneRows(m){const out=[];
  for(const d of mDates(m)){if(isClosed(d)||!isSch(d))continue;const w=dow(d);
-  DB.lich.forEach(l=>{if(!((l.type==='11'&&l.day===w)||(l.type==='bu'&&l.date===d)))return;const k=kidBy(l.hs);if(!k||k.st!=='dang')return;
+  DB.lich.forEach(l=>{if(!(lWk(l,w,d)||(l.type==='bu'&&l.date===d)))return;const k=kidBy(l.hs);if(!k||k.st!=='dang')return;
    const sb=subOf(d,l.id),code=DB.att[attKey(d,l.id,l.hs)]||'';
    out.push({l,k,d,g:effGv(l,d),og:l.gv,sb,code,kind:l.type,slot:effSlot(l,d),st:code||(d<=TODAY?'chua':'sap'),...ccMk(k,l,d,code)})})}
  return out}
@@ -164,7 +164,7 @@ const cc11List=(m,rows)=>{const ids=[...new Set(rows.map(r=>r.g).concat(rows.map
 function ccSubRec(m,R){const rows=R||ccOneRows(m),me=!seesAll()&&U?U.id:'';
  return(DB.sub||[]).filter(x=>x.d&&x.d.slice(0,7)===m&&(!me||x.gv===me||x.og===me)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).map(x=>{
   const l=DB.lich.find(y=>y.id===x.sid),k=l&&kidBy(l.hs),row=rows.find(r=>r.d===x.d&&r.l.id===x.sid),code=l?(DB.att[attKey(x.d,l.id,l.hs)]||''):'',st=stBy(x.gv),ft=st?isFT(st):false;
-  let why='';if(!l)why='Buổi gốc không còn trong lịch';else if(!k)why='Không tìm thấy bé';else if(k.st!=='dang')why='Bé đã ngưng học';else if(isClosed(x.d))why='Trung tâm nghỉ ngày này';else if(!isSch(x.d))why='Ngày không có lịch dạy';else if(l.type==='11'&&l.day!==dow(x.d))why='Ngày không đúng thứ của ca 1-1';
+  let why='';if(!l)why='Buổi gốc không còn trong lịch';else if(!k)why='Không tìm thấy bé';else if(k.st!=='dang')why='Bé đã ngưng học';else if(isClosed(x.d))why='Trung tâm nghỉ ngày này';else if(!isSch(x.d))why='Ngày không có lịch dạy';else if(l.type==='11'&&(l.day!==dow(x.d)||!lOn(l,x.d)))why='Ngày không đúng thứ hoặc ngoài thời gian áp dụng của ca 1-1';
   const ok=!!row&&row.g===x.gv;
   return{x,l,k,row,code,ok,why:ok?'':(why||'Chưa hiện ở Chấm công 1-1'),ft,pay:ft?'Ghi công, không cộng tiền ca (Fulltime)':'Tính công và tiền ca (Partime)',st:code||(x.d<=TODAY?'chua':'sap')}})}
 function ccSubOther(m){const me=!seesAll()&&U?U.id:'',by={};(DB.sub||[]).forEach(x=>{if(!x.d||x.d.slice(0,7)===m)return;if(me&&x.gv!==me&&x.og!==me)return;by[x.d.slice(0,7)]=(by[x.d.slice(0,7)]||0)+1});return Object.keys(by).sort().map(k=>({m:k,n:by[k]}))}

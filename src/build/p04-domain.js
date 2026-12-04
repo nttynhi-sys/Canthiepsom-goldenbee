@@ -51,18 +51,24 @@ function btWarn(k,w,slot){if(!btHas(k,w))return'';const e=slotEnd(slot);
  const hit=tkbRows(k.gr).find(r=>(r.k==='an'||r.k==='ngu')&&tmin(slot)<tmin(r.e)&&tmin(e)>tmin(r.s));
  return hit?'trùng giờ "'+hit.n.toLowerCase()+'" của lớp ('+hit.s+'–'+hit.e+')':''}
 /* Ca 1-1 nằm trong gói bán trú: mỗi ngày bán trú của bé có đúng một ca 1-1 (ca sớm nhất trong ngày) tính vào phí bán trú, không tính riêng. */
-function incIdW(k,w){if(!k||!btHas(k,w))return '';let b=null;DB.lich.forEach(l=>{if(l.type==='11'&&l.hs===k.id&&l.day===w&&(!b||l.slot<b.slot))b=l});return b?b.id:''}
-const incSession=(k,d)=>incIdW(k,dow(d));
+/* Ca 1-1 hằng tuần có thể có ngày bắt đầu l.from và ngày cuối cùng còn áp dụng l.to (ISO yyyy-mm-dd, đều tùy chọn): đổi lịch "từ ngày X" thì ca cũ kết thúc ngày X-1, ca mới bắt đầu ngày X, nên lịch sử (điểm danh, học phí, lương các ngày trước) không đổi. Mọi nơi đọc ca theo một ngày cụ thể phải lọc bằng lOn/lWk; lịch hằng tuần hiện tại đọc bằng kLs. */
+const lOn=(l,d)=>(!l.from||d>=l.from)&&(!l.to||d<=l.to);
+const lWk=(l,w,d)=>l.type==='11'&&l.day===w&&lOn(l,d);
+const lCur=l=>l.type!=='11'||!l.to||l.to>=TODAY;
+const lOv=(a,b)=>(!a.to||!b.from||a.to>=b.from)&&(!b.to||!a.from||b.to>=a.from);
+const kLs=id=>{const ls=DB.lich.filter(l=>l.type==='11'&&l.hs===id),a=ls.filter(l=>lOn(l,TODAY));return a.length?a:ls.filter(lCur)};
+function incIdW(k,w,d){if(!k||!btHas(k,w))return '';let b=null;DB.lich.forEach(l=>{if(l.type==='11'&&l.hs===k.id&&l.day===w&&(!d||lOn(l,d))&&(!b||l.slot<b.slot))b=l});return b?b.id:''}
+const incSession=(k,d)=>incIdW(k,dow(d),d);
 /* lớp bán trú có học vào thứ này không: thứ Hai đến thứ Sáu luôn mở; thứ Bảy chỉ mở khi có bé đăng ký học thứ Bảy */
 const grOpen=(g,w)=>w>=1&&w<=5||(w===6&&DB.kids.some(k=>k.gr===g.id&&k.st==='dang'&&btHas(k,6)));
 /* --- Ngày nghỉ lễ / Trung tâm cho nghỉ: Trung tâm đặt trước, học phí trả trước tính theo lịch đã trừ các ngày này --- */
 const holOf=d=>(DB.hol||[]).find(h=>h.d===d)||null;
 const isClosed=d=>!!holOf(d);
 /* Ngày có lịch dạy: T2–T7 như cũ; Chủ nhật chỉ khi có ca 1-1 hằng tuần (day:0) hoặc buổi học bù đúng ngày đó. isW giữ nguyên nghĩa "ngày làm việc" (ngày công, chấm công, nghỉ phép): Chủ nhật vẫn không phải ngày công. */
-const sunHas=d=>dow(d)===0&&DB.lich.some(l=>(l.type==='11'&&l.day===0)||(l.type==='bu'&&l.date===d));
+const sunHas=d=>dow(d)===0&&DB.lich.some(l=>(l.type==='11'&&l.day===0&&lOn(l,d))||(l.type==='bu'&&l.date===d));
 const isSch=d=>isW(d)||sunHas(d);
 /* giáo viên có ca 1-1 hằng tuần vào Chủ nhật */
-const sunTeacher=id=>DB.lich.some(l=>l.gv===id&&l.type==='11'&&l.day===0);
+const sunTeacher=id=>DB.lich.some(l=>l.gv===id&&l.type==='11'&&l.day===0&&lCur(l));
 const HOLK={le:'Nghỉ lễ',tt:'Trung tâm cho nghỉ'};
 const holIn=m=>(DB.hol||[]).filter(h=>h.d.slice(0,7)===m&&dow(h.d)!==0).sort((a,b)=>a.d<b.d?-1:1);
 /* Chi tiết từng ngày nghỉ lễ / Trung tâm nghỉ được hoàn phí (phân bổ theo thứ tự ngày, tổng không vượt tổng hoàn hc) */
@@ -76,7 +82,7 @@ function bxCharge(k,m){const items=(DB.bx||[]).filter(x=>x.hs===k.id&&x.d.slice(
  return{items,total:k.st==='dang'?items.filter(i=>i.on).reduce((s,i)=>s+i.amt,0):0}}
 function sched(k,m){const out=[],ls=DB.lich.filter(l=>l.hs===k.id),bd=btOf(k);
  for(const d of mDates(m)){const w=dow(d);if(isClosed(d))continue;
-  const day=ls.filter(l=>l.type==='11'&&l.day===w).sort((x,y)=>x.slot<y.slot?-1:x.slot>y.slot?1:0),inBt=bd.includes(w);
+  const day=ls.filter(l=>lWk(l,w,d)).sort((x,y)=>x.slot<y.slot?-1:x.slot>y.slot?1:0),inBt=bd.includes(w);
   day.forEach((l,i)=>out.push({d,sid:l.id,kind:'11',slot:l.slot,inc:inBt&&i===0}));
   ls.forEach(l=>{if(l.type==='bu'&&l.date===d)out.push({d,sid:l.id,kind:'bu',slot:l.slot})});
   if(inBt)out.push({d,sid:k.gr,kind:'bt',slot:BT.s});
@@ -139,9 +145,9 @@ function postSettle(k,m){const key=k.id+'|'+m,old=DB.set[key];if(old&&old.man)re
 const balance=h=>DB.lg.filter(e=>e.hs===h).reduce((s,e)=>s+LGK[e.kind][2]*e.amt,0);
 
 /* --- Lịch học --- */
-function lichAt(w,slot,date){return DB.lich.filter(l=>l.slot===slot&&((l.type==='11'&&l.day===w)||(l.type==='bu'&&l.date===date)))}
+function lichAt(w,slot,date){return DB.lich.filter(l=>l.slot===slot&&((l.type==='11'&&l.day===w&&(!date||lOn(l,date)))||(l.type==='bu'&&l.date===date)))}
 /* các buổi chồng giờ với ca bắt đầu lúc `slot` (dùng để kiểm tra trùng khi giờ bắt đầu chọn tự do) */
-function lichNear(w,slot,date){return DB.lich.filter(l=>l.slot&&slotOver(date?effSlot(l,date):l.slot,slot)&&((l.type==='11'&&l.day===w)||(l.type==='bu'&&l.date===date)))}
+function lichNear(w,slot,date,rng){return DB.lich.filter(l=>l.slot&&slotOver(date?effSlot(l,date):l.slot,slot)&&((l.type==='11'&&l.day===w&&(date?lOn(l,date):(!rng||lOv(l,rng))))||(l.type==='bu'&&l.date===date)))}
 /* --- Dạy thay: bản ghi DB.sub (collection sub) = {id,d,sid,hs,gv,og,by,at,n}: ngày d, buổi sid (mã trong DB.lich) do giáo viên gv dạy thay giáo viên gốc og. Buổi 1-1 hằng tuần không đổi, chỉ riêng ngày d đổi người dạy. --- */
 const ABS_ATT=['p','kp','tt','bv'];   /* bé vắng: giáo viên của buổi đó rảnh trong khung giờ này */
 const subOf=(d,sid)=>(DB.sub||[]).find(s=>s.d===d&&s.sid===sid)||null;
@@ -152,7 +158,7 @@ const sbSlot=(d,sid,slot)=>{const s=subOf(d,sid);return s&&s.slot?s.slot:slot};
 function conflict(x){const w=x.date?dow(x.date):x.day;
  if(x.date&&isClosed(x.date))return 'Trung tâm nghỉ ngày này ('+holOf(x.date).n+')';
  if(DB.groups.some(g=>grHas(g,x.gv)&&grOpen(g,w)))return 'Giáo viên đang phụ trách lớp bán trú vào ngày này';
- const same=lichNear(w,x.slot,x.date).filter(l=>l.id!==x.id);
+ const same=lichNear(w,x.slot,x.date,x).filter(l=>l.id!==x.id);
  if(same.some(l=>(x.date?effGv(l,x.date):l.gv)===x.gv))return 'Giáo viên đã có buổi khác ở khung giờ này';
  if(same.some(l=>l.hs===x.hs))return 'Trẻ đã có buổi khác ở khung giờ này';
  if(x.date&&DB.lr.some(l=>l.st===x.gv&&l.s==='duyet'&&l.f<=x.date&&x.date<=l.t))return 'Giáo viên có đơn nghỉ đã duyệt vào ngày này';
@@ -162,8 +168,8 @@ function freeSlots(gv,hs,from,n){const out=[];let d=from;
   for(const s of SLOTS){if(c>=2)break;if(!conflict({date:d,slot:s,gv,hs})){out.push({date:d,slot:s});c++}}}
  return out}
 function dayList(date){const w=dow(date),out=[],first={};if(isClosed(date))return out;
- DB.lich.forEach(l=>{if(l.type==='11'&&l.day===w&&(!first[l.hs]||l.slot<first[l.hs].slot))first[l.hs]=l});
- DB.lich.forEach(l=>{if((l.type==='11'&&l.day===w)||(l.type==='bu'&&l.date===date)){const k=kidBy(l.hs);
+ DB.lich.forEach(l=>{if(lWk(l,w,date)&&(!first[l.hs]||l.slot<first[l.hs].slot))first[l.hs]=l});
+ DB.lich.forEach(l=>{if(lWk(l,w,date)||(l.type==='bu'&&l.date===date)){const k=kidBy(l.hs);
   if(k&&k.st==='dang')out.push({sid:l.id,kind:l.type,label:(l.type==='bu'?'Học bù · ':'1-1 · ')+slotLb(effSlot(l,date)),gv:effGv(l,date),sub:subOf(date,l.id),slot:effSlot(l,date),kids:[k],inc:l.type==='11'&&first[l.hs]===l&&btHas(k,w)})}});
  DB.groups.forEach(g=>{const base=DB.kids.filter(k=>k.gr===g.id&&k.st==='dang'&&btHas(k,w)),xk={};
   DB.kids.forEach(k=>{if(k.gr===g.id&&k.st==='dang'&&!base.includes(k)){const x=bxOn(k,date);if(x){xk[k.id]=x;base.push(k)}}});   /* bé học đột xuất ngày này */
@@ -202,11 +208,11 @@ function payroll(s,m){
   else if(t==='leave'){cong++;leave++}else if(t==='hol'){cong++;hol++;continue}   /* ngày nghỉ lễ hưởng nguyên lương ngày công, không có ca dạy */
   else if(t==='abs'||t==='kl')abs++;
   /* ca 1-1 tính theo điểm danh của bé trong ca đó */
-  mine.forEach(l=>{if(effGv(l,d)===s.id&&!subNoPay(l)&&((l.type==='11'&&l.day===w)||(l.type==='bu'&&l.date===d))){const c=DB.att[d+'|'+l.id+'|'+l.hs];
+  mine.forEach(l=>{if(effGv(l,d)===s.id&&!subNoPay(l)&&(lWk(l,w,d)||(l.type==='bu'&&l.date===d))){const c=DB.att[d+'|'+l.id+'|'+l.hs];
    if(c&&ss[c]!=null){ss[c]++;if(l.type==='bu'&&c==='cm')ss.bu++}else if(!c&&worked)ss.none++}})}
  /* Chủ nhật: không tính ngày công, không chấm công, không nghỉ phép; chỉ các ca 1-1 và học bù dạy vào Chủ nhật được tính theo ca (lương cố định tháng không tính thêm vì bySess=0). */
  for(const d of mDates(m)){if(dow(d)!==0||d>=WD)continue;
-  mine.forEach(l=>{if(effGv(l,d)===s.id&&!subNoPay(l)&&((l.type==='11'&&l.day===0)||(l.type==='bu'&&l.date===d))){const c=DB.att[d+'|'+l.id+'|'+l.hs];
+  mine.forEach(l=>{if(effGv(l,d)===s.id&&!subNoPay(l)&&(lWk(l,0,d)||(l.type==='bu'&&l.date===d))){const c=DB.att[d+'|'+l.id+'|'+l.hs];
    if(c&&ss[c]!=null){ss[c]++;if(l.type==='bu'&&c==='cm')ss.bu++}else if(!c)ss.none++}})}
  const teach=ss.cm,units=ss.cm*pc.cm+ss.kp*pc.kp+ss.p*pc.p+ss.tt*pc.tt+ss.bv*pc.bv;
  const byDay=f.mode==='buoi'?0:(f.base||0)*Math.min(cong,cfg.cc)/cfg.cc,bySess=f.mode==='thang'?0:units/100*(f.rate||0),byBt=btd*(f.rateBt||0),allow=f.allow||0,bonus=DB.bon[s.id+'|'+m]||0,pen=late*(f.latePen||0),bh=(f.base||0)*(f.bh||0)/100;

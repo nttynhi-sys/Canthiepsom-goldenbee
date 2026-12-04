@@ -34,7 +34,7 @@ const btView=()=>!isGV()||myGroups().length>0;
 const navList=()=>ACCESS[U.role].filter(v=>v!=='tn'||btView());
 /* giáo viên dạy thay KHÔNG thêm bé vào danh sách bé của mình (myKids, canKid): chỉ làm việc với bé đúng ngày, đúng buổi được phân (canKidOn); các ngày, các tháng khác của bé không xem và không chấm được */
 function myKids(){if(!U)return[];if(seesAll())return DB.kids;
- if(isGV()){const gs=myGroups().map(g=>g.id);return DB.kids.filter(k=>kHas(k,U.id)||(k.gr&&gs.includes(k.gr))||DB.lich.some(l=>l.gv===U.id&&l.hs===k.id))}
+ if(isGV()){const gs=myGroups().map(g=>g.id);return DB.kids.filter(k=>kHas(k,U.id)||(k.gr&&gs.includes(k.gr))||DB.lich.some(l=>l.gv===U.id&&l.hs===k.id&&lCur(l)))}
  return DB.kids.filter(k=>pkeyOf(k)===U.pkey)}
 const canKid=id=>myKids().some(k=>k.id===id);
 /* một buổi cụ thể: bé của mình, hoặc bé của buổi mình được phân dạy thay đúng ngày đó (không xét ngày khác của bé) */

@@ -8,8 +8,8 @@ const holTag=h=>tg(HOLK[h.k]||HOLK.le,h.k==='tt'?'wa':'in');
 /* Ảnh hưởng của một ngày nghỉ: bao nhiêu bé bán trú, buổi 1-1 tính riêng, lượt điểm danh đã ghi, và số tiền học phí giảm */
 function holKid(k,d){const w=dow(d),r={bt:0,s11:0,money:0};if(w===0||k.st!=='dang'||feeStartM(k)>d.slice(0,7)||!feeOn(k,d))return r;
  if(btHas(k,w)){r.bt++;r.money+=kidBt(k)}
- const inc=incIdW(k,w);
- DB.lich.forEach(l=>{if(l.type==='11'&&l.hs===k.id&&l.day===w&&l.id!==inc){r.s11++;r.money+=feeSlot(k,l.id)}});return r}
+ const inc=incIdW(k,w,d);
+ DB.lich.forEach(l=>{if(lWk(l,w,d)&&l.hs===k.id&&l.id!==inc){r.s11++;r.money+=feeSlot(k,l.id)}});return r}
 function holImpact(d){const w=dow(d),r={bt:0,s11:0,money:0,att:0,bu:0};if(w===0)return r;
  DB.kids.forEach(k=>{const x=holKid(k,d);r.bt+=x.bt;r.s11+=x.s11;r.money+=x.money});
  r.bu=DB.lich.filter(l=>l.type==='bu'&&l.date===d).length;

@@ -177,7 +177,7 @@ async function lichConflict(x) {
   const gs = await fetchRows('records', 'collection=eq.groups');
   if (w >= 1 && w <= 5 && gs.some(g => g.data && grTs(g.data).includes(x.gv))) return 'Giáo viên đang phụ trách lớp bán trú vào ngày này';
   const ls = await fetchRows('records', 'collection=eq.lich&' + orList([1], () => 'data->>date.eq.' + x.date + ',data->>day.eq.' + w));
-  const same = ls.map(r => r.data).filter(l => l.id !== x.id && l.slot && slotOver(l.slot, x.slot) && ((l.type === 'bu' && l.date === x.date) || (l.type === '11' && +l.day === w)));
+  const same = ls.map(r => r.data).filter(l => l.id !== x.id && l.slot && slotOver(l.slot, x.slot) && ((l.type === 'bu' && l.date === x.date) || (l.type === '11' && +l.day === w && (!l.from || x.date >= l.from) && (!l.to || x.date <= l.to))));
   if (same.some(l => l.gv === x.gv)) return 'Giáo viên đã có buổi khác ở khung giờ này';
   if (same.some(l => l.hs === x.hs)) return 'Trẻ đã có buổi khác ở khung giờ này';
   return '';
