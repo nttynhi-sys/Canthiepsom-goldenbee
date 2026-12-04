@@ -1,7 +1,7 @@
 /* ===== 4. Phân công ===== */
 const isGrStaff=id=>DB.groups.some(g=>grHas(g,id));
 const pool11=()=>DB.staff.filter(s=>isTeacher(s)&&s.st==='dang'&&!isGrStaff(s.id));
-const poolBt=()=>DB.staff.filter(s=>isTeacher(s)&&s.st==='dang'&&!DB.lich.some(l=>l.type==='11'&&l.gv===s.id&&l.day>=1&&l.day<=5));
+const poolBt=()=>DB.staff.filter(s=>isTeacher(s)&&s.st==='dang'&&!DB.lich.some(l=>l.type==='11'&&l.gv===s.id&&l.day>=1&&l.day<=5&&lCur(l)));
 VIEWS.pc=()=>{const p=S.pc=Object.assign({tab:'gv',q:'',gv:''},S.pc);
  return head('Phân công','Giáo viên phụ trách từng trẻ và các nhóm bán trú')+tabsH([['gv','Giáo viên 1-1'],['bt','Nhóm bán trú'],['kl','Khối lượng công việc']],p.tab,'pctab')+(p.tab==='gv'?pcGV():p.tab==='bt'?pcBt():pcLoad())};
 ACT.pctab=v=>{S.pc.tab=v};
@@ -15,7 +15,7 @@ function pcGV(){const p=S.pc,q=p.q.toLowerCase(),ks=DB.kids.filter(k=>k.st==='da
  return`<div class="card"><div class="f2" style="margin-bottom:12px"><div><label for="pcq">Tìm theo tên bé</label><input id="pcq" data-i="pcq" value="${esc(p.q)}"></div><div><label for="pcg">Lọc theo giáo viên</label><select id="pcg" data-c="pcg"><option value="">Tất cả</option>${opts(P.map(s=>[s.id,tName(s)]),p.gv)}</select></div></div>`
  +tbl(['Trẻ','Buổi 1-1/tuần','Giáo viên hiện tại','Thay đổi'],pp.rows.map(k=>`<tr><td><b>${esc(k.n)}</b><br><span class="sm mu">${age(k.dob)} · ${esc(k.nd)}</span></td><td>${wk11(k.id)}</td><td>${cell(k)}</td><td><div style="display:grid;gap:6px;max-width:260px"><label class="sm" for="ad-${k.id}" style="position:absolute;left:-9999px">Thêm giáo viên dạy chung cho ${esc(k.n)}</label><select id="ad-${k.id}" data-c="pcadd" data-k="${k.id}"><option value="">Thêm giáo viên dạy chung</option>${opts(P.filter(s=>!kTeachers(k).some(t=>t.id===s.id)).map(s=>[s.id,tName(s)+' ('+nTre(s.id)+' trẻ)']),'')}</select><label class="sm" for="mv-${k.id}" style="position:absolute;left:-9999px">Chuyển tất cả ca của ${esc(k.n)}</label><select id="mv-${k.id}" data-c="pcmv" data-k="${k.id}"><option value="">Chuyển tất cả ca sang một giáo viên</option>${opts(P.filter(s=>kTeachers(k).length!==1||kTeachers(k)[0].id!==s.id).map(s=>[s.id,tName(s)+' ('+nTre(s.id)+' trẻ)']),'')}</select><button class="btn s" type="button" data-a="hsedit" data-v="${k.id}">Chia ca và nội dung theo giáo viên</button></div></td></tr>`).join(''),'Không có trẻ phù hợp.')+pp.html
  +`<p class="note sm" style="margin-top:10px">Một bé có thể có nhiều giáo viên dạy chung, ngang nhau, mỗi người một nội dung (ví dụ cô A dạy Ngôn ngữ, cô B dạy Vận động – giác quan). <b>Thêm giáo viên dạy chung</b> chỉ thêm người vào danh sách của bé; muốn giao ca cho người đó, bấm <b>Chia ca và nội dung theo giáo viên</b>. <b>Chuyển tất cả ca</b> giao mọi buổi 1-1 của bé cho một giáo viên (các giáo viên khác rời khỏi bé). Khi giao ca, hệ thống kiểm tra giáo viên mới có rảnh đúng các khung giờ của bé không; nếu trùng sẽ báo rõ và không đổi.</p></div>`}
-function reassign(k,gv,dry){const ls=DB.lich.filter(l=>l.type==='11'&&l.hs===k.id);
+function reassign(k,gv,dry){const ls=DB.lich.filter(l=>l.type==='11'&&l.hs===k.id&&lCur(l));
  for(const l of ls){const c=conflict(Object.assign({},l,{gv}));if(c)return c+' (bé học '+DAYS[l.day]+' '+slotLb(l.slot)+')'}
  if(!dry){ls.forEach(l=>l.gv=gv);kSet(k,[gv])}return''}
 CHG.pcmv=(v,t)=>{const k=kidBy(t.dataset.k);if(!v||!k)return;const c=reassign(k,v,1);
@@ -36,7 +36,7 @@ CHG.pcts=(v,t)=>{const [id,sid]=t.dataset.k.split('|'),g=grBy(id),s=stBy(sid);if
  if(t.checked){if(ts.includes(sid))return;const o=grOf(sid);
   if(o&&o.id!==id){toast(s.n+' đã phụ trách '+o.n+', hãy bỏ khỏi lớp đó trước');return}
   if(!isTeacher(s)||s.st!=='dang'){toast('Người này không thể phụ trách lớp bán trú');return}
-  if(DB.lich.some(l=>l.type==='11'&&l.gv===sid&&l.day>=1&&l.day<=5)){toast(s.n+' đang có buổi 1-1 cố định từ thứ Hai đến thứ Sáu nên chưa thể phụ trách lớp bán trú');return}
+  if(DB.lich.some(l=>l.type==='11'&&l.gv===sid&&l.day>=1&&l.day<=5&&lCur(l))){toast(s.n+' đang có buổi 1-1 cố định từ thứ Hai đến thứ Sáu nên chưa thể phụ trách lớp bán trú');return}
   grSet(g,ts.concat(sid));toast('Đã thêm '+s.n+' vào '+g.n)}
  else{if(!ts.includes(sid))return;grSet(g,ts.filter(x=>x!==sid));toast('Đã bỏ '+s.n+' khỏi '+g.n)}};
 CHG.pcmvg=(v,t)=>{const k=kidBy(t.dataset.k);if(k&&v){k.gr=v;toast('Đã chuyển '+k.n+' sang '+grBy(v).n)}};

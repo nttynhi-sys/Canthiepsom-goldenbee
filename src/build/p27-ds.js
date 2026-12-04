@@ -11,7 +11,7 @@ function dsLeave(gv,d,slot){const l=DB.lr.find(x=>x.st===gv&&x.s==='duyet'&&x.f<
  return null}
 const dsLvT=lv=>'Nghỉ '+(lv.half==='am'?'nửa ngày sáng':lv.half==='pm'?'nửa ngày chiều':lv.type==='kl'?'không lương':'có phép');
 const dsLesson=sid=>DB.lich.find(x=>x.id===sid);
-const dsLessonsOn=d=>DB.lich.filter(l=>(l.type==='11'&&l.day===dow(d))||(l.type==='bu'&&l.date===d));
+const dsLessonsOn=d=>DB.lich.filter(l=>lWk(l,dow(d),d)||(l.type==='bu'&&l.date===d));
 const dsTeachers=()=>DB.staff.filter(s=>s.st==='dang'&&isTeacher(s));
 /* giáo viên gv dạy được ca bắt đầu lúc slot ngày d không (bỏ qua buổi sid đang xét): '' là được, ngược lại là lý do */
 function dsWhy(gv,d,slot,sid){

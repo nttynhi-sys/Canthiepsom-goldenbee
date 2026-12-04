@@ -1293,18 +1293,24 @@ function btWarn(k,w,slot){if(!btHas(k,w))return'';const e=slotEnd(slot);
  const hit=tkbRows(k.gr).find(r=>(r.k==='an'||r.k==='ngu')&&tmin(slot)<tmin(r.e)&&tmin(e)>tmin(r.s));
  return hit?'trùng giờ "'+hit.n.toLowerCase()+'" của lớp ('+hit.s+'–'+hit.e+')':''}
 /* Ca 1-1 nằm trong gói bán trú: mỗi ngày bán trú của bé có đúng một ca 1-1 (ca sớm nhất trong ngày) tính vào phí bán trú, không tính riêng. */
-function incIdW(k,w){if(!k||!btHas(k,w))return '';let b=null;DB.lich.forEach(l=>{if(l.type==='11'&&l.hs===k.id&&l.day===w&&(!b||l.slot<b.slot))b=l});return b?b.id:''}
-const incSession=(k,d)=>incIdW(k,dow(d));
+/* Ca 1-1 hằng tuần có thể có ngày bắt đầu l.from và ngày cuối cùng còn áp dụng l.to (ISO yyyy-mm-dd, đều tùy chọn): đổi lịch "từ ngày X" thì ca cũ kết thúc ngày X-1, ca mới bắt đầu ngày X, nên lịch sử (điểm danh, học phí, lương các ngày trước) không đổi. Mọi nơi đọc ca theo một ngày cụ thể phải lọc bằng lOn/lWk; lịch hằng tuần hiện tại đọc bằng kLs. */
+const lOn=(l,d)=>(!l.from||d>=l.from)&&(!l.to||d<=l.to);
+const lWk=(l,w,d)=>l.type==='11'&&l.day===w&&lOn(l,d);
+const lCur=l=>l.type!=='11'||!l.to||l.to>=TODAY;
+const lOv=(a,b)=>(!a.to||!b.from||a.to>=b.from)&&(!b.to||!a.from||b.to>=a.from);
+const kLs=id=>{const ls=DB.lich.filter(l=>l.type==='11'&&l.hs===id),a=ls.filter(l=>lOn(l,TODAY));return a.length?a:ls.filter(lCur)};
+function incIdW(k,w,d){if(!k||!btHas(k,w))return '';let b=null;DB.lich.forEach(l=>{if(l.type==='11'&&l.hs===k.id&&l.day===w&&(!d||lOn(l,d))&&(!b||l.slot<b.slot))b=l});return b?b.id:''}
+const incSession=(k,d)=>incIdW(k,dow(d),d);
 /* lớp bán trú có học vào thứ này không: thứ Hai đến thứ Sáu luôn mở; thứ Bảy chỉ mở khi có bé đăng ký học thứ Bảy */
 const grOpen=(g,w)=>w>=1&&w<=5||(w===6&&DB.kids.some(k=>k.gr===g.id&&k.st==='dang'&&btHas(k,6)));
 /* --- Ngày nghỉ lễ / Trung tâm cho nghỉ: Trung tâm đặt trước, học phí trả trước tính theo lịch đã trừ các ngày này --- */
 const holOf=d=>(DB.hol||[]).find(h=>h.d===d)||null;
 const isClosed=d=>!!holOf(d);
 /* Ngày có lịch dạy: T2–T7 như cũ; Chủ nhật chỉ khi có ca 1-1 hằng tuần (day:0) hoặc buổi học bù đúng ngày đó. isW giữ nguyên nghĩa "ngày làm việc" (ngày công, chấm công, nghỉ phép): Chủ nhật vẫn không phải ngày công. */
-const sunHas=d=>dow(d)===0&&DB.lich.some(l=>(l.type==='11'&&l.day===0)||(l.type==='bu'&&l.date===d));
+const sunHas=d=>dow(d)===0&&DB.lich.some(l=>(l.type==='11'&&l.day===0&&lOn(l,d))||(l.type==='bu'&&l.date===d));
 const isSch=d=>isW(d)||sunHas(d);
 /* giáo viên có ca 1-1 hằng tuần vào Chủ nhật */
-const sunTeacher=id=>DB.lich.some(l=>l.gv===id&&l.type==='11'&&l.day===0);
+const sunTeacher=id=>DB.lich.some(l=>l.gv===id&&l.type==='11'&&l.day===0&&lCur(l));
 const HOLK={le:'Nghỉ lễ',tt:'Trung tâm cho nghỉ'};
 const holIn=m=>(DB.hol||[]).filter(h=>h.d.slice(0,7)===m&&dow(h.d)!==0).sort((a,b)=>a.d<b.d?-1:1);
 /* Chi tiết từng ngày nghỉ lễ / Trung tâm nghỉ được hoàn phí (phân bổ theo thứ tự ngày, tổng không vượt tổng hoàn hc) */
@@ -1318,7 +1324,7 @@ function bxCharge(k,m){const items=(DB.bx||[]).filter(x=>x.hs===k.id&&x.d.slice(
  return{items,total:k.st==='dang'?items.filter(i=>i.on).reduce((s,i)=>s+i.amt,0):0}}
 function sched(k,m){const out=[],ls=DB.lich.filter(l=>l.hs===k.id),bd=btOf(k);
  for(const d of mDates(m)){const w=dow(d);if(isClosed(d))continue;
-  const day=ls.filter(l=>l.type==='11'&&l.day===w).sort((x,y)=>x.slot<y.slot?-1:x.slot>y.slot?1:0),inBt=bd.includes(w);
+  const day=ls.filter(l=>lWk(l,w,d)).sort((x,y)=>x.slot<y.slot?-1:x.slot>y.slot?1:0),inBt=bd.includes(w);
   day.forEach((l,i)=>out.push({d,sid:l.id,kind:'11',slot:l.slot,inc:inBt&&i===0}));
   ls.forEach(l=>{if(l.type==='bu'&&l.date===d)out.push({d,sid:l.id,kind:'bu',slot:l.slot})});
   if(inBt)out.push({d,sid:k.gr,kind:'bt',slot:BT.s});
@@ -1381,9 +1387,9 @@ function postSettle(k,m){const key=k.id+'|'+m,old=DB.set[key];if(old&&old.man)re
 const balance=h=>DB.lg.filter(e=>e.hs===h).reduce((s,e)=>s+LGK[e.kind][2]*e.amt,0);
 
 /* --- Lịch học --- */
-function lichAt(w,slot,date){return DB.lich.filter(l=>l.slot===slot&&((l.type==='11'&&l.day===w)||(l.type==='bu'&&l.date===date)))}
+function lichAt(w,slot,date){return DB.lich.filter(l=>l.slot===slot&&((l.type==='11'&&l.day===w&&(!date||lOn(l,date)))||(l.type==='bu'&&l.date===date)))}
 /* các buổi chồng giờ với ca bắt đầu lúc `slot` (dùng để kiểm tra trùng khi giờ bắt đầu chọn tự do) */
-function lichNear(w,slot,date){return DB.lich.filter(l=>l.slot&&slotOver(date?effSlot(l,date):l.slot,slot)&&((l.type==='11'&&l.day===w)||(l.type==='bu'&&l.date===date)))}
+function lichNear(w,slot,date,rng){return DB.lich.filter(l=>l.slot&&slotOver(date?effSlot(l,date):l.slot,slot)&&((l.type==='11'&&l.day===w&&(date?lOn(l,date):(!rng||lOv(l,rng))))||(l.type==='bu'&&l.date===date)))}
 /* --- Dạy thay: bản ghi DB.sub (collection sub) = {id,d,sid,hs,gv,og,by,at,n}: ngày d, buổi sid (mã trong DB.lich) do giáo viên gv dạy thay giáo viên gốc og. Buổi 1-1 hằng tuần không đổi, chỉ riêng ngày d đổi người dạy. --- */
 const ABS_ATT=['p','kp','tt','bv'];   /* bé vắng: giáo viên của buổi đó rảnh trong khung giờ này */
 const subOf=(d,sid)=>(DB.sub||[]).find(s=>s.d===d&&s.sid===sid)||null;
@@ -1394,7 +1400,7 @@ const sbSlot=(d,sid,slot)=>{const s=subOf(d,sid);return s&&s.slot?s.slot:slot};
 function conflict(x){const w=x.date?dow(x.date):x.day;
  if(x.date&&isClosed(x.date))return 'Trung tâm nghỉ ngày này ('+holOf(x.date).n+')';
  if(DB.groups.some(g=>grHas(g,x.gv)&&grOpen(g,w)))return 'Giáo viên đang phụ trách lớp bán trú vào ngày này';
- const same=lichNear(w,x.slot,x.date).filter(l=>l.id!==x.id);
+ const same=lichNear(w,x.slot,x.date,x).filter(l=>l.id!==x.id);
  if(same.some(l=>(x.date?effGv(l,x.date):l.gv)===x.gv))return 'Giáo viên đã có buổi khác ở khung giờ này';
  if(same.some(l=>l.hs===x.hs))return 'Trẻ đã có buổi khác ở khung giờ này';
  if(x.date&&DB.lr.some(l=>l.st===x.gv&&l.s==='duyet'&&l.f<=x.date&&x.date<=l.t))return 'Giáo viên có đơn nghỉ đã duyệt vào ngày này';
@@ -1404,8 +1410,8 @@ function freeSlots(gv,hs,from,n){const out=[];let d=from;
   for(const s of SLOTS){if(c>=2)break;if(!conflict({date:d,slot:s,gv,hs})){out.push({date:d,slot:s});c++}}}
  return out}
 function dayList(date){const w=dow(date),out=[],first={};if(isClosed(date))return out;
- DB.lich.forEach(l=>{if(l.type==='11'&&l.day===w&&(!first[l.hs]||l.slot<first[l.hs].slot))first[l.hs]=l});
- DB.lich.forEach(l=>{if((l.type==='11'&&l.day===w)||(l.type==='bu'&&l.date===date)){const k=kidBy(l.hs);
+ DB.lich.forEach(l=>{if(lWk(l,w,date)&&(!first[l.hs]||l.slot<first[l.hs].slot))first[l.hs]=l});
+ DB.lich.forEach(l=>{if(lWk(l,w,date)||(l.type==='bu'&&l.date===date)){const k=kidBy(l.hs);
   if(k&&k.st==='dang')out.push({sid:l.id,kind:l.type,label:(l.type==='bu'?'Học bù · ':'1-1 · ')+slotLb(effSlot(l,date)),gv:effGv(l,date),sub:subOf(date,l.id),slot:effSlot(l,date),kids:[k],inc:l.type==='11'&&first[l.hs]===l&&btHas(k,w)})}});
  DB.groups.forEach(g=>{const base=DB.kids.filter(k=>k.gr===g.id&&k.st==='dang'&&btHas(k,w)),xk={};
   DB.kids.forEach(k=>{if(k.gr===g.id&&k.st==='dang'&&!base.includes(k)){const x=bxOn(k,date);if(x){xk[k.id]=x;base.push(k)}}});   /* bé học đột xuất ngày này */
@@ -1444,11 +1450,11 @@ function payroll(s,m){
   else if(t==='leave'){cong++;leave++}else if(t==='hol'){cong++;hol++;continue}   /* ngày nghỉ lễ hưởng nguyên lương ngày công, không có ca dạy */
   else if(t==='abs'||t==='kl')abs++;
   /* ca 1-1 tính theo điểm danh của bé trong ca đó */
-  mine.forEach(l=>{if(effGv(l,d)===s.id&&!subNoPay(l)&&((l.type==='11'&&l.day===w)||(l.type==='bu'&&l.date===d))){const c=DB.att[d+'|'+l.id+'|'+l.hs];
+  mine.forEach(l=>{if(effGv(l,d)===s.id&&!subNoPay(l)&&(lWk(l,w,d)||(l.type==='bu'&&l.date===d))){const c=DB.att[d+'|'+l.id+'|'+l.hs];
    if(c&&ss[c]!=null){ss[c]++;if(l.type==='bu'&&c==='cm')ss.bu++}else if(!c&&worked)ss.none++}})}
  /* Chủ nhật: không tính ngày công, không chấm công, không nghỉ phép; chỉ các ca 1-1 và học bù dạy vào Chủ nhật được tính theo ca (lương cố định tháng không tính thêm vì bySess=0). */
  for(const d of mDates(m)){if(dow(d)!==0||d>=WD)continue;
-  mine.forEach(l=>{if(effGv(l,d)===s.id&&!subNoPay(l)&&((l.type==='11'&&l.day===0)||(l.type==='bu'&&l.date===d))){const c=DB.att[d+'|'+l.id+'|'+l.hs];
+  mine.forEach(l=>{if(effGv(l,d)===s.id&&!subNoPay(l)&&(lWk(l,0,d)||(l.type==='bu'&&l.date===d))){const c=DB.att[d+'|'+l.id+'|'+l.hs];
    if(c&&ss[c]!=null){ss[c]++;if(l.type==='bu'&&c==='cm')ss.bu++}else if(!c)ss.none++}})}
  const teach=ss.cm,units=ss.cm*pc.cm+ss.kp*pc.kp+ss.p*pc.p+ss.tt*pc.tt+ss.bv*pc.bv;
  const byDay=f.mode==='buoi'?0:(f.base||0)*Math.min(cong,cfg.cc)/cfg.cc,bySess=f.mode==='thang'?0:units/100*(f.rate||0),byBt=btd*(f.rateBt||0),allow=f.allow||0,bonus=DB.bon[s.id+'|'+m]||0,pen=late*(f.latePen||0),bh=(f.base||0)*(f.bh||0)/100;
@@ -1620,7 +1626,7 @@ const btView=()=>!isGV()||myGroups().length>0;
 const navList=()=>ACCESS[U.role].filter(v=>v!=='tn'||btView());
 /* giáo viên dạy thay KHÔNG thêm bé vào danh sách bé của mình (myKids, canKid): chỉ làm việc với bé đúng ngày, đúng buổi được phân (canKidOn); các ngày, các tháng khác của bé không xem và không chấm được */
 function myKids(){if(!U)return[];if(seesAll())return DB.kids;
- if(isGV()){const gs=myGroups().map(g=>g.id);return DB.kids.filter(k=>kHas(k,U.id)||(k.gr&&gs.includes(k.gr))||DB.lich.some(l=>l.gv===U.id&&l.hs===k.id))}
+ if(isGV()){const gs=myGroups().map(g=>g.id);return DB.kids.filter(k=>kHas(k,U.id)||(k.gr&&gs.includes(k.gr))||DB.lich.some(l=>l.gv===U.id&&l.hs===k.id&&lCur(l)))}
  return DB.kids.filter(k=>pkeyOf(k)===U.pkey)}
 const canKid=id=>myKids().some(k=>k.id===id);
 /* một buổi cụ thể: bé của mình, hoặc bé của buổi mình được phân dạy thay đúng ngày đó (không xét ngày khác của bé) */
@@ -1861,7 +1867,7 @@ ACT.nvdel=v=>{const s=stBy(v);if(!s)return false;
  if(used){toast(s.n+' đang phụ trách '+used+' bé, buổi 1-1 hoặc lớp. Hãy chuyển phân công trước khi xóa.');return false}
  ask('Xóa hồ sơ nhân sự '+s.n+'? Lịch sử đã dạy và chấm công vẫn giữ, nhưng tên người này sẽ hiện là “(đã xóa)”.',()=>{DB.staff=DB.staff.filter(x=>x.id!==s.id);S.modal=null;toast('Đã xóa hồ sơ nhân sự');render()},'Xóa hồ sơ')};   /* không trả false: phải vẽ lại để hộp xác nhận hiện lên */
 /* ===== 3. Học sinh ===== */
-const wk11=id=>DB.lich.filter(l=>l.type==='11'&&l.hs===id).length;
+const wk11=id=>kLs(id).length;
 /* số ca 1-1 hằng tuần ngoài các ca nằm trong gói bán trú (mỗi ngày bán trú có tối đa một ca trong gói) */
 /* Mã hồ sơ bé: HS01, HS02, HS03... Số thứ tự nằm trong mã (HS01 -> 1, mã cũ hs012 -> 12); mã không có số (hỏng) -> 0. */
 const kidNo=id=>{const m=/^[Hh][Ss](\d+)$/.exec(String(id||''));return m?+m[1]:0};
@@ -1881,7 +1887,7 @@ function kidRenumPlan(){
 function kidRenumber(){const pl=kidRenumPlan();pl.forEach(x=>{x.k.no=x.to});return pl.length}
 const kcode=k=>kStt(k)+'-'+(k&&k.bt?'BT':'CN');
 const kcodeOf=id=>{const k=kidBy(id);return k?kcode(k):String(id||'')};
-const ex11=k=>{const bd=btOf(k),ls=DB.lich.filter(l=>l.type==='11'&&l.hs===k.id);return ls.length-bd.filter(w=>ls.some(l=>l.day===w)).length};
+const ex11=k=>{const bd=btOf(k),ls=kLs(k.id);return ls.length-bd.filter(w=>ls.some(l=>l.day===w)).length};
 const progOf=k=>{const bd=btOf(k),g=bd.length&&grBy(k.gr),e=ex11(k),a=[];
  if(g)a.push('Bán trú '+g.n+' ('+dayTx(bd)+')');
  if(e>0)a.push(g?'1-1 thêm '+e+' buổi/tuần':'1-1 ('+e+' buổi/tuần)');
@@ -1982,7 +1988,7 @@ document.addEventListener('change',e=>{const t=e.target,f=t&&t.closest&&t.closes
  else if(t.name==='s11lt'){const r=t.closest('.s11r'),x=r&&r.querySelector('[name=s11gv]'),g=r&&!r.dataset.lid?gvFor(f,t.value,r):'';if(x&&g&&[...x.options].some(o=>o.value===g))x.value=g}});   /* ca mới đổi loại: lấy người đang dạy loại đó; ca đã lưu không tự đổi người */
 /* Khi sửa hồ sơ, mọi thứ đã nhập trước đó phải hiện sẵn để chỉ xem lại và chỉnh một chút: hình thức học, lớp, các ngày bán trú, giáo viên, loại và số giờ 1-1, và từng ca 1-1 đã xếp (thứ, loại, giờ). */
 function hthField(k,edit){const bt=!!k.bt,bd=k.bt&&Array.isArray(k.btd)&&k.btd.length?k.btd.filter(w=>w>=1&&w<=6):btOf(k),   /* ngày đã lưu hiện đúng như đã nhập, kể cả khi bé chưa có lớp */
-  ls=edit?DB.lich.filter(l=>l.type==='11'&&l.hs===k.id).sort((a,b)=>(a.day||7)-(b.day||7)||(a.slot<b.slot?-1:a.slot>b.slot?1:0)):[],has=ls.length>0,pool=pool11(),lte=ltEff(k,ls),has11=has||!!k.lt,
+  ls=edit?DB.lich.filter(l=>l.type==='11'&&l.hs===k.id&&lCur(l)).sort((a,b)=>(a.day||7)-(b.day||7)||(a.slot<b.slot?-1:a.slot>b.slot?1:0)):[],has=ls.length>0,pool=pool11(),lte=ltEff(k,ls),has11=has||!!k.lt,
   cnt={};ls.forEach(l=>{cnt[l.gv]=(cnt[l.gv]||0)+1});
  const gvInit=[...new Set(kTs(k).concat(Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])))],gvRows=gvInit.length?gvInit:[''],   /* giáo viên của bé, thêm người đang có ca mà chưa nằm trong danh sách */
   days=[...new Set(ls.map(l=>l.day))],
@@ -2034,7 +2040,7 @@ FORM.hsff=f=>{const g=n=>f.elements[n]?f.elements[n].value.trim():'',id=S.modal.
  if(new Set(gvr.map(x=>x.id)).size!==gvr.length){toast('Một giáo viên chỉ chọn một lần trong danh sách; hãy gộp nội dung phụ trách vào cùng một dòng');return false}
  LT.forEach(x=>{const c=f.elements['lt_'+x.c];if(h11&&c&&c.checked)ltq[x.c]=Math.min(4,Math.max(1,parseInt(f.elements['lq_'+x.c].value,10)||1))});
  /* Các dòng ca trong biểu mẫu. Dòng có data-lid là ca đã lưu (sửa đúng buổi đó); dòng không có là ca mới. Chỉ những ca đã hiện trong biểu mẫu lúc mở (data-ids) mới có thể bị xóa, nên ca do người khác vừa thêm trong lúc đang sửa không bị mất. */
- const box=f.querySelector('#s11'),loaded=new Set(((box&&box.dataset.ids)||'').split(',').filter(Boolean)),cur=isNew?[]:DB.lich.filter(l=>l.type==='11'&&l.hs===id),old11=cur.length,
+ const box=f.querySelector('#s11'),loaded=new Set(((box&&box.dataset.ids)||'').split(',').filter(Boolean)),cur=isNew?[]:DB.lich.filter(l=>l.type==='11'&&l.hs===id&&lCur(l)),old11=cur.length,
   rows=h11?[...f.querySelectorAll('#s11 .s11r')].map(r=>({lid:r.dataset.lid||'',gone:r.classList.contains('gone'),w:+r.querySelector('[name=s11day]').value,lt:r.querySelector('[name=s11lt]').value,gv:r.querySelector('[name=s11gv]').value,slot:String(r.querySelector('[name=s11tm]').value||'').slice(0,5)})):[];
  if(!h11&&old11){toast('Bé đang có '+old11+' buổi 1-1. Muốn bỏ hình thức 1-1, hãy xóa từng buổi: tích lại Can thiệp 1-1 rồi bấm Xóa ca ở từng ca (hoặc xóa ở thẻ Lịch học của hồ sơ bé)');return false}
  const act=rows.filter(r=>!r.gone&&(!r.lid||cur.some(l=>l.id===r.lid))),keepIds=new Set(act.filter(r=>r.lid).map(r=>r.lid)),
@@ -2076,7 +2082,7 @@ FORM.hsff=f=>{const g=n=>f.elements[n]?f.elements[n].value.trim():'',id=S.modal.
 
 /* --- thẻ Lịch học trong hồ sơ bé: ngày bán trú, các buổi 1-1 hằng tuần, thời khóa biểu --- */
 function hsSchedule(k){const lead=isLead(),m=S.modal,bd=btOf(k),g=grBy(k.gr),$$=canMoney();
- const ls=DB.lich.filter(l=>l.type==='11'&&l.hs===k.id).sort((a,b)=>(a.day||7)-(b.day||7)||(a.slot<b.slot?-1:a.slot>b.slot?1:0)),inc=new Set(bd.map(w=>incIdW(k,w)).filter(Boolean));
+ const ls=DB.lich.filter(l=>l.type==='11'&&l.hs===k.id&&lCur(l)).sort((a,b)=>(a.day||7)-(b.day||7)||(a.slot<b.slot?-1:a.slot>b.slot?1:0)),inc=new Set(bd.map(w=>incIdW(k,w)).filter(Boolean));
  const miss=bd.filter(w=>!ls.some(l=>l.day===w));
  const bt=`<div class="card"><h2>Bán trú</h2>`+(lead?`<form id="btf" class="f"><div class="f2"><div><label for="bt-on">Học bán trú</label><select id="bt-on" name="bt">${opts([['0','Không'],['1','Có']],k.bt?'1':'0')}</select></div><div><label for="bt-gr">Lớp</label><select id="bt-gr" name="gr">${opts(DB.groups.map(x=>[x.id,x.n]),k.gr||grByAge(k.dob))}</select></div></div>
   <div style="margin-top:8px"><span class="lbl">Ngày bán trú trong tuần</span>${dayBoxes('bd',bd.length?bd:DAY_BT)}</div>
@@ -2084,7 +2090,7 @@ function hsSchedule(k){const lead=isLead(),m=S.modal,bd=btOf(k),g=grBy(k.gr),$$=
   <div class="acts" style="justify-content:flex-end"><button class="btn p" type="submit">Lưu bán trú</button></div></form>`
   :`<p>${bd.length&&g?'Lớp <b>'+esc(g.n)+'</b>, học '+esc(dayTx(bd)):'Bé không học bán trú.'}</p>`)+`</div>`;
  const P11=pool11(),gvCell=l=>lead?`<select data-c="lsgv" data-l="${l.id}" aria-label="Giáo viên ca ${DAYN[l.day]} ${slotLb(l.slot)}" style="max-width:220px">${opts(P11.concat(P11.some(x=>x.id===l.gv)?[]:[stBy(l.gv)].filter(Boolean)).map(x=>[x.id,tName(x)]),l.gv)}</select>`:esc(sn(l.gv));   /* mỗi ca do một giáo viên dạy; bé có nhiều giáo viên thì mỗi ca chọn đúng người */
- const rows=ls.map(l=>`<tr><td class="nw">${DAYN[l.day]}</td><td class="nw">${slotLb(l.slot)}${l.lt&&LTM[l.lt]?'<br><span class="sm mu">'+esc(LTM[l.lt].n)+'</span>':''}</td><td>${gvCell(l)}</td><td>${inc.has(l.id)?tg('Ca của bán trú','in'):tg('Ca 1-1 thêm','gy')}${$$&&!inc.has(l.id)?' <span class="sm mu">'+fnum(feeSlot(k,l.id))+' ₫</span>':''}${(btWarn(k,l.day,l.slot)?'<br><span class="sm mu">Lưu ý: '+esc(btWarn(k,l.day,l.slot))+'</span>':'')}</td>${lead?`<td class="r"><button class="btn s no" data-a="hslsdel" data-v="${l.id}">Xóa</button></td>`:''}</tr>`).join('');
+ const rows=ls.map(l=>`<tr><td class="nw">${DAYN[l.day]}</td><td class="nw">${slotLb(l.slot)}${l.from||l.to?'<br><span class="sm mu">'+(l.from?'từ '+vd(l.from):'')+(l.to?' đến '+vd(l.to):'')+'</span>':''}${l.lt&&LTM[l.lt]?'<br><span class="sm mu">'+esc(LTM[l.lt].n)+'</span>':''}</td><td>${gvCell(l)}</td><td>${inc.has(l.id)?tg('Ca của bán trú','in'):tg('Ca 1-1 thêm','gy')}${$$&&!inc.has(l.id)?' <span class="sm mu">'+fnum(feeSlot(k,l.id))+' ₫</span>':''}${(btWarn(k,l.day,l.slot)?'<br><span class="sm mu">Lưu ý: '+esc(btWarn(k,l.day,l.slot))+'</span>':'')}</td>${lead?`<td class="r"><button class="btn s" data-a="lsopen" data-v="${l.id}|${TODAY}">Đổi từ ngày…</button> <button class="btn s no" data-a="hslsdel" data-v="${l.id}">Xóa</button></td>`:''}</tr>`).join('');
  const res=m.res?`<div class="note sm" style="margin-bottom:10px">${m.res.ok?'<b>Đã thêm '+m.res.ok+' buổi.</b> ':''}${m.res.bad.length?'<b>Không thêm được:</b> '+esc(m.res.bad.join('; '))+'. ':''}${m.res.warn.length?'<b>Lưu ý:</b> '+esc(m.res.warn.join('; ')):''}</div>`:'';
  const pool=pool11(),one=`<div class="card"><h2>Các buổi 1-1 hằng tuần</h2>${res}${miss.length?`<p class="note sm" style="margin-bottom:10px">Ngày bán trú chưa có ca 1-1: ${esc(miss.map(w=>DAYS[w]).join(', '))}.</p>`:''}`
   +(kTs(k).length>1||ls.some(l=>l.gv!==kTs(k)[0])?`<p class="sm" style="margin-bottom:8px"><b>Giáo viên dạy bé:</b> ${esc(kNames(k,true))}</p>`:'')
@@ -2455,7 +2461,7 @@ ACT.tgdel=v=>{const t=(DB.tg||[]).find(x=>x.id===v);if(!t)return;if(!(isLead()||
 /* ===== 4. Phân công ===== */
 const isGrStaff=id=>DB.groups.some(g=>grHas(g,id));
 const pool11=()=>DB.staff.filter(s=>isTeacher(s)&&s.st==='dang'&&!isGrStaff(s.id));
-const poolBt=()=>DB.staff.filter(s=>isTeacher(s)&&s.st==='dang'&&!DB.lich.some(l=>l.type==='11'&&l.gv===s.id&&l.day>=1&&l.day<=5));
+const poolBt=()=>DB.staff.filter(s=>isTeacher(s)&&s.st==='dang'&&!DB.lich.some(l=>l.type==='11'&&l.gv===s.id&&l.day>=1&&l.day<=5&&lCur(l)));
 VIEWS.pc=()=>{const p=S.pc=Object.assign({tab:'gv',q:'',gv:''},S.pc);
  return head('Phân công','Giáo viên phụ trách từng trẻ và các nhóm bán trú')+tabsH([['gv','Giáo viên 1-1'],['bt','Nhóm bán trú'],['kl','Khối lượng công việc']],p.tab,'pctab')+(p.tab==='gv'?pcGV():p.tab==='bt'?pcBt():pcLoad())};
 ACT.pctab=v=>{S.pc.tab=v};
@@ -2469,7 +2475,7 @@ function pcGV(){const p=S.pc,q=p.q.toLowerCase(),ks=DB.kids.filter(k=>k.st==='da
  return`<div class="card"><div class="f2" style="margin-bottom:12px"><div><label for="pcq">Tìm theo tên bé</label><input id="pcq" data-i="pcq" value="${esc(p.q)}"></div><div><label for="pcg">Lọc theo giáo viên</label><select id="pcg" data-c="pcg"><option value="">Tất cả</option>${opts(P.map(s=>[s.id,tName(s)]),p.gv)}</select></div></div>`
  +tbl(['Trẻ','Buổi 1-1/tuần','Giáo viên hiện tại','Thay đổi'],pp.rows.map(k=>`<tr><td><b>${esc(k.n)}</b><br><span class="sm mu">${age(k.dob)} · ${esc(k.nd)}</span></td><td>${wk11(k.id)}</td><td>${cell(k)}</td><td><div style="display:grid;gap:6px;max-width:260px"><label class="sm" for="ad-${k.id}" style="position:absolute;left:-9999px">Thêm giáo viên dạy chung cho ${esc(k.n)}</label><select id="ad-${k.id}" data-c="pcadd" data-k="${k.id}"><option value="">Thêm giáo viên dạy chung</option>${opts(P.filter(s=>!kTeachers(k).some(t=>t.id===s.id)).map(s=>[s.id,tName(s)+' ('+nTre(s.id)+' trẻ)']),'')}</select><label class="sm" for="mv-${k.id}" style="position:absolute;left:-9999px">Chuyển tất cả ca của ${esc(k.n)}</label><select id="mv-${k.id}" data-c="pcmv" data-k="${k.id}"><option value="">Chuyển tất cả ca sang một giáo viên</option>${opts(P.filter(s=>kTeachers(k).length!==1||kTeachers(k)[0].id!==s.id).map(s=>[s.id,tName(s)+' ('+nTre(s.id)+' trẻ)']),'')}</select><button class="btn s" type="button" data-a="hsedit" data-v="${k.id}">Chia ca và nội dung theo giáo viên</button></div></td></tr>`).join(''),'Không có trẻ phù hợp.')+pp.html
  +`<p class="note sm" style="margin-top:10px">Một bé có thể có nhiều giáo viên dạy chung, ngang nhau, mỗi người một nội dung (ví dụ cô A dạy Ngôn ngữ, cô B dạy Vận động – giác quan). <b>Thêm giáo viên dạy chung</b> chỉ thêm người vào danh sách của bé; muốn giao ca cho người đó, bấm <b>Chia ca và nội dung theo giáo viên</b>. <b>Chuyển tất cả ca</b> giao mọi buổi 1-1 của bé cho một giáo viên (các giáo viên khác rời khỏi bé). Khi giao ca, hệ thống kiểm tra giáo viên mới có rảnh đúng các khung giờ của bé không; nếu trùng sẽ báo rõ và không đổi.</p></div>`}
-function reassign(k,gv,dry){const ls=DB.lich.filter(l=>l.type==='11'&&l.hs===k.id);
+function reassign(k,gv,dry){const ls=DB.lich.filter(l=>l.type==='11'&&l.hs===k.id&&lCur(l));
  for(const l of ls){const c=conflict(Object.assign({},l,{gv}));if(c)return c+' (bé học '+DAYS[l.day]+' '+slotLb(l.slot)+')'}
  if(!dry){ls.forEach(l=>l.gv=gv);kSet(k,[gv])}return''}
 CHG.pcmv=(v,t)=>{const k=kidBy(t.dataset.k);if(!v||!k)return;const c=reassign(k,v,1);
@@ -2490,7 +2496,7 @@ CHG.pcts=(v,t)=>{const [id,sid]=t.dataset.k.split('|'),g=grBy(id),s=stBy(sid);if
  if(t.checked){if(ts.includes(sid))return;const o=grOf(sid);
   if(o&&o.id!==id){toast(s.n+' đã phụ trách '+o.n+', hãy bỏ khỏi lớp đó trước');return}
   if(!isTeacher(s)||s.st!=='dang'){toast('Người này không thể phụ trách lớp bán trú');return}
-  if(DB.lich.some(l=>l.type==='11'&&l.gv===sid&&l.day>=1&&l.day<=5)){toast(s.n+' đang có buổi 1-1 cố định từ thứ Hai đến thứ Sáu nên chưa thể phụ trách lớp bán trú');return}
+  if(DB.lich.some(l=>l.type==='11'&&l.gv===sid&&l.day>=1&&l.day<=5&&lCur(l))){toast(s.n+' đang có buổi 1-1 cố định từ thứ Hai đến thứ Sáu nên chưa thể phụ trách lớp bán trú');return}
   grSet(g,ts.concat(sid));toast('Đã thêm '+s.n+' vào '+g.n)}
  else{if(!ts.includes(sid))return;grSet(g,ts.filter(x=>x!==sid));toast('Đã bỏ '+s.n+' khỏi '+g.n)}};
 CHG.pcmvg=(v,t)=>{const k=kidBy(t.dataset.k);if(k&&v){k.gr=v;toast('Đã chuyển '+k.n+' sang '+grBy(v).n)}};
@@ -2510,13 +2516,13 @@ ACT.lhtab=v=>{S.lh.tab=v};
 ACT.lhwk=v=>{S.lh.wk=v==='0'?monOf(WD):addD(S.lh.wk,+v)};
 CHG.lhmode=v=>{S.lh.mode=v};CHG.lhgv=v=>{S.lh.gv=v};CHG.lhkid=v=>{S.lh.kid=v};
 /* các dòng giờ của lưới tuần: chỉ những khung giờ đang có giáo viên dạy 1-1 cho trẻ (theo bộ lọc đang xem), không vẽ sẵn các mốc giờ của hệ thống cho khỏi rối mắt; muốn thêm ca ở giờ khác thì dùng nút "+ Thêm buổi 1-1" */
-function slotRows(days,pred){const ds=new Set(days),ex=DB.lich.filter(l=>l.slot&&(l.type==='11'||ds.has(l.date))&&(!pred||pred(l))).map(l=>l.slot);return[...new Set(ex)].sort()}
+function slotRows(days,pred){const ds=new Set(days),ex=DB.lich.filter(l=>l.slot&&((l.type==='11'&&days.some(d=>lOn(l,d)))||ds.has(l.date))&&(!pred||pred(l))).map(l=>l.slot);return[...new Set(ex)].sort()}
 /* cột Chủ nhật của lưới tuần: người quản lý xem theo giáo viên luôn có cột để xếp ca; các chế độ còn lại chỉ hiện khi tuần đó có ca Chủ nhật */
 /* Các mục hiện ở ô (ngày d, giờ s) của lưới tuần, tính cả dạy thay (bản ghi sub, xem subOf/effGv/effSlot ở p04-domain.js):
    theo giáo viên: 'own' = buổi của mình do mình dạy, 'in' = buổi mình dạy thay (hiện ở giờ dạy thay, kèm bé), 'out' = buổi của mình có người khác dạy thay (hiện ở giờ gốc);
    theo bé và tổng hợp: buổi hiện ở giờ đang áp dụng, 'sub' khi ngày đó có giáo viên dạy thay */
 function lhEnt(h,d,s){const w=dow(d),out=[];
- DB.lich.forEach(l=>{if(!((l.type==='11'&&l.day===w)||(l.type==='bu'&&l.date===d)))return;
+ DB.lich.forEach(l=>{if(!(lWk(l,w,d)||(l.type==='bu'&&l.date===d)))return;
   const sb=subOf(d,l.id),es=effSlot(l,d);
   if(h.mode==='gv'){
    if(sb&&sb.gv===h.gv&&es===s)out.push({l,r:'in',sb});
@@ -2526,9 +2532,9 @@ function lhEnt(h,d,s){const w=dow(d),out=[];
  return out}
 /* các giờ phát sinh do dạy thay (giờ dạy thay khác giờ gốc, hoặc giáo viên dạy thay có giờ riêng) mà slotRows chưa có */
 function lhSubSlots(h,days){const ss=new Set();
- days.forEach(d=>{const w=dow(d);DB.lich.forEach(l=>{if(!((l.type==='11'&&l.day===w)||(l.type==='bu'&&l.date===d)))return;
+ days.forEach(d=>{const w=dow(d);DB.lich.forEach(l=>{if(!(lWk(l,w,d)||(l.type==='bu'&&l.date===d)))return;
   [l.slot,effSlot(l,d)].forEach(s=>{if(s&&lhEnt(h,d,s).some(e=>e.l===l))ss.add(s)})})});return[...ss]}
-const lhSun=(h,sun)=>isLead()&&h.mode==='gv'||DB.lich.some(l=>(l.type==='11'&&l.day===0||l.type==='bu'&&l.date===sun)&&(h.mode==='gv'?l.gv===h.gv:h.mode==='kid'?l.hs===h.kid:true));
+const lhSun=(h,sun)=>isLead()&&h.mode==='gv'||DB.lich.some(l=>(lWk(l,0,sun)||l.type==='bu'&&l.date===sun)&&(h.mode==='gv'?l.gv===h.gv:h.mode==='kid'?l.hs===h.kid:true));
 function lhWeek(h){const mon=h.wk,days=[0,1,2,3,4,5].map(i=>addD(mon,i));if(lhSun(h,addD(mon,6)))days.push(addD(mon,6));
  const ctl=isGV()?'':`<div class="f2" style="margin-bottom:12px"><div><label for="lhm">Xem theo</label><select id="lhm" data-c="lhmode">${opts([['gv','Giáo viên'],['kid','Từng bé'],['all','Tổng hợp số buổi']],h.mode)}</select></div>
  ${h.mode==='gv'?`<div><label for="lhg">Giáo viên</label><select id="lhg" data-c="lhgv">${opts(pool11().map(s=>[s.id,tName(s)]),h.gv)}</select></div>`:h.mode==='kid'?`<div><label for="lhk">Bé</label><select id="lhk" data-c="lhkid">${opts(DB.kids.filter(k=>k.st==='dang'&&wk11(k.id)).map(k=>[k.id,k.n]),h.kid)}</select></div>`:''}</div>`;
@@ -2549,6 +2555,14 @@ function lhCell(h,d,w,s){if(isClosed(d))return`<td class="cell off"><span class=
  const shown=off?es.filter(e=>e.r==='out'):es,add=isLead()&&h.mode==='gv'&&!off&&!es.length&&!isGrStaff(h.gv)?`<button class="ls add" data-a="lsadd" data-v="${w}|${s}" aria-label="Thêm buổi">+</button>`:'';
  return`<td class="cell ${off?'off':''}">${off?'<span class="sm mu">Nghỉ phép</span>':''}${shown.map(it).join('')+add}</td>`}
 /* --- thêm, sửa, xóa buổi cố định --- */
+/* Đổi lịch từ một ngày: ca cũ dừng ở ngày trước đó, ca mới bắt đầu từ ngày đó (lịch, học phí, lương trước ngày đó giữ nguyên) */
+function lsMove(old,patch,from){
+ if(!from||(old.from&&from<=old.from)){const x=Object.assign({},old,patch),c=conflict(x);if(c)return {err:c};Object.assign(old,x);return {l:old,inplace:1}}
+ if(old.to&&from>old.to)return {err:'Ngày áp dụng sau ngày kết thúc của ca này ('+vd(old.to)+')'};
+ const nw=Object.assign({},old,patch,{id:'l'+uid(),from}),oto=old.to;
+ old.to=addD(from,-1);const c=conflict(nw);
+ if(c){if(oto)old.to=oto;else delete old.to;return {err:c}}
+ DB.lich.push(nw);return {l:nw,old}}
 ACT.lsadd=v=>{const [day,slot]=v.split('|');S.modal={t:'ls',id:'',day:+day,slot,err:''}};
 ACT.lsopen=v=>{const [id,d]=v.split('|'),l=DB.lich.find(x=>x.id===id);if(!l)return;S.modal={t:'ls',id,day:l.day,slot:l.slot,date:d,err:''}};
 MODALS.ls=()=>{const m=S.modal,l=m.id?DB.lich.find(x=>x.id===m.id):null;
@@ -2558,16 +2572,23 @@ MODALS.ls=()=>{const m=S.modal,l=m.id?DB.lich.find(x=>x.id===m.id):null;
  if(l&&!editable){return mdl('Buổi 1-1',sbNote+`<p><b>${esc(kid?kid.n:'')}</b><br>${DAYN[l.day]}, ${slotLb(l.slot)}</p>`)}
  /* bé của giáo viên này, bé chưa phân công, rồi các bé đang có giáo viên khác (một bé có nhiều giáo viên: thêm giáo viên này vào dạy chung) */
  const rk=k=>kHas(k,gv)?0:!kTs(k).length?1:2,ks=DB.kids.filter(k=>k.st==='dang').sort((a,b)=>rk(a)-rk(b)||a.n.localeCompare(b.n,'vi'));
- return mdl(l?'Sửa buổi 1-1 cố định':'Thêm buổi 1-1 cố định',`<form id="lsf" class="f">${sbNote}<p class="mu sm">Giáo viên: <b>${esc(sn(gv))}</b></p><div class="f2"><div><label for="ls-k">Bé</label><select id="ls-k" name="hs" ${l?'disabled':''}>${opts(ks.map(k=>[k.id,k.n+(kHas(k,gv)?'':!kTs(k).length?' (chưa phân công)':' (đang do '+kGiven(k)+' dạy, thêm giáo viên này)')]),l?l.hs:'')}</select></div><div><label for="ls-d">Thứ</label><select id="ls-d" name="day">${opts(DAY_11.map(i=>[i,DAYN[i]]),m.day)}</select></div><div><label for="ls-s">Giờ bắt đầu</label>${slotInput('ls-s',m.slot)}<small class="mu">Ca ${SLOT_MIN} phút, tự tính giờ kết thúc. Chọn giờ gợi ý hoặc nhập giờ khác.</small></div></div><div class="err" role="alert">${esc(m.err)}</div>
- <div class="acts" style="justify-content:space-between"><span>${l?`<button class="btn no" type="button" data-a="lsdel" data-v="${l.id}">Xóa buổi này</button>`:''}</span><span class="acts"><button class="btn" type="button" data-a="mx">Hủy</button><button class="btn p" type="submit">Lưu</button></span></div></form>`)};
+ return mdl(l?'Sửa buổi 1-1 cố định':'Thêm buổi 1-1 cố định',`<form id="lsf" class="f">${sbNote}<p class="mu sm">Giáo viên: <b>${esc(sn(gv))}</b></p><div class="f2"><div><label for="ls-k">Bé</label><select id="ls-k" name="hs" ${l?'disabled':''}>${opts(ks.map(k=>[k.id,k.n+(kHas(k,gv)?'':!kTs(k).length?' (chưa phân công)':' (đang do '+kGiven(k)+' dạy, thêm giáo viên này)')]),l?l.hs:'')}</select></div><div><label for="ls-d">Thứ</label><select id="ls-d" name="day">${opts(DAY_11.map(i=>[i,DAYN[i]]),m.day)}</select></div><div><label for="ls-s">Giờ bắt đầu</label>${slotInput('ls-s',m.slot)}<small class="mu">Ca ${SLOT_MIN} phút, tự tính giờ kết thúc. Chọn giờ gợi ý hoặc nhập giờ khác.</small></div></div>
+ <div class="f2"><div><label for="ls-f">${l?'Áp dụng thay đổi từ ngày':'Bắt đầu học từ ngày (tùy chọn)'}</label><input id="ls-f" type="date" name="from" value="${esc(m.from!==undefined?m.from:(l?TODAY:''))}"><small class="mu">${l?'Các buổi trước ngày này giữ nguyên lịch cũ (điểm danh, học phí, lương không đổi). Bỏ trống = đổi cả lịch cũ.':'Bỏ trống = tính từ đầu.'}${l&&(l.from||l.to)?' Ca này hiện áp dụng '+(l.from?'từ '+vd(l.from):'')+(l.to?' đến '+vd(l.to):'')+'.':''}</small></div></div><div class="err" role="alert">${esc(m.err)}</div>
+ <div class="acts" style="justify-content:space-between"><span>${l?`<button class="btn no" type="button" data-a="lsdel" data-v="${l.id}">Xóa buổi này</button> <button class="btn" type="button" data-a="lsstop" data-v="${l.id}">Dừng ca từ ngày…</button>`:''}</span><span class="acts"><button class="btn" type="button" data-a="mx">Hủy</button><button class="btn p" type="submit">Lưu</button></span></div></form>`)};
 FORM.lsf=f=>{const m=S.modal,e=f.elements,old=m.id?DB.lich.find(x=>x.id===m.id):null,gv=old?old.gv:S.lh.gv,hs=old?old.hs:e.hs.value;
  if(!hs){m.err='Hãy chọn bé';return}
- const slot=String(e.slot.value||'').slice(0,5);m.day=+e.day.value;m.slot=slot;
+ const slot=String(e.slot.value||'').slice(0,5),from=String(e.from?e.from.value:'').slice(0,10);m.day=+e.day.value;m.slot=slot;m.from=from;
  if(!slotValid(slot)){m.err=slotMsg+'.';return}
- const day=+e.day.value,x={id:old?old.id:'l'+uid(),type:'11',day,slot,gv,hs},c=conflict(x);
- if(c){m.err=c+' (ca '+slotLb(slot)+'). Hãy chọn thứ hoặc giờ khác.';return}
- if(old)Object.assign(old,x);else DB.lich.push(x);
- const k=kidBy(hs);if(!kHas(k,gv))kSet(k,kTs(k).concat(gv));k.m11=wk11(hs);S.modal=null;toast('Đã lưu buổi học')};
+ const day=+e.day.value;let r;
+ if(old){r=lsMove(old,{day,slot},from)}
+ else{const x={id:'l'+uid(),type:'11',day,slot,gv,hs};if(from)x.from=from;const c=conflict(x);r=c?{err:c}:(DB.lich.push(x),{l:x})}
+ if(r.err){m.err=r.err+' (ca '+slotLb(slot)+'). Hãy chọn thứ, giờ hoặc ngày áp dụng khác.';return}
+ const k=kidBy(hs);if(!kHas(k,gv))kSet(k,kTs(k).concat(gv));k.m11=wk11(hs);S.modal=null;toast(old&&!r.inplace?'Đã đổi lịch từ '+vd(from):'Đã lưu buổi học')};
+ACT.lsstop=v=>{const l=DB.lich.find(x=>x.id===v);if(!l)return;S.modal={t:'lss',id:v,d:TODAY,err:''}};
+MODALS.lss=()=>{const m=S.modal,l=DB.lich.find(x=>x.id===m.id),k=l&&kidBy(l.hs);if(!l)return '';return mdl('Dừng ca 1-1 từ ngày',`<form id="lssf" class="f"><p><b>${esc(k?k.n:'')}</b>: ${DAYN[l.day]}, ${slotLb(l.slot)}</p><div><label for="lss-d">Ca này không còn học từ ngày</label><input id="lss-d" type="date" name="d" value="${esc(m.d)}" required><small class="mu">Buổi từ ngày này trở đi bị bỏ; trước ngày này giữ nguyên.</small></div><div class="err" role="alert">${esc(m.err)}</div><div class="acts"><button class="btn" type="button" data-a="mx">Hủy</button><button class="btn p" type="submit">Dừng ca</button></div></form>`)};
+FORM.lssf=f=>{const m=S.modal,l=DB.lich.find(x=>x.id===m.id),d=String(f.elements.d.value||'').slice(0,10);if(!l)return;
+ if(!d){m.err='Chọn ngày';return}if(l.from&&d<=l.from){m.err='Ngày dừng phải sau ngày bắt đầu ca ('+vd(l.from)+'). Muốn xóa hẳn hãy dùng Xóa buổi này.';return}
+ l.to=addD(d,-1);const k=kidBy(l.hs);if(k)k.m11=wk11(k.id);S.modal=null;toast('Đã dừng ca từ '+vd(d))};
 ACT.lsdel=v=>{const l=DB.lich.find(x=>x.id===v),k=l&&kidBy(l.hs);if(!l)return;ask('Xóa buổi 1-1 cố định '+DAYN[l.day]+' '+slotLb(l.slot)+' của bé '+(k?k.n:'')+'? Các lần điểm danh trước đây vẫn được giữ.',()=>{DB.lich=DB.lich.filter(x=>x.id!==v);if(k)k.m11=wk11(k.id);toast('Đã xóa buổi học')},'Xóa buổi')};
 /* --- bán trú: thời khóa biểu lớp (kiểu mầm non) ghép giờ can thiệp 1-1 của từng bé --- */
 CHG.lhbtg=v=>{S.lh.btg=v};CHG.lhbtk=v=>{S.lh.btk=v};ACT.lhbtm=v=>{S.lh.btm=v};
@@ -2577,7 +2598,7 @@ const kindTag=r=>TKB_K[r.k]?tg(TKB_K[r.k][0],TKB_K[r.k][1]):'';
 const tkRowHead=r=>`<th class="nw">${r.s}–${r.e}</th><td class="tkn"><b>${esc(r.n)}</b> ${kindTag(r)}${r.x?`<small>${esc(r.x)}</small>`:''}</td>`;
 /* bảng của một lớp: mỗi ô có tên bé đang học 1-1 vào giờ đó */
 function tkbClass(g,ks){const rows=tkbRows(g.id),byId={};ks.forEach(k=>{byId[k.id]=k});
- const ss=DB.lich.filter(l=>l.type==='11'&&byId[l.hs]&&btHas(byId[l.hs],l.day)).sort((a,b)=>a.slot<b.slot?-1:a.slot>b.slot?1:0);
+ const ss=DB.lich.filter(l=>l.type==='11'&&lOn(l,TODAY)&&byId[l.hs]&&btHas(byId[l.hs],l.day)).sort((a,b)=>a.slot<b.slot?-1:a.slot>b.slot?1:0);
  const chip=l=>`<span class="kc" title="${esc(sn(l.gv)+' · '+slotLb(l.slot))}">${esc(given(byId[l.hs].n))} <small>${l.slot}</small></span>`;
  const head=`<tr><th>Giờ</th><th>Hoạt động</th>${DAY_ALL.map(w=>`<th>${DAYN[w]}<br><small class="mu">${ks.filter(k=>btHas(k,w)).length} bé</small></th>`).join('')}</tr>`;
  const body=rows.map(r=>`<tr>${tkRowHead(r)}${DAY_ALL.map(w=>{const t=(r.d&&r.d[w])||'',c=ss.filter(l=>l.day===w&&rowAt(rows,l)===r);return`<td class="cell ${grOpen(g,w)?'':'off'}">${t?`<div class="tkc">${esc(t)}</div>`:''}${c.length?`<div class="tko"><small class="mu">Học 1-1:</small> ${c.map(chip).join('')}</div>`:''}</td>`}).join('')}</tr>`).join('');
@@ -2585,7 +2606,7 @@ function tkbClass(g,ks){const rows=tkbRows(g.id),byId={};ks.forEach(k=>{byId[k.i
  const ex=sl.map(sv=>`<tr><th class="nw">${slotLb(sv)}</th><td class="tkn"><b>Ngoài khung thời khóa biểu</b></td>${DAY_ALL.map(w=>{const c=out.filter(l=>l.slot===sv&&l.day===w);return`<td class="cell">${c.length?c.map(chip).join(''):''}</td>`}).join('')}</tr>`).join('');
  return rows.length?`<div class="tw"><table class="wkt tkt"><thead>${head}</thead><tbody>${body}${ex}</tbody></table></div>`:'<p class="empty">Lớp chưa có thời khóa biểu.'+(isLead()?' Bấm “Sửa thời khóa biểu” để thêm các dòng hoạt động.':'')+'</p>'}
 /* bảng tuần của một bé: thời khóa biểu lớp ghép với các ca 1-1 của riêng bé */
-function kidWeek(k){const bd=btOf(k),g=bd.length?grBy(k.gr):null,ls=DB.lich.filter(l=>l.type==='11'&&l.hs===k.id).sort((a,b)=>a.slot<b.slot?-1:a.slot>b.slot?1:0);
+function kidWeek(k){const bd=btOf(k),g=bd.length?grBy(k.gr):null,ls=kLs(k.id).sort((a,b)=>a.slot<b.slot?-1:a.slot>b.slot?1:0);
  if(!ls.length&&!g)return'<p class="empty">Bé chưa có lịch học cố định.</p>';
  const kd=ls.some(l=>l.day===0)?DAY_ALL.concat([0]):DAY_ALL;   /* thêm cột Chủ nhật khi bé có ca 1-1 Chủ nhật */
  const chip=l=>`<div class="ls st"><b>1-1 · ${slotLb(l.slot)}</b><small>${esc(given(sn(l.gv)))}</small></div>`;
@@ -2603,7 +2624,7 @@ function lhBt(){const gs=isGV()?myGroups():DB.groups;
  const h=S.lh;if(!gs.some(g=>g.id===h.btg))h.btg=gs[0].id;if(!h.btm)h.btm='lop';
  const g=grBy(h.btg),ks=DB.kids.filter(k=>k.gr===g.id&&k.st==='dang'&&k.bt);
  if(!ks.some(k=>k.id===h.btk))h.btk=(ks[0]||{}).id||'';
- const miss=ks.filter(k=>btOf(k).some(w=>!DB.lich.some(l=>l.type==='11'&&l.hs===k.id&&l.day===w)));
+ const miss=ks.filter(k=>btOf(k).some(w=>!DB.lich.some(l=>l.type==='11'&&l.hs===k.id&&l.day===w&&lCur(l))));
  const ctl=`<div class="card"><div class="top" style="align-items:flex-end"><div class="f2" style="flex:1">${gs.length>1?`<div><label for="lhbg">Lớp</label><select id="lhbg" data-c="lhbtg">${opts(gs.map(x=>[x.id,x.n]),h.btg)}</select></div>`:''}${h.btm==='be'?`<div><label for="lhbk">Bé</label><select id="lhbk" data-c="lhbtk">${opts(ks.map(k=>[k.id,k.n]),h.btk)}</select></div>`:''}</div>${isLead()&&h.btm==='lop'?`<button class="btn p" data-a="tkbedit">Sửa thời khóa biểu</button>`:''}</div>
   <div style="margin-top:10px">${tabsH([['lop','Thời khóa biểu lớp'],['be','Từng bé']],h.btm,'lhbtm')}</div></div>`;
  const sum=`<div class="card"><h2>${esc(g.n)} <span class="mu sm">· ${ks.length} trẻ</span></h2><p class="sm">Giáo viên bán trú <b>${esc(grNames(g))}</b> · ${BTLB}<br>Số bé theo ngày: ${DAY_ALL.map(w=>DAYS[w]+' '+ks.filter(k=>btHas(k,w)).length).join(' · ')}</p>${miss.length?`<p class="note sm" style="margin-top:8px"><b>Bé chưa đủ ca 1-1 cho các ngày bán trú:</b> ${esc(miss.map(k=>given(k.n)).join(', '))}. Mở hồ sơ bé, thẻ Lịch học, để xếp ca.</p>`:''}</div>`;
@@ -2638,7 +2659,7 @@ ACT.lhk=v=>{S.lh.kid=v};
 function lhParent(){const ks=myKids().filter(k=>k.st==='dang');
  if(!ks.length)return head('Lịch học của bé','')+'<div class="card"><p class="empty">Tài khoản này chưa gắn với bé nào đang học. Hãy liên hệ Trung tâm.</p></div>';
  const h=S.lh=Object.assign({kid:ks[0].id},S.lh);if(!ks.some(k=>k.id===h.kid))h.kid=ks[0].id;
- const k=kidBy(h.kid),g=btOf(k).length?grBy(k.gr):null,ls=DB.lich.filter(l=>l.type==='11'&&l.hs===k.id);
+ const k=kidBy(h.kid),g=btOf(k).length?grBy(k.gr):null,ls=kLs(k.id);
  const days=[];for(let i=0;i<14;i++){const d=addD(TODAY,i);if(!isSch(d))continue;const xs=sched(k,d.slice(0,7)).filter(x=>x.d===d).sort((a,b)=>a.slot<b.slot?-1:1);if(xs.length)days.push({d,xs})}
  const line=(d,x)=>{const l=x.kind==='bt'?null:DB.lich.find(y=>y.id===x.sid),c=DB.att[d+'|'+x.sid+'|'+k.id];
   const what=x.kind==='bt'?'Bán trú '+esc(g?g.n:'')+' · '+BTLB:(x.kind==='bu'?'Học bù ':'Can thiệp 1-1 ')+slotLb(sbSlot(d,x.sid,x.slot))+(l?' · '+esc(given(sn(effGv(l,d))))+(subOf(d,l.id)?' '+tg('Giáo viên dạy thay','y')+(subOf(d,l.id).slot?' '+tg('Đổi giờ','wa'):''):''):'');
@@ -2774,7 +2795,7 @@ function ccLeave(){const rows=DB.lr.filter(l=>seesAll()||l.st===U.id).sort((a,b)
  return`<div class="card">`+tbl(['Nhân viên','Loại','Thời gian','Số ngày','Lý do','Trạng thái',''],rows.map(l=>`<tr><td><b>${esc(sn(l.st))}</b></td><td>${LRT[l.type]}</td><td class="nw">${vdm(l.f)}${l.t!==l.f?' đến '+vdm(l.t):''}</td><td>${lrDays(l)}</td><td>${esc(l.why)}</td><td>${tg(LRS[l.s][0],LRS[l.s][1])}</td><td class="nw">${l.s==='cho'&&isLead()?`<button class="btn s p" data-a="lrok" data-v="${l.id}">Duyệt</button> <button class="btn s no" data-a="lrno" data-v="${l.id}">Từ chối</button>`:l.s==='cho'&&l.st===U.id?`<button class="btn s no" data-a="lrdel" data-v="${l.id}">Hủy đơn</button>`:''}</td></tr>`).join(''),'Chưa có đơn nghỉ nào.')+`<p class="note sm" style="margin-top:10px">Khi duyệt đơn nghỉ của giáo viên, các buổi 1-1 rơi vào thời gian nghỉ tự động được ghi "Trung tâm/GV nghỉ" và tạo yêu cầu học bù cho từng bé.${feeTx(' Nếu gia đình không nhận học bù, trung tâm hoàn phí buổi đó theo quy định.')}</p></div>`}
 function applyLeave(l){let n=0;
  for(let d=l.f;d<=l.t;d=addD(d,1)){if(!isSch(d))continue;   /* cả Chủ nhật có ca của giáo viên nghỉ */
-  DB.lich.forEach(x=>{if(x.gv===l.st&&!subOf(d,x.id)&&((x.type==='11'&&x.day===dow(d))||(x.type==='bu'&&x.date===d))){   /* buổi đã có người dạy thay thì không ghi GV nghỉ */const key=d+'|'+x.id+'|'+x.hs;
+  DB.lich.forEach(x=>{if(x.gv===l.st&&!subOf(d,x.id)&&(lWk(x,dow(d),d)||(x.type==='bu'&&x.date===d))){   /* buổi đã có người dạy thay thì không ghi GV nghỉ */const key=d+'|'+x.id+'|'+x.hs;
    if(!DB.att[key]){DB.att[key]='tt';n++;if(x.type==='11'&&!DB.mk.some(r=>r.hs===x.hs&&r.from.d===d&&r.from.sid===x.id))DB.mk.push({id:'mk'+uid(),hs:x.hs,from:{d,sid:x.id,kind:'11',slot:x.slot},by:'gv',why:'Giáo viên nghỉ phép',s:'dk',props:[],pick:null,log:[{at:TODAY,by:'tt',tx:'Tạo tự động khi duyệt đơn nghỉ của giáo viên'}]})}}})}
  return n}
 ACT.lrok=v=>{if(!isLead())return false;const l=DB.lr.find(x=>x.id===v);if(!l)return;l.s='duyet';const n=applyLeave(l);toast(n?'Đã duyệt. '+n+' buổi học được ghi nhận Trung tâm/GV nghỉ':'Đã duyệt đơn nghỉ')};
@@ -2795,7 +2816,7 @@ function ccMk(k,l,d,code){if(l.type!=='11'||!CC_MK.includes(code))return{mu:fals
  return{mu:!(late&&!done),od:late&&!done}}
 function ccOneRows(m){const out=[];
  for(const d of mDates(m)){if(isClosed(d)||!isSch(d))continue;const w=dow(d);
-  DB.lich.forEach(l=>{if(!((l.type==='11'&&l.day===w)||(l.type==='bu'&&l.date===d)))return;const k=kidBy(l.hs);if(!k||k.st!=='dang')return;
+  DB.lich.forEach(l=>{if(!(lWk(l,w,d)||(l.type==='bu'&&l.date===d)))return;const k=kidBy(l.hs);if(!k||k.st!=='dang')return;
    const sb=subOf(d,l.id),code=DB.att[attKey(d,l.id,l.hs)]||'';
    out.push({l,k,d,g:effGv(l,d),og:l.gv,sb,code,kind:l.type,slot:effSlot(l,d),st:code||(d<=TODAY?'chua':'sap'),...ccMk(k,l,d,code)})})}
  return out}
@@ -2814,7 +2835,7 @@ const cc11List=(m,rows)=>{const ids=[...new Set(rows.map(r=>r.g).concat(rows.map
 function ccSubRec(m,R){const rows=R||ccOneRows(m),me=!seesAll()&&U?U.id:'';
  return(DB.sub||[]).filter(x=>x.d&&x.d.slice(0,7)===m&&(!me||x.gv===me||x.og===me)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).map(x=>{
   const l=DB.lich.find(y=>y.id===x.sid),k=l&&kidBy(l.hs),row=rows.find(r=>r.d===x.d&&r.l.id===x.sid),code=l?(DB.att[attKey(x.d,l.id,l.hs)]||''):'',st=stBy(x.gv),ft=st?isFT(st):false;
-  let why='';if(!l)why='Buổi gốc không còn trong lịch';else if(!k)why='Không tìm thấy bé';else if(k.st!=='dang')why='Bé đã ngưng học';else if(isClosed(x.d))why='Trung tâm nghỉ ngày này';else if(!isSch(x.d))why='Ngày không có lịch dạy';else if(l.type==='11'&&l.day!==dow(x.d))why='Ngày không đúng thứ của ca 1-1';
+  let why='';if(!l)why='Buổi gốc không còn trong lịch';else if(!k)why='Không tìm thấy bé';else if(k.st!=='dang')why='Bé đã ngưng học';else if(isClosed(x.d))why='Trung tâm nghỉ ngày này';else if(!isSch(x.d))why='Ngày không có lịch dạy';else if(l.type==='11'&&(l.day!==dow(x.d)||!lOn(l,x.d)))why='Ngày không đúng thứ hoặc ngoài thời gian áp dụng của ca 1-1';
   const ok=!!row&&row.g===x.gv;
   return{x,l,k,row,code,ok,why:ok?'':(why||'Chưa hiện ở Chấm công 1-1'),ft,pay:ft?'Ghi công, không cộng tiền ca (Fulltime)':'Tính công và tiền ca (Partime)',st:code||(x.d<=TODAY?'chua':'sap')}})}
 function ccSubOther(m){const me=!seesAll()&&U?U.id:'',by={};(DB.sub||[]).forEach(x=>{if(!x.d||x.d.slice(0,7)===m)return;if(me&&x.gv!==me&&x.og!==me)return;by[x.d.slice(0,7)]=(by[x.d.slice(0,7)]||0)+1});return Object.keys(by).sort().map(k=>({m:k,n:by[k]}))}
@@ -2927,8 +2948,8 @@ function ddRoll(){const t=S.dd,d=t.date,can=canEditAtt(d);
  const kp=`<div class="grid">${kpi('Lượt học',tot,'trong ngày')}${kpi('Đã điểm danh',rec+'/'+tot,tot?Math.round(rec*100/tot)+'%':'',rec<tot?'er':'ok')}${kpi('Có mặt',cm,rec?Math.round(cm*100/rec)+'% số đã ghi':'')}${kpi('Nghỉ',rec-cm,'P, KP, TT/GV nghỉ, nhập viện')}</div>`;
  if(!ds.length)return ctl+`<div class="card"><p class="empty">${dow(d)===0?'Chủ nhật không có buổi 1-1 hay học bù nào (bán trú nghỉ).':isClosed(d)?'Trung tâm nghỉ ngày này: '+esc(holOf(d).n)+'. Ngày nghỉ không tính học phí và không cần điểm danh.':'Không có buổi học nào phù hợp trong ngày này.'}</p></div>`;
  const hint=`<p class="note sm" style="margin-bottom:12px"><b>Bé bán trú có ca 1-1:</b> điểm danh riêng hai mục, Học bán trú và Học 1-1 (bé có thể nghỉ 1-1 nhưng vẫn học bán trú). <b>Ca 1-1 nhiều giáo viên dạy chung:</b> ca đã được giáo viên chấm thì giáo viên khác không chấm đè, kèm tên người chấm. <b>Cách ghi P và KP:</b> Nghỉ P khi phụ huynh báo trong nhóm chung trước 7g sáng cùng ngày với ca sáng, trước 12g với ca chiều và tối (bán trú: báo trước 1 ngày hoặc trước 7g sáng). Báo sau mốc này hoặc không báo thì ghi KP. Bấm lại vào trạng thái đang chọn để xóa.</p>`;
- const t1=one.length?`<div class="card"><h2>Can thiệp 1-1 và học bù</h2>`+tbl(['Ca','Bé','Giáo viên','Trạng thái','Ghi chú'],one.map(s=>{const k=s.kids[0];return`<tr><td class="nw">${slotLb(s.slot)}${s.kind==='bu'?'<br>'+tg('Học bù','y'):''}${s.inc?'<br>'+tg('1-1 của bán trú','in'):''}</td><td><b>${esc(k.n)}</b></td><td>${esc(given(sn(s.gv)))}${s.sub?'<br>'+tg('Dạy thay','y')+(s.sub.slot?' '+tg('Đổi giờ','wa'):''):''}</td><td>${stb(d,s,k,can)} ${dtBtn(d,s)}</td><td>${feeNote(d,s,k)} ${mkBtn(d,s,k)}${anBox(d,s,k,can&&canKidOn(k.id,d,s.sid))}</td></tr>`}).join(''))+`</div>`:'';
- const t2=grp.map(s=>`<div class="card"><div class="top"><div><h2>${esc(s.label)}</h2><p class="mu sm">Giáo viên ${esc(s.ts.map(sn).join(', ')||'Chưa phân công')} · ${s.kids.length} trẻ${s.xk&&Object.keys(s.xk).length?' (có '+Object.keys(s.xk).length+' bé học đột xuất)':''}</p></div><button class="btn s" data-a="attall" data-v="${d}|${s.sid}" ${can?'':'disabled'}>Ghi mọi trẻ có mặt</button></div>`+tbl(['Bé','Trạng thái','Ghi chú'],s.kids.map(k=>`<tr><td><b>${esc(k.n)}</b>${s.xk&&s.xk[k.id]?'<br>'+tg('Học đột xuất','y'):''}</td><td>${s.xk&&s.xk[k.id]?stb(d,s,k,can):b2(d,s,k,can)}</td><td>${feeNote(d,s,k)}${anBox(d,s,k,can&&canKidOn(k.id,d,s.sid))}</td></tr>`).join(''))+`</div>`).join('');
+ const t1=one.length?`<div class="card"><h2>Can thiệp 1-1 và học bù</h2>`+tbl(['Ca','Bé','GV phụ trách','Trạng thái','Ghi chú'],one.map(s=>{const k=s.kids[0];return`<tr><td class="nw">${slotLb(s.slot)}${s.kind==='bu'?'<br>'+tg('Học bù','y'):''}${s.inc?'<br>'+tg('1-1 của bán trú','in'):''}</td><td><b>${esc(k.n)}</b></td><td>${esc(given(sn(s.gv)))}${s.sub?'<br>'+tg('Dạy thay','y')+(s.sub.slot?' '+tg('Đổi giờ','wa'):''):''}</td><td>${stb(d,s,k,can)} ${dtBtn(d,s)}</td><td>${feeNote(d,s,k)} ${mkBtn(d,s,k)}${anBox(d,s,k,can&&canKidOn(k.id,d,s.sid))}</td></tr>`}).join(''))+`</div>`:'';
+ const t2=grp.map(s=>`<div class="card"><div class="top"><div><h2>${esc(s.label)}</h2><p class="mu sm">Giáo viên ${esc(s.ts.map(sn).join(', ')||'Chưa phân công')} · ${s.kids.length} trẻ${s.xk&&Object.keys(s.xk).length?' (có '+Object.keys(s.xk).length+' bé học đột xuất)':''}</p></div><button class="btn s" data-a="attall" data-v="${d}|${s.sid}" ${can?'':'disabled'}>Ghi mọi trẻ có mặt</button></div>`+tbl(['Bé','GV phụ trách','Trạng thái','Ghi chú'],s.kids.map(k=>`<tr><td><b>${esc(k.n)}</b>${s.xk&&s.xk[k.id]?'<br>'+tg('Học đột xuất','y'):''}</td><td class="sm">${esc(s.ts.map(sn).join(', ')||'Chưa phân công')}</td><td>${s.xk&&s.xk[k.id]?stb(d,s,k,can):b2(d,s,k,can)}</td><td>${feeNote(d,s,k)}${anBox(d,s,k,can&&canKidOn(k.id,d,s.sid))}</td></tr>`).join(''))+`</div>`).join('');
  return ctl+kp+hint+t1+t2}
 /* Nút DT (dạy thay) ở mỗi buổi 1-1 hoặc học bù: sáng màu khi buổi đó có giáo viên dạy thay; bấm để xem tên giáo viên dạy thay và giờ dạy thay (dữ liệu collection sub, xem subOf/effSlot ở p04-domain.js) */
 const dtBtn=(d,s)=>{if(!s||s.kind==='bt'||!DB.lich.some(l=>l.id===s.sid))return'';const sb=subOf(d,s.sid);
@@ -2992,11 +3013,11 @@ function ddSheet(){AN_IDX=anIndex();DT_IDX=dtIndex();const t=S.dd,m=t.m,ds=mDate
  const ctl=`<div class="card"><div class="top" style="margin-bottom:10px"><div class="acts"><button class="btn s" data-a="ddm" data-v="-1">Tháng trước</button><b>${mLabel(m)}</b><button class="btn s" data-a="ddm" data-v="1" ${m>=sm(CM,12)?'disabled':''}>Tháng sau</button></div><div class="acts"><button class="btn s" data-a="ddxl">Xuất Excel</button><button class="btn s" data-a="ddpdf">Xuất PDF</button>${L?`<button class="btn y s" data-a="ddpost" ${need?'':'disabled'}>Ghi khoản hoàn vào sổ học phí</button>`:''}</div></div>
  <div class="f2"><div><label for="ddq">Tìm bé</label><input id="ddq" data-i="ddq" value="${esc(t.q)}"></div><div><label for="ddpr">Chương trình</label><select id="ddpr" data-c="ddpr"><option value="">Tất cả</option>${opts([['11','Có can thiệp 1-1'],['bt','Có bán trú']],t.pr)}</select></div><div><label for="ddfl">Hiển thị</label><select id="ddfl" data-c="ddfl"><option value="">Mọi trẻ</option>${opts([['abs','Trẻ có nghỉ'],['none','Trẻ còn lượt chưa ghi']].concat(L?[['ref','Trẻ có phí mất hoặc hoàn']]:[]),t.fl)}</select></div></div>
  ${t.kid?`<p style="margin-top:10px">${tg('Đang xem riêng: '+kn(t.kid),'in')} <button class="btn s" data-a="ddclr">Xem tất cả trẻ</button></p>`:''}</div>`;
- const head1=`<tr><th class="s1">Bé</th><th class="s2">Chương trình</th>${ds.map(d=>`<th class="dc ${dow(d)===0?'sun':''}">${pd(d).getDate()}<br><span class="mu">${DAYS[dow(d)]}</span></th>`).join('')}<th class="r" title="Số ca 1-1 tính riêng theo lịch (không kể ca 1-1 trong gói bán trú)">KH 1-1</th><th class="r" title="Số ngày bán trú theo lịch">KH BT</th><th class="r">Có mặt</th><th class="r">P</th><th class="r">KP</th><th class="r">TT/GV</th><th class="r">Viện</th><th class="r">Bù</th><th class="r">Chưa ghi</th>${L?'<th class="r">Học phí</th><th class="r">Phí mất</th><th class="r">Hoàn</th><th>Ghi nhận</th>':''}</tr>`;
+ const head1=`<tr><th class="s1">Bé</th><th class="s2">Chương trình</th><th>GV phụ trách</th>${ds.map(d=>`<th class="dc ${dow(d)===0?'sun':''}">${pd(d).getDate()}<br><span class="mu">${DAYS[dow(d)]}</span></th>`).join('')}<th class="r" title="Số ca 1-1 tính riêng theo lịch (không kể ca 1-1 trong gói bán trú)">KH 1-1</th><th class="r" title="Số ngày bán trú theo lịch">KH BT</th><th class="r">Có mặt</th><th class="r">P</th><th class="r">KP</th><th class="r">TT/GV</th><th class="r">Viện</th><th class="r">Bù</th><th class="r">Chưa ghi</th>${L?'<th class="r">Học phí</th><th class="r">Phí mất</th><th class="r">Hoàn</th><th>Ghi nhận</th>':''}</tr>`;
  const body=p.rows.map(({k,r,inv,so})=>{if(so)return`<tr><td class="s1"><b>${esc(k.n)}</b><div class="sm mu">${esc(kcode(k))} · dạy thay</div></td><td class="s2 nw">–</td>${ds.map(d=>cellH(k,r,d,true)).join('')}<td class="r mu" colspan="${L?13:9}">Chỉ xem các ngày được phân dạy thay</td></tr>`;const ps=postState(k,r,m);
-  return`<tr><td class="s1"><button class="lk" data-a="sdopen" data-v="${k.id}|${m}">${esc(k.n)}</button><div class="sm mu">${esc(kcode(k))}${k.st!=='dang'?' · '+KST[k.st]:''}</div></td><td class="s2 nw">${progShort(k)}</td>${ds.map(d=>cellH(k,r,d)).join('')}<td class="r">${r.plan}</td><td class="r">${r.planBt}</td><td class="r"><b>${r.cm}</b></td><td class="r">${r.p}</td><td class="r">${r.kp}</td><td class="r">${r.tt}</td><td class="r">${r.bv}</td><td class="r">${r.bu}</td><td class="r ${r.none?'er':''}">${r.none}</td>${L?`<td class="r nw">${fnum(inv)}</td><td class="r nw">${fnum(r.lost)}</td><td class="r nw"><b>${fnum(r.refund)}</b></td><td>${ps[1]?tg(ps[0],ps[1]):ps[0]}</td>`:''}</tr>`}).join('');
+  return`<tr><td class="s1"><button class="lk" data-a="sdopen" data-v="${k.id}|${m}">${esc(k.n)}</button><div class="sm mu">${esc(kcode(k))}${k.st!=='dang'?' · '+KST[k.st]:''}</div></td><td class="s2 nw">${progShort(k)}</td><td class="sm">${hpGv(k)}</td>${ds.map(d=>cellH(k,r,d)).join('')}<td class="r">${r.plan}</td><td class="r">${r.planBt}</td><td class="r"><b>${r.cm}</b></td><td class="r">${r.p}</td><td class="r">${r.kp}</td><td class="r">${r.tt}</td><td class="r">${r.bv}</td><td class="r">${r.bu}</td><td class="r ${r.none?'er':''}">${r.none}</td>${L?`<td class="r nw">${fnum(inv)}</td><td class="r nw">${fnum(r.lost)}</td><td class="r nw"><b>${fnum(r.refund)}</b></td><td>${ps[1]?tg(ps[0],ps[1]):ps[0]}</td>`:''}</tr>`}).join('');
  return kp+ctl+`<div class="card"><div class="legend">${Object.entries(SYM).map(([c,l])=>`<span><i class="sc sc-${symCls(c)}">${c}</i> ${l}</span>`).join('')}<span><i class="dtm">DT</i> Có giáo viên dạy thay (bấm ô ngày rồi bấm DT)</span></div>
- <div class="tw"><table class="sheet"><thead>${head1}</thead><tbody>${body||`<tr><td colspan="${ds.length+(L?15:11)}" class="empty">Không có trẻ phù hợp trong ${mLabel(m)}.</td></tr>`}</tbody>${own.length?`<tfoot><tr class="sumrow"><td class="s1"><b>Tổng ${own.length} trẻ</b></td><td class="s2"></td><td class="dc" colspan="${ds.length}"></td><td class="r"><b>${TS.plan}</b></td><td class="r"><b>${TS.planBt}</b></td><td class="r"><b>${TS.cm}</b></td><td class="r"><b>${TS.p}</b></td><td class="r"><b>${TS.kp}</b></td><td class="r"><b>${TS.tt}</b></td><td class="r"><b>${TS.bv}</b></td><td class="r"><b>${TS.bu}</b></td><td class="r ${TS.none?'er':''}"><b>${TS.none}</b></td>${L?`<td class="r nw"><b>${fnum(T.inv)}</b></td><td class="r nw"><b>${fnum(TS.lost)}</b></td><td class="r nw"><b>${fnum(TS.refund)}</b></td><td></td>`:''}</tr></tfoot>`:''}</table></div>${p.html}
+ <div class="tw"><table class="sheet"><thead>${head1}</thead><tbody>${body||`<tr><td colspan="${ds.length+(L?16:12)}" class="empty">Không có trẻ phù hợp trong ${mLabel(m)}.</td></tr>`}</tbody>${own.length?`<tfoot><tr class="sumrow"><td class="s1"><b>Tổng ${own.length} trẻ</b></td><td class="s2"></td><td></td><td class="dc" colspan="${ds.length}"></td><td class="r"><b>${TS.plan}</b></td><td class="r"><b>${TS.planBt}</b></td><td class="r"><b>${TS.cm}</b></td><td class="r"><b>${TS.p}</b></td><td class="r"><b>${TS.kp}</b></td><td class="r"><b>${TS.tt}</b></td><td class="r"><b>${TS.bv}</b></td><td class="r"><b>${TS.bu}</b></td><td class="r ${TS.none?'er':''}"><b>${TS.none}</b></td>${L?`<td class="r nw"><b>${fnum(T.inv)}</b></td><td class="r nw"><b>${fnum(TS.lost)}</b></td><td class="r nw"><b>${fnum(TS.refund)}</b></td><td></td>`:''}</tr></tfoot>`:''}</table></div>${p.html}
  <p class="sm mu" style="margin-top:8px">${L?'Bấm vào tên bé để xem cách tính chi tiết':'Bấm vào tên bé để xem các buổi nghỉ'}, bấm vào một ô ngày để ${isVP()?'xem':'sửa'} điểm danh. Dấu ? là buổi đã qua nhưng chưa được ghi. ${L?'Khoản hoàn trừ vào học phí tháng sau; phí mất không hoàn lại.':''}</p></div>`}
 ACT.ddpost=()=>{if(!canMoney())return false;const m=S.dd.m,ks=sheetRows().map(x=>x.k),n=ks.filter(k=>settle(k,m).refund>0).length;
  ask('Ghi khoản hoàn của '+mLow(m)+' cho '+n+' trẻ vào sổ học phí tháng '+sm(m,1).slice(5)+'/'+sm(m,1).slice(0,4)+'? Các khoản đã ghi trước đó của tháng này sẽ được cập nhật theo bảng hiện tại.',()=>{ks.forEach(k=>postSettle(k,m));toast('Đã ghi khoản hoàn vào sổ học phí')},'Ghi khoản hoàn')};
@@ -3198,13 +3219,32 @@ const paidM=(h,m)=>DB.lg.filter(e=>e.hs===h&&e.kind==='thu'&&e.m===m).reduce((s,
 const ledgerRows=h=>{let b=0;return DB.lg.filter(e=>e.hs===h).sort((a,c)=>a.date===c.date?(a.id<c.id?-1:1):a.date<c.date?-1:1).map(e=>{b+=LGK[e.kind][2]*e.amt;return{e,b}})};
 /* Học phí từng tháng (không còn cột công nợ cộng dồn): học phí tháng m (hóa đơn đã lập hoặc nhập tay, chưa lập thì tính theo lịch), trừ phí dư tháng trước, số phải đóng và số đã thu của riêng tháng đó */
 const monthFee=(k,m)=>{const fee=billed(k.id,m),sur=surplusPrev(k,m).amt,xc=bxCharge(k,sm(m,-1));return{fee,xtra:xc.total,xitems:xc.items.filter(i=>i.on),sur,due:Math.max(0,fee+xc.total-sur),paid:paidM(k.id,m)}};
+/* ===== Học phí phát sinh: lịch học đổi sau khi đã lập hóa đơn =====
+   Hóa đơn tự tạo (không nhập tay) ghi kèm sq = danh sách buổi tính phí lúc lập. Khi lịch đổi (thêm buổi, đổi từ ngày…), học phí theo lịch hiện tại lớn hơn số đã lập thì phần chênh là học phí phát sinh: liệt kê buổi thêm và số tiền để đề nghị phụ huynh đóng thêm.
+   "Lập hóa đơn bổ sung" ghi thêm một dòng hp (px:1) để học phí tháng, phải đóng và phần phụ huynh thấy đều tăng đúng số đó. Chỉ tính phần tăng; buổi bỏ bớt chỉ hiện làm thông tin. Hóa đơn cũ chưa có sq vẫn so được số tiền, danh sách buổi lấy từ các ca bắt đầu từ ngày mới. */
+const pxKey=x=>x.d+'|'+x.sid+'|'+x.kind,pxFee=(k,x)=>x.kind==='11'&&!x.inc?feeSlot(k,x.sid):x.kind==='bt'&&!x.xtra?kidBt(k):0;
+function pxOf(k,m){if(!k||k.st!=='dang')return null;const es=DB.lg.filter(e=>e.hs===k.id&&e.kind==='hp'&&e.m===m);if(!es.length||es.some(e=>e.man))return null;
+ const base=es.reduce((a,e)=>a+e.amt,0),diff=invoice(k,m)-base;if(diff<=0)return null;if(k.pxd&&k.pxd[m]===diff)return null;
+ const sq=new Set();es.forEach(e=>(e.sq||[]).forEach(q=>sq.add(q)));const has=es.some(e=>Array.isArray(e.sq)),rows=schedF(k,m).filter(x=>pxFee(k,x)>0);
+ const items=rows.filter(x=>has?!sq.has(pxKey(x)):(()=>{const l=DB.lich.find(y=>y.id===x.sid);return l&&l.from&&l.from>(es[0].date||'')&&l.from<=sm(m,1)+'-01'||l&&l.from&&l.from>m+'-01'})()).map(x=>({d:x.d,slot:x.slot,kind:x.kind,a:pxFee(k,x)}));
+ const cut=has?[...sq].filter(q=>!rows.some(x=>pxKey(x)===q)).length:0;
+ return{amt:diff,base,items,cut,n:items.length}}
+const pxTxt=(k,m,x)=>'Kính gửi quý phụ huynh bé '+k.n+': lịch học '+mLow(m)+' của bé có thay đổi nên phát sinh thêm '+(x.n?x.n+' buổi ':'')+'học phí. '+(x.items.length?'Các buổi thêm: '+x.items.map(i=>vd(i.d)+' '+slotLb(i.slot)+(i.kind==='bt'?' (bán trú)':' (1-1)')).join('; ')+'. ':'')+'Số tiền phát sinh: '+fmt(x.amt)+'. Trân trọng cảm ơn quý phụ huynh.';
+const pxAll=m=>DB.kids.map(k=>({k,x:pxOf(k,m)})).filter(r=>r.x);
+ACT.pxopen=v=>{if(!canMoney())return false;const [id,m]=String(v).split('|');if(!kidBy(id))return false;S.modal={t:'px',id,m}};
+MODALS.px=()=>{const k=kidBy(S.modal.id),m=S.modal.m,x=pxOf(k,m);if(!x)return mdl('Học phí phát sinh','<p>Không còn khoản phát sinh nào của '+esc(k?k.n:'')+' trong '+mLow(m)+'.</p><div class="acts"><button class="btn" data-a="mx">Đóng</button></div>');
+ return mdl('Học phí phát sinh: '+esc(k.n),`<p><b>${esc(mLow(m))}</b>: đã lập hóa đơn ${fmt(x.base)}, theo lịch hiện tại ${fmt(x.base+x.amt)}.</p><p style="font-size:1.1em"><b>Phát sinh thêm: ${x.n?x.n+' buổi, ':''}${fmt(x.amt)}</b></p>${x.items.length?tbl(['Ngày','Giờ','Loại','Số tiền'],x.items.map(i=>`<tr><td class="nw">${esc(DAYS[dow(i.d)])} ${vd(i.d)}</td><td class="nw">${slotLb(i.slot)}</td><td>${i.kind==='bt'?'Bán trú':'1-1'}</td><td class="r">${fmt(i.a)}</td></tr>`).join('')):''}${x.cut?`<p class="sm mu">Có ${x.cut} buổi đã bỏ bớt so với lúc lập hóa đơn (đã trừ vào số chênh).</p>`:''}<label for="px-t" class="sm" style="margin-top:8px;display:block">Nội dung đề nghị phụ huynh đóng thêm (có thể chép gửi Zalo)</label><textarea id="px-t" rows="5" readonly style="width:100%">${esc(pxTxt(k,m,x))}</textarea><div class="acts" style="margin-top:10px;justify-content:space-between"><span><button class="btn" data-a="pxdis" data-v="${esc(k.id+'|'+m)}">Bỏ qua khoản này</button></span><span class="acts"><button class="btn" data-a="mx">Đóng</button><button class="btn p" data-a="pxpost" data-v="${esc(k.id+'|'+m)}">Lập hóa đơn bổ sung ${fmt(x.amt)}</button></span></div>`)};
+ACT.pxpost=v=>{if(!canMoney())return false;const [id,m]=String(v).split('|'),k=kidBy(id),x=pxOf(k,m);if(!x)return false;
+ DB.lg.push({id:'e'+uid(),hs:k.id,date:TODAY,kind:'hp',amt:x.amt,m,px:1,sq:schedF(k,m).map(pxKey),note:'Học phí phát sinh '+mLow(m)+(x.n?' ('+x.n+' buổi thêm do đổi lịch)':' (đổi lịch)')});if(k.pxd)delete k.pxd[m];S.modal=null;toast('Đã lập hóa đơn bổ sung '+fmt(x.amt)+' cho '+given(k.n))};
+ACT.pxdis=v=>{if(!canMoney())return false;const [id,m]=String(v).split('|'),k=kidBy(id),x=pxOf(k,m);if(!x)return false;k.pxd=Object.assign({},k.pxd);k.pxd[m]=x.amt;S.modal=null;toast('Đã bỏ qua khoản phát sinh (hiện lại nếu lịch đổi tiếp)')};
+function pxNote(k,m){const x=pxOf(k,m);return x?`<button class="btn s" type="button" data-a="pxopen" data-v="${esc(k.id+'|'+m)}" style="background:var(--wa,#fff3cd)">Phát sinh +${fmt(x.amt)}${x.n?' · '+x.n+' buổi':''}</button>`:''}
 /* học phí học đột xuất của tháng trước, cộng vào tháng m: dòng ghi chú ngắn */
 const xtraTxt=f=>f.xtra?'+ '+fnum(f.xtra)+' học đột xuất '+f.xitems.map(i=>vdm(i.d)).join(', '):'';
 /* Nhập tay học phí tháng m (ví dụ tháng 11 đã thu trước khi biết ngày nghỉ lễ): thay mọi hóa đơn của tháng đó bằng một dòng nhập tay; để trống hoặc 0 thì bỏ, tính lại theo lịch */
 function hpManual(k,m,amt){DB.lg=DB.lg.filter(e=>!(e.hs===k.id&&e.kind==='hp'&&e.m===m));
  if(amt&&amt>0)DB.lg.push({id:'e'+uid(),hs:k.id,date:m+'-01',kind:'hp',amt:Math.round(amt),m,note:'Học phí '+mLow(m)+' (nhập tay)',man:1})}
 function feeCell(k,m){const id=k.id+'|'+m,st=DB.lg.filter(e=>e.hs===k.id&&e.kind==='hp'&&e.m===m),man=st.length&&st.every(e=>e.man);
- return`<div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px"><input type="text" inputmode="numeric" value="${fnum(billed(k.id,m))}" data-c="hpv" data-v="${esc(id)}" aria-label="Học phí ${mLow(m)} của ${esc(k.n)}" style="width:110px;text-align:right"><span class="sm mu">${man?tg('Nhập tay','in'):st.length?'Đã lập hóa đơn':'Tính theo lịch'}</span>${(x=>x.xtra?'<span class="sm" style="color:var(--ac)">'+esc(xtraTxt(x))+'</span>':'')(monthFee(k,m))}${hlpBox(k,m)}</div>`}
+ return`<div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px"><input type="text" inputmode="numeric" value="${fnum(billed(k.id,m))}" data-c="hpv" data-v="${esc(id)}" aria-label="Học phí ${mLow(m)} của ${esc(k.n)}" style="width:110px;text-align:right"><span class="sm mu">${man?tg('Nhập tay','in'):st.length?'Đã lập hóa đơn':'Tính theo lịch'}</span>${(x=>x.xtra?'<span class="sm" style="color:var(--ac)">'+esc(xtraTxt(x))+'</span>':'')(monthFee(k,m))}${hlpBox(k,m)}${canMoney()?pxNote(k,m):''}</div>`}
 function hlpBox(k,m){if(!canMoney()||!(holVal(k,m)>0))return'';return`<label class="sm" style="display:flex;gap:4px;align-items:center;cursor:pointer" title="Tích nếu học phí ${mLow(m)} phụ huynh đã đóng có gồm học phí các ngày nghỉ lễ: phần này sẽ được ghi rõ là phí dư trừ vào học phí tháng sau"><input type="checkbox" data-c="hlpf" data-v="${esc(k.id+'|'+m)}" ${hlpOn(k,m)?'checked':''}> HP đóng đã gồm ngày lễ</label>`}
 CHG.hlpf=(v,t)=>{if(!canMoney())return false;const [id,m]=String(t.dataset.v||'').split('|'),k=kidBy(id);if(!k||!/^\d{4}-\d{2}$/.test(m||''))return false;
  k.hlp=Object.assign({},k.hlp);if(t.checked)k.hlp[m]=1;else delete k.hlp[m];toast(t.checked?'Đã tích: học phí '+mLow(m)+' gồm ngày lễ, phần này tính vào phí dư':'Đã bỏ tích: không có phí dư ngày lễ')};
@@ -3234,7 +3274,7 @@ function hpStaff(){const h=S.hp=Object.assign({tab:'tq',m:CM,st:'',q:''},S.hp),m
  const tabs=[['tq','Học phí học sinh'],['sao','Sổ thu chi']].concat(W?[['hd','Tạo hóa đơn'],['hol','Ngày nghỉ lễ']]:[]);if(!tabs.some(t=>t[0]===h.tab))h.tab='tq';
  return head('Học phí','Học phí từng tháng, khoản đã thu và phí dư trừ vào tháng sau','<button class="btn s" data-a="hpxl">Xuất Excel</button>')
  +`<div class="grid">${kpi('Phải thu '+mLow(m),fmt(fs.due),'theo hóa đơn tháng')}${kpi('Đã thu',fmt(fs.paid),fs.due?Math.round(fs.paid*100/fs.due)+'% hóa đơn':'','ok')}${kpi('Hoàn phí nghỉ',fmt(refunds),'trừ vào học phí '+mLow(m))}</div>`
- +tabsH(tabs,h.tab,'hptab')+(h.tab==='tq'?hpDebt(h):h.tab==='sao'?hpBook(h):h.tab==='hol'?holTab():hpGen())}
+ +(()=>{const px=canMoney()?pxAll(m):[];return px.length?`<div class="note" style="margin:10px 0"><b>Học phí phát sinh ${esc(mLow(m))}: ${px.length} bé, tổng ${fmt(px.reduce((a,r)=>a+r.x.amt,0))}.</b> Lịch học đổi sau khi đã lập hóa đơn: ${px.slice(0,6).map(r=>esc(given(r.k.n))+' +'+fmt(r.x.amt)).join('; ')}${px.length>6?'…':''}. Bấm nút Phát sinh ở cột học phí của từng bé để xem các buổi thêm và đề nghị phụ huynh đóng thêm.</div>`:''})()+tabsH(tabs,h.tab,'hptab')+(h.tab==='tq'?hpDebt(h):h.tab==='sao'?hpBook(h):h.tab==='hol'?holTab():hpGen())}
 /* --- Phí cọc: một số bé đặt cọc khi vào học. Chỉ hoàn sau khi bé ngưng học và đã đóng đủ học phí. Dữ liệu tiền (money_records, collection dep, khóa = mã bé,
    {a: số tiền cọc, r: ngày hoàn 'yyyy-mm-dd' hoặc bỏ trống}); không cộng vào sổ học phí học phí --- */
 const depOf=k=>{const o=(DB.dep||{})[k.id]||{};return{a:isFinite(+o.a)&&+o.a>0?+o.a:0,r:o.r||''}};
@@ -3298,7 +3338,7 @@ ACT.surpost=m=>{if(!canMoney())return false;const n=surPostAll(m);toast(n?'Đã 
 ACT.holgo=()=>{S.hp=Object.assign({tab:'tq',m:CM,st:'',q:''},S.hp,{tab:'hol'})};
 ACT.hpgen=m=>{if(!canMoney())return false;let n=0,pn=0;const auto=(S.hp||{}).auto!==0,pm=sm(m,-1);DB.kids.forEach(k=>{if(k.st!=='dang'||DB.lg.some(e=>e.hs===k.id&&e.kind==='hp'&&e.m===m))return;
   if(auto&&!DB.set[k.id+'|'+pm]){postSettle(k,pm);if(DB.set[k.id+'|'+pm])pn++}   /* tự động trừ phí dư tháng trước (số nhập tay được giữ nguyên) */
-  const a=invoice(k,m);if(a>0){const nh=holIn(m).length;DB.lg.push({id:'e'+uid(),hs:k.id,date:m+'-01',kind:'hp',amt:a,m,note:'Học phí '+mLow(m)+(nh?' (đã trừ '+nh+' ngày nghỉ lễ)':'')});n++}});toast('Đã tạo '+n+' hóa đơn'+(pn?', đã ghi phí dư '+mLow(pm)+' của '+pn+' bé vào sổ học phí':''))};
+  const a=invoice(k,m);if(a>0){const nh=holIn(m).length;DB.lg.push({id:'e'+uid(),hs:k.id,date:m+'-01',kind:'hp',amt:a,m,sq:schedF(k,m).map(pxKey),note:'Học phí '+mLow(m)+(nh?' (đã trừ '+nh+' ngày nghỉ lễ)':'')});n++}});toast('Đã tạo '+n+' hóa đơn'+(pn?', đã ghi phí dư '+mLow(pm)+' của '+pn+' bé vào sổ học phí':''))};
 ACT.hpxl=()=>{if(!canMoney())return false;const m=S.hp.m||CM;exportXLSX('hoc-phi-'+m+'.xlsx',[{n:'Học phí',rows:[['Mã','Họ tên','GV phụ trách','Phụ huynh','Điện thoại','Học phí '+m,'Học đột xuất tháng trước','Trừ phí dư tháng trước','Phải đóng','Đã thu','Phí cọc','Tình trạng cọc']].concat(DB.kids.filter(k=>k.st==='dang'||depOf(k).a>0||paidM(k.id,m)>0).map(k=>{const f=monthFee(k,m);return[kcode(k),k.n,kTs(k).map(sn).concat(k.bt?grTs(grBy(k.gr)).map(sn).filter(x=>!kTs(k).map(sn).includes(x)):[]).join(', '),k.pn,k.pp,f.fee,f.xtra,f.sur,f.due,f.paid,depOf(k).a||'',depOf(k).a?(depOf(k).r?'Đã hoàn '+vd(depOf(k).r):'Đang giữ'):'']}))},{n:'Sổ thu chi',rows:[['Ngày','Mã bé','Họ tên','Loại','Nội dung','Số tiền']].concat(DB.lg.slice().sort((a,c)=>a.date<c.date?-1:1).map(e=>[vd(e.date),kcodeOf(e.hs),kn(e.hs),LGK[e.kind][0],e.note,LGK[e.kind][2]*e.amt]))}])};
 /* --- Phiếu thu học phí dạng PDF (gửi Zalo cho phụ huynh): học phí tháng có cột thời gian, chi tiết phí dư tháng trước (P, KP, bù, số công), lịch học cả tháng, mã QR thanh toán ---
    Dùng chung exportPDF; số liệu lấy từ monthFee, feeBreak, settle, sched như màn hình, không ghi dữ liệu. tt, vp và phụ huynh (bé của mình). */
@@ -4342,8 +4382,8 @@ const holTag=h=>tg(HOLK[h.k]||HOLK.le,h.k==='tt'?'wa':'in');
 /* Ảnh hưởng của một ngày nghỉ: bao nhiêu bé bán trú, buổi 1-1 tính riêng, lượt điểm danh đã ghi, và số tiền học phí giảm */
 function holKid(k,d){const w=dow(d),r={bt:0,s11:0,money:0};if(w===0||k.st!=='dang'||feeStartM(k)>d.slice(0,7)||!feeOn(k,d))return r;
  if(btHas(k,w)){r.bt++;r.money+=kidBt(k)}
- const inc=incIdW(k,w);
- DB.lich.forEach(l=>{if(l.type==='11'&&l.hs===k.id&&l.day===w&&l.id!==inc){r.s11++;r.money+=feeSlot(k,l.id)}});return r}
+ const inc=incIdW(k,w,d);
+ DB.lich.forEach(l=>{if(lWk(l,w,d)&&l.hs===k.id&&l.id!==inc){r.s11++;r.money+=feeSlot(k,l.id)}});return r}
 function holImpact(d){const w=dow(d),r={bt:0,s11:0,money:0,att:0,bu:0};if(w===0)return r;
  DB.kids.forEach(k=>{const x=holKid(k,d);r.bt+=x.bt;r.s11+=x.s11;r.money+=x.money});
  r.bu=DB.lich.filter(l=>l.type==='bu'&&l.date===d).length;
@@ -4748,7 +4788,7 @@ function dsLeave(gv,d,slot){const l=DB.lr.find(x=>x.st===gv&&x.s==='duyet'&&x.f<
  return null}
 const dsLvT=lv=>'Nghỉ '+(lv.half==='am'?'nửa ngày sáng':lv.half==='pm'?'nửa ngày chiều':lv.type==='kl'?'không lương':'có phép');
 const dsLesson=sid=>DB.lich.find(x=>x.id===sid);
-const dsLessonsOn=d=>DB.lich.filter(l=>(l.type==='11'&&l.day===dow(d))||(l.type==='bu'&&l.date===d));
+const dsLessonsOn=d=>DB.lich.filter(l=>lWk(l,dow(d),d)||(l.type==='bu'&&l.date===d));
 const dsTeachers=()=>DB.staff.filter(s=>s.st==='dang'&&isTeacher(s));
 /* giáo viên gv dạy được ca bắt đầu lúc slot ngày d không (bỏ qua buổi sid đang xét): '' là được, ngược lại là lý do */
 function dsWhy(gv,d,slot,sid){

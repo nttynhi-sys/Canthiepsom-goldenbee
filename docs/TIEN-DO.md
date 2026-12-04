@@ -116,3 +116,5 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Chấm công 1-1: nghỉ P, KP, TT/GV nghỉ đã xếp lịch bù hiện "(đã xếp lịch bù)" và không tính; quá hết tháng sau chưa bù thì tính lại và hiện ngày (`z93-cham-cong-da-xep-lich-bu`).
 - Chấm công 1-1: sửa Tổng ca = số ca dự kiến theo lịch đăng ký trong tháng (gồm cả ca đã xếp bù); các cột nghỉ và công giữ nguyên (`z92`).
 - Dạy thay: giáo viên dạy thay chỉ xem và chấm bé đúng ngày, đúng buổi được phân (không còn thấy bé 30 ngày gần đây hay cả tháng); ngày khác, tháng khác không xem, không chấm, không ghi buổi (`z94-day-thay-chi-ngay-duoc-phan`).
+- Đổi lịch 1-1 từ một ngày bất kỳ: ca hằng tuần có ngày áp dụng (`from`, `to`); đổi thứ/giờ từ ngày X thì ca cũ dừng ngày X-1, ca mới bắt đầu ngày X (điểm danh, học phí, lương trước X giữ nguyên); nút "Đổi từ ngày…", "Dừng ca từ ngày…". Học phí → báo học phí phát sinh (số buổi, số tiền, nội dung gửi phụ huynh, lập hóa đơn bổ sung) (`z95-doi-lich-tu-ngay-phi-phat-sinh`).
+- Điểm danh: thêm cột GV phụ trách ở Điểm danh theo ngày (bảng 1-1 và bán trú) và Bảng chấm công học sinh (`z96-diem-danh-cot-gv`).
