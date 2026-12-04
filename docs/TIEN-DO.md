@@ -118,3 +118,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Dạy thay: giáo viên dạy thay chỉ xem và chấm bé đúng ngày, đúng buổi được phân (không còn thấy bé 30 ngày gần đây hay cả tháng); ngày khác, tháng khác không xem, không chấm, không ghi buổi (`z94-day-thay-chi-ngay-duoc-phan`).
 - Đổi lịch 1-1 từ một ngày bất kỳ: ca hằng tuần có ngày áp dụng (`from`, `to`); đổi thứ/giờ từ ngày X thì ca cũ dừng ngày X-1, ca mới bắt đầu ngày X (điểm danh, học phí, lương trước X giữ nguyên); nút "Đổi từ ngày…", "Dừng ca từ ngày…". Học phí → báo học phí phát sinh (số buổi, số tiền, nội dung gửi phụ huynh, lập hóa đơn bổ sung) (`z95-doi-lich-tu-ngay-phi-phat-sinh`).
 - Điểm danh: thêm cột GV phụ trách ở Điểm danh theo ngày (bảng 1-1 và bán trú) và Bảng chấm công học sinh (`z96-diem-danh-cot-gv`).
+- Điểm danh: cột GV phụ trách ghi gọn (1-1: Hồng Loan, Kim Anh; bán trú: Ni + Linh + Sun) và có trong Excel điểm danh (`z96`).

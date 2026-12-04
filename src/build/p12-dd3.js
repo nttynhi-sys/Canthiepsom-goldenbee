@@ -16,10 +16,10 @@ MODALS.sd=()=>{const {id,m}=S.modal,k=kidBy(id);if(!k||!canKid(id)){S.modal=null
  +(L?`<details style="margin-top:14px"><summary style="cursor:pointer" class="sm"><b>Quy định đang áp dụng</b></summary>${r.plan?policyH('m11'):''}${r.planBt?policyH('bt'):''}</details>`:''),1)};
 /* --- xuất Excel và PDF --- */
 ACT.ddxl=()=>{const m=S.dd.m,rows=sheetRows(),L=canMoney(),ds=mDates(m);
- const s1=[['Mã','Họ tên','Chương trình','Kế hoạch 1-1','Kế hoạch bán trú','Có mặt','Nghỉ P','Nghỉ KP','TT/GV nghỉ','Nhập viện','Học bù','Chưa ghi'].concat(L?['Học phí tháng','Phí mất do nghỉ','Hoàn trừ tháng sau']:[])].concat(rows.map(({k,r,inv})=>[kcode(k),k.n,progShort(k),r.plan,r.planBt,r.cm,r.p,r.kp,r.tt,r.bv,r.bu,r.none].concat(L?[inv,r.lost,r.refund]:[])));
- const s2=[['Mã','Họ tên','Ngày','Loại','Ca','Trạng thái'].concat(L?['Cách tính','Mất','Hoàn']:[])];
- rows.forEach(({k,r})=>r.rows.forEach(x=>s2.push([kcode(k),k.n,x.kind==='hol'?'Cả tháng':vd(x.d),x.kind==='hol'?'Nghỉ lễ':x.kind==='11'?'1-1':'Bán trú',x.kind==='11'?slotLb(x.slot):'Cả ngày',AC[x.code]].concat(L?[x.note,x.ls,x.rf]:[]))));
- const s3=[['Mã','Họ tên'].concat(ds.map(d=>pd(d).getDate()+'/'+(+m.slice(5,7))))].concat(rows.map(({k,r})=>[kcode(k),k.n].concat(ds.map(d=>(r.cells[d]||[]).join('+')))));
+ const s1=[['Mã','Họ tên','GV phụ trách','Chương trình','Kế hoạch 1-1','Kế hoạch bán trú','Có mặt','Nghỉ P','Nghỉ KP','TT/GV nghỉ','Nhập viện','Học bù','Chưa ghi'].concat(L?['Học phí tháng','Phí mất do nghỉ','Hoàn trừ tháng sau']:[])].concat(rows.map(({k,r,inv})=>[kcode(k),k.n,ddGvTxt(k),progShort(k),r.plan,r.planBt,r.cm,r.p,r.kp,r.tt,r.bv,r.bu,r.none].concat(L?[inv,r.lost,r.refund]:[])));
+ const s2=[['Mã','Họ tên','GV phụ trách','Ngày','Loại','Ca','Trạng thái'].concat(L?['Cách tính','Mất','Hoàn']:[])];
+ rows.forEach(({k,r})=>r.rows.forEach(x=>s2.push([kcode(k),k.n,ddGvTxt(k),x.kind==='hol'?'Cả tháng':vd(x.d),x.kind==='hol'?'Nghỉ lễ':x.kind==='11'?'1-1':'Bán trú',x.kind==='11'?slotLb(x.slot):'Cả ngày',AC[x.code]].concat(L?[x.note,x.ls,x.rf]:[]))));
+ const s3=[['Mã','Họ tên','GV phụ trách'].concat(ds.map(d=>pd(d).getDate()+'/'+(+m.slice(5,7))))].concat(rows.map(({k,r})=>[kcode(k),k.n,ddGvTxt(k)].concat(ds.map(d=>(r.cells[d]||[]).join('+')))));
  exportXLSX('bang-cham-cong-hoc-sinh-'+m+'.xlsx',[{n:'Tổng hợp',rows:s1},{n:'Chi tiết nghỉ',rows:s2},{n:'Ma trận ngày',rows:s3}])};
 ACT.ddpdf=()=>{const m=S.dd.m,rows=sheetRows(),L=canMoney();let T=[0,0,0];
  const tr=rows.map(({k,r,inv})=>{T[0]+=inv;T[1]+=r.lost;T[2]+=r.refund;return`<tr><td>${esc(kcode(k))}</td><td>${esc(k.n)}</td><td>${progShort(k)}</td><td>${r.plan}/${r.planBt}</td><td>${r.cm}</td><td>${r.p}</td><td>${r.kp}</td><td>${r.tt}</td><td>${r.bv}</td><td>${r.bu}</td><td>${r.none}</td>${L?`<td align="right">${fnum(inv)}</td><td align="right">${fnum(r.lost)}</td><td align="right">${fnum(r.refund)}</td>`:''}</tr>`}).join('');
