@@ -7,6 +7,7 @@ const mkFor=(h,d,sid)=>DB.mk.find(r=>r.hs===h&&r.from.d===d&&r.from.sid===sid);
 /* Cột GV phụ trách (Điểm danh): gọn, chỉ tên gọi. Giáo viên 1-1: "Hồng Loan, Kim Anh"; nhóm bán trú: "Ni + Linh + Sun" */
 const gvOne=ids=>ids.filter(id=>stBy(id)).map(id=>given(sn(id))).join(', ');
 const gvBt=ids=>ids.filter(id=>stBy(id)).map(id=>{const w=sn(id).trim().split(/\s+/);return w[w.length-1]}).join(' + ');
+const ddGvTxt=k=>[gvOne(kTs(k)),k.bt?gvBt(grTs(grBy(k.gr))):''].filter(Boolean).join(' | ')||'Chưa phân';   /* dạng chữ cho Excel: "Hồng Loan, Kim Anh | Ni + Linh + Sun" */
 const ddGv=k=>{const a=gvOne(kTs(k)),b=k.bt?gvBt(grTs(grBy(k.gr))):'';return(a?'<div>'+esc(a)+'</div>':'')+(b?'<div class="sm mu">'+esc(b)+'</div>':'')||'<span class="mu">Chưa phân</span>'};
 VIEWS.dd=()=>{const t=S.dd=Object.assign({tab:seesAll()?'sheet':'roll',date:WD,m:WD.slice(0,7),q:'',pr:'',fl:'',gv:'',kid:'',un:false},S.dd);
  if(t.tab==='rule'&&!canMoney())t.tab='sheet';

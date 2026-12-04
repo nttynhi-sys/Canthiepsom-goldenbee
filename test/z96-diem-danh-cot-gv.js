@@ -22,5 +22,8 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
  const fm=await ev(()=>{const g=DB.groups.find(g=>grTs(g).length>1),k=DB.kids.find(k=>k.bt&&k.gr===g.id);return{bt:gvBt(grTs(g)),exp:grTs(g).map(i=>sn(i).trim().split(/\s+/).pop()).join(' + '),one:gvOne(kTs(k)),exp1:kTs(k).map(i=>given(sn(i))).join(', ')}});
  ok('GV bán trú ghi gọn "Ni + Linh + Sun" (tên gọi nối bằng +)',fm.bt===fm.exp&&fm.bt.includes(' + '),fm);
  ok('GV 1-1 ghi gọn "Hồng Loan, Kim Anh" (hai chữ cuối, cách nhau dấu phẩy)',fm.one===fm.exp1,fm);
+ const xl=await ev(async()=>{let got=null;window.exportXLSX=async(n,sh)=>{got=sh};S.v='dd';S.dd.tab='sheet';render();ACT.ddxl();return got&&got.map(x=>({n:x.n,h:x.rows[0].slice(0,4),r:x.rows[1]&&x.rows[1].slice(0,3)}))});
+ ok('Excel: cả ba sheet có cột GV phụ trách sau Họ tên',xl&&xl.length===3&&xl.every(x=>x.h[2]==='GV phụ trách'),xl);
+ ok('Excel: ô GV có tên giáo viên',xl&&xl[0].r&&xl[0].r[2]&&xl[0].r[2]!=='',xl&&xl[0]);
  ok('không lỗi trình duyệt',errs.length===0,errs);
  await b.close();console.log(`\n${passes} PASS, ${fails} FAIL`);process.exit(fails?1:0)})();
