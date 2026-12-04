@@ -78,7 +78,7 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
  await ev(()=>{const b=document.querySelector('#main button.ls[data-v^="zleg3|"]');b.click()});await W(120);
  const mt=await ev(()=>document.querySelector('.modal, #modal, [role=dialog]')?document.querySelector('.modal, #modal, [role=dialog]').innerText:'');
  ok('mở buổi có phòng cũ: hộp thoại không hiện phòng',/Sửa buổi 1-1 cố định/.test(mt)&&!/Phòng 7 CŨ/.test(mt),mt.slice(0,200));
- await ev(s2=>{const f=document.querySelector('#lsf');f.elements.slot.value=s2},lg.s2);
+ await ev(s2=>{const f=document.querySelector('#lsf');f.elements.slot.value=s2;f.elements.from.value=''},lg.s2);
  await page.click('#lsf button[type=submit]');await W(120);
  const kept=await ev(()=>{const l=DB.lich.find(x=>x.id==='zleg3');return l?{slot:l.slot,room:l.room}:null});
  ok('sửa buổi cũ: đổi giờ được và trường room cũ vẫn nằm nguyên trong dữ liệu (không xóa dữ liệu cũ)',kept&&kept.slot===lg.s2&&kept.room==='Phòng 7 CŨ',kept);
@@ -88,7 +88,7 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
  /* 6. Điểm danh và Dashboard: không có cột phòng */
  await ev(()=>{go('dd');S.dd=Object.assign(S.dd||{},{tab:'roll',date:WD});render()});await W(150);
  const dd=await ev(()=>[...document.querySelectorAll('#main table th')].map(t=>t.textContent.trim()));
- ok('Điểm danh: bảng Can thiệp 1-1 không còn cột Phòng',dd.includes('Giáo viên')&&!dd.includes('Phòng'),dd);
+ ok('Điểm danh: bảng Can thiệp 1-1 không còn cột Phòng',dd.includes('GV phụ trách')&&!dd.includes('Phòng'),dd);
  await ev(()=>{go('dash');render()});await W(150);
  const ds=await ev(()=>document.querySelector('#main').innerText);
  ok('Dashboard không nhắc phòng',!/\bphòng\b/i.test(ds.replace(/Văn phòng/gi,'')),ds.match(/.{20}phòng.{20}/i));
