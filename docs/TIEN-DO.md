@@ -122,3 +122,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Học phí học sinh: cột "Phí tính theo lịch" cố định (không ô nhập); ô tích "HP đóng đã gồm ngày lễ" nằm dưới "Đã thu" (`z67`, `z90`).
 - Phiếu thu PDF/ảnh: chọn tài khoản nhận tiền (cũ VietinBank mặc định, mới PVcomBank) cho mã QR và thông tin chuyển khoản (`z76`).
 - Học phí: ô tích "HP đóng đã gồm ngày lễ" hiện mọi tháng; đã tích thì phiếu thu tháng sau luôn có phí dư ngày lễ, kể cả khi hóa đơn đã lập đúng số (`z90`, `z67`).
+- Học phí: tab "Đã đóng / Chưa đóng" liệt kê trẻ đã đóng, tổng đã đóng, trẻ chưa đóng, tổng cần đóng theo tháng, có Excel (`z97`).
