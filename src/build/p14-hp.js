@@ -132,29 +132,33 @@ const hdCan=id=>{const k=kidBy(id);return!!k&&(canMoney()||(isPH()&&canKid(id)))
 const hdMonths=()=>[sm(CM,-1),CM,sm(CM,1)];
 /* tài khoản nhận học phí của Trung tâm (không phải bí mật: in trên phiếu thu); QR theo chuẩn VietQR/Napas 247 */
 const PAY={bin:'970415',acc:'114003040919',name:'CT TNHH AM NGU TRI LIEU QUOC TE ONG VANG',bank:'Ngân hàng TMCP Công Thương Việt Nam (VietinBank) · CN Đà Nẵng – PGD Cẩm Lệ'};
+/* hai tài khoản nhận tiền để chọn khi xuất phiếu thu: cu = tài khoản cũ (mặc định), moi = tài khoản mới (PVcomBank, BIN Napas 970412) */
+const PAYS={cu:Object.assign({lb:'Tài khoản cũ (VietinBank)'},PAY),moi:{lb:'Tài khoản mới (PVcomBank)',bin:'970412',acc:'109000626904',name:'NGUYEN TRAN THI Y NHI',bank:'Ngân hàng TMCP Đại chúng Việt Nam (PVcomBank)'}};
+const payOf=k=>PAYS[k]||PAYS.cu;
 const crc16=s=>{let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')};
 /* chuỗi VietQR: amount>0 thì là mã động có sẵn số tiền, memo là nội dung chuyển khoản (chữ không dấu, số, dấu cách) */
-function vietqr(amount,memo){const tl=(t,v)=>t+String(v.length).padStart(2,'0')+v,
- acc=tl('00','A000000727')+tl('01',tl('00',PAY.bin)+tl('01',PAY.acc))+tl('02','QRIBFTTA'),a=Math.round(+amount||0),
+function vietqr(amount,memo,pay){const PY=pay||PAY,tl=(t,v)=>t+String(v.length).padStart(2,'0')+v,
+ acc=tl('00','A000000727')+tl('01',tl('00',PY.bin)+tl('01',PY.acc))+tl('02','QRIBFTTA'),a=Math.round(+amount||0),
  p=tl('00','01')+tl('01',a>0?'12':'11')+tl('38',acc)+tl('53','704')+(a>0?tl('54',String(a)):'')+tl('58','VN')+(memo?tl('62',tl('08',memo)):'')+'6304';
  return p+crc16(p)}
-async function hdQrImg(amount,memo){await loadLib(typeof window.GB_QR==='string'?window.GB_QR:new URL('vendor/qrcode-generator/qrcode.js',document.baseURI).href);   /* window.GB_QR đổi đường dẫn khi thử */
- const q=qrcode(0,'M');q.addData(vietqr(amount,memo));q.make();return q.createDataURL(5,2)}
+async function hdQrImg(amount,memo,pay){await loadLib(typeof window.GB_QR==='string'?window.GB_QR:new URL('vendor/qrcode-generator/qrcode.js',document.baseURI).href);   /* window.GB_QR đổi đường dẫn khi thử */
+ const q=qrcode(0,'M');q.addData(vietqr(amount,memo,pay));q.make();return q.createDataURL(5,2)}
 const hdSlug=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
-ACT.hdopen=v=>{if(!hdCan(v))return false;S.modal={t:'hd',id:v,m:CM,pv:'pdf',o:{f:true,l:true,q:true}}};
+ACT.hdopen=v=>{if(!hdCan(v))return false;S.modal={t:'hd',id:v,m:CM,pv:'pdf',pay:'cu',o:{f:true,l:true,q:true}}};
+CHG.hdp=v=>{if(S.modal&&S.modal.t==='hd'&&PAYS[v]){S.modal.pay=v;S.modal.qr='';S.modal.qrk=null}};
 CHG.hdm=v=>{if(S.modal&&S.modal.t==='hd'&&hdMonths().includes(v)){S.modal.m=v;S.modal.qr='';S.modal.qrk=null}};
 MODALS.hd=()=>{const id=S.modal.id,k=kidBy(id);if(!k||!hdCan(id)){S.modal=null;return''}
- const md=S.modal;if(!md.o)md.o={f:true,l:true,q:true};if(!md.pv)md.pv='pdf';const o=md.o;
+ const md=S.modal;if(!md.o)md.o={f:true,l:true,q:true};if(!md.pv)md.pv='pdf';if(!PAYS[md.pay])md.pay='cu';const o=md.o;
  const ck=(c,t)=>`<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="hd-${c}" data-c="hdo" data-v="${c}" ${o[c]?'checked':''}> ${t}</label>`;
  const img=md.pv==='img',none=!o.f&&!o.l&&!o.q;
- if(o.q&&md.qrk!==md.m){md.qrk=md.m;const m0=md.m;hdQrImg(hdLeft(k,m0),hdMemo(k,m0)).then(u=>{if(S.modal===md&&md.m===m0){md.qr=u;render()}}).catch(()=>{if(S.modal===md){md.qr='';md.qrk=null;toast('Không tạo được mã QR, hãy kiểm tra kết nối mạng')}})}
- const body=none?'<div class="mu sm" style="padding:30px;text-align:center">Hãy chọn ít nhất một phần để xem trước.</div>':`<div id="hd-pi" style="${PDF_BOX_CSS.replace(/"/g,"'")};transform-origin:0 0;position:absolute;left:0;top:0;box-sizing:content-box">${pdfHead()}${hdHtml(k,md.m,{f:o.f,l:o.l,qr:o.q?(md.qr||''):'',compact:img})}</div>`;
+ if(o.q&&md.qrk!==md.m+'|'+md.pay){md.qrk=md.m+'|'+md.pay;const m0=md.m,p0=md.pay;hdQrImg(hdLeft(k,m0),hdMemo(k,m0),payOf(p0)).then(u=>{if(S.modal===md&&md.m===m0&&md.pay===p0){md.qr=u;render()}}).catch(()=>{if(S.modal===md){md.qr='';md.qrk=null;toast('Không tạo được mã QR, hãy kiểm tra kết nối mạng')}})}
+ const body=none?'<div class="mu sm" style="padding:30px;text-align:center">Hãy chọn ít nhất một phần để xem trước.</div>':`<div id="hd-pi" style="${PDF_BOX_CSS.replace(/"/g,"'")};transform-origin:0 0;position:absolute;left:0;top:0;box-sizing:content-box">${pdfHead()}${hdHtml(k,md.m,{f:o.f,l:o.l,qr:o.q?(md.qr||''):'',pay:md.pay,compact:img})}</div>`;
  setTimeout(hdFit,0);
  return mdl('Phiếu thu học phí · '+k.n,`<p class="sm mu" style="margin-bottom:10px">Xem trước nội dung phiếu thu ngay bên dưới. Khi đúng ý, bấm Xuất PDF hoặc Xuất ảnh (PNG) để tải về gửi phụ huynh qua Zalo. Cần có mạng khi tạo tệp.</p>
  <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
  <div style="flex:1 1 250px;min-width:230px">
  <div><label for="hd-m">Tháng</label><select id="hd-m" data-c="hdm">${opts(hdMonths().map(x=>[x,mLabel(x)]),md.m)}</select></div>
- <div style="margin:10px 0">${ck('f','Học phí của tháng (thời gian, chi tiết phí dư, đã đóng, còn phải đóng)')}${ck('q','Mã QR chuyển khoản (có sẵn số tiền còn phải đóng)')}${ck('l','Lịch học cả tháng (dạng lịch, mỗi ô một ngày)')}</div>
+ ${canMoney()?`<div><label for="hd-p">Tài khoản nhận tiền (in trên phiếu và mã QR)</label><select id="hd-p" data-c="hdp">${opts(Object.keys(PAYS).map(x=>[x,PAYS[x].lb+' · '+PAYS[x].acc]),md.pay)}</select></div>`:''}<div style="margin:10px 0">${ck('f','Học phí của tháng (thời gian, chi tiết phí dư, đã đóng, còn phải đóng)')}${ck('q','Mã QR chuyển khoản (có sẵn số tiền còn phải đóng)')}${ck('l','Lịch học cả tháng (dạng lịch, mỗi ô một ngày)')}</div>
  <div class="seg" style="display:flex;gap:6px;margin-bottom:10px"><button class="btn s ${img?'':'p'}" type="button" data-a="hdpv" data-v="pdf" aria-pressed="${!img}">Xem dạng PDF</button><button class="btn s ${img?'p':''}" type="button" data-a="hdpv" data-v="img" aria-pressed="${img}">Xem dạng ảnh (1 trang)</button></div>
  <div class="acts" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn p" type="button" data-a="hdpdf">Xuất PDF</button><button class="btn p" type="button" data-a="hdimg">Xuất ảnh (PNG)</button><button class="btn" type="button" data-a="mx">Đóng</button></div></div>
  <div style="flex:2 1 340px;min-width:280px"><div id="hd-pv" aria-label="Xem trước phiếu thu" style="position:relative;overflow:hidden;border:1px solid var(--bd);border-radius:8px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.12);width:100%;height:300px">${body}</div>
@@ -208,9 +212,9 @@ function hdHtml(k,m,opt){
     +(S1.rows.length?`<table style="width:100%;border-collapse:collapse"><thead><tr><th ${th}>Ngày</th><th ${th}>Buổi</th><th ${th}>Tình trạng</th><th ${thr}>Công tính phí</th><th ${thr}>Hoàn lại</th></tr></thead><tbody>${S1.rows.map(r=>r.kind==='hol'&&r.items&&r.items.length?r.items.map(it=>`<tr><td ${td}>${vdm(it.d)}</td><td ${td}>Cả ngày</td><td ${td}><b>${esc(HOLK[it.k]||HOLK.le)}${it.n?': '+esc(it.n):''}</b><br><span style="color:#6b5f50">Trừ ngày lễ, học phí đã đóng gồm ngày này</span></td><td ${tr}></td><td ${tr}>${fmt(it.amt)}</td></tr>`).join(''):`<tr><td ${td}>${r.kind==='hol'?'—':vdm(r.d)}</td><td ${td}>${r.kind==='hol'?'':(r.kind==='bt'?'Bán trú':'1-1 '+esc(slotLb(r.slot||'')))}</td><td ${td}>${r.kind==='hol'?LB.hol:(LB[r.code]||'')}${mkTx(r)}</td><td ${tr}>${cong(r)}</td><td ${tr}>${r.rf?fmt(r.rf):'0 ₫'}</td></tr>`).join('')}${sp.amt-S1.refund>0&&!S1.stop?`<tr><td ${td} colspan="4">Điều chỉnh khác do Trung tâm ghi</td><td ${tr}>${fmt(sp.amt-S1.refund)}</td></tr>`:''}<tr><td ${td} colspan="4"><b>Tổng phí dư trừ vào học phí ${mLow(m)}</b></td><td ${tr}><b>${fmt(sp.amt)}</b></td></tr></tbody></table>`:`<p style="margin:0;font-size:12px">Tháng ${pm.slice(5)} bé không có buổi nghỉ phát sinh phí dư.</p>`)
     +(bus.length?`<p style="margin:6px 0 0;font-size:12px;color:#6b5f50">Học bù đã học: ${bus.map(l=>vdm(l.date)+' '+esc(slotLb(l.slot))).join(', ')}.</p>`:'')}}}
  if(opt.qr){
-  const memo=hdMemo(k,m);
+  const memo=hdMemo(k,m),PY=payOf(opt.pay);
   o+=`<div class="nb" style="display:flex;gap:14px;align-items:center;margin-top:14px;padding:10px 12px;border:1px solid #e2d8c5;border-radius:8px;background:#fffdf6"><img src="${opt.qr}" style="width:150px;height:150px;flex:none" alt="Mã QR chuyển khoản">
-  <div style="font-size:12px;line-height:1.6"><div style="font:700 13px 'Baloo 2','Be Vietnam Pro',sans-serif;color:#c8372b">THANH TOÁN BẰNG CHUYỂN KHOẢN</div><div>Quét mã QR bằng ứng dụng ngân hàng (có sẵn số tiền và nội dung).</div><div>Chủ tài khoản: <b>${esc(PAY.name)}</b></div><div>Số tài khoản: <b>${PAY.acc}</b></div><div>${esc(PAY.bank)}</div>${left>0?`<div>Số tiền: <b>${fmt(left)}</b></div>`:''}<div>Nội dung chuyển khoản: <b>${esc(memo)}</b></div></div></div>`}
+  <div style="font-size:12px;line-height:1.6"><div style="font:700 13px 'Baloo 2','Be Vietnam Pro',sans-serif;color:#c8372b">THANH TOÁN BẰNG CHUYỂN KHOẢN</div><div>Quét mã QR bằng ứng dụng ngân hàng (có sẵn số tiền và nội dung).</div><div>Chủ tài khoản: <b>${esc(PY.name)}</b></div><div>Số tài khoản: <b>${PY.acc}</b></div><div>${esc(PY.bank)}</div>${left>0?`<div>Số tiền: <b>${fmt(left)}</b></div>`:''}<div>Nội dung chuyển khoản: <b>${esc(memo)}</b></div></div></div>`}
  if(opt.l){
   /* lịch tháng dạng lưới tuần (T2 đến CN), mỗi ô một ngày: chỉ dùng kiểu trực tiếp để html2canvas vẽ đúng */
   const closed={};holIn(m).forEach(x=>{closed[x.d]=x.n||'Nghỉ'});const by={};xs.forEach(x=>{(by[x.d]=by[x.d]||[]).push(x)});
@@ -230,9 +234,9 @@ function hdHtml(k,m,opt){
  return o+`<p style="margin-top:14px;font-size:11px;color:#6b5f50">Mọi thắc mắc xin liên hệ Trung tâm. Phiếu thu tạo từ hệ thống quản lý, số liệu theo lịch học và điểm danh tại ngày lập.</p>`}
 /* đọc các ô chọn ngay (đồng bộ) rồi tạo PDF ở nền: trả false để không vẽ lại hộp làm mất lựa chọn */
 async function hdRun(id,m,o,img){const k=kidBy(id);if(!k)return;
- try{if(o.q){const left=hdLeft(k,m);o.qr=await hdQrImg(left,hdMemo(k,m))}}catch(e){toast('Không tạo được mã QR, hãy kiểm tra kết nối mạng');return}
+ try{if(o.q){const left=hdLeft(k,m);o.qr=await hdQrImg(left,hdMemo(k,m),payOf(o.pay))}}catch(e){toast('Không tạo được mã QR, hãy kiểm tra kết nối mạng');return}
  const nm='phieu-thu-hoc-phi-'+hdSlug(k.n)+'-'+m;await(img?exportImage(nm+'.png',hdHtml(k,m,Object.assign({},o,{compact:true}))):exportPDF(nm+'.pdf',hdHtml(k,m,o)))}
-const hdGo=img=>{const md=S.modal;if(!md||md.t!=='hd'||!hdCan(md.id))return false;const o={f:md.o.f,l:md.o.l,q:md.o.q};
+const hdGo=img=>{const md=S.modal;if(!md||md.t!=='hd'||!hdCan(md.id))return false;const o={f:md.o.f,l:md.o.l,q:md.o.q,pay:md.pay};
  if(!o.f&&!o.l&&!o.q){toast('Hãy chọn ít nhất một phần để xuất');return false}
  hdRun(md.id,md.m,o,img);return false};
 ACT.hdpdf=()=>hdGo(false);ACT.hdimg=()=>hdGo(true);

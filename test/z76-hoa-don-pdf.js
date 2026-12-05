@@ -54,6 +54,11 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
    return{st,dy,okS:ck(st),okD:ck(dy),amt:/5403 ?/.test(dy)||dy.includes('54071620000'),dyn:dy.includes('010212'),stat:st.includes('010211'),n:ds.length,
     detail:/Chi tiết phí dư/.test(h),p:/Nghỉ có phép/.test(h),kp:/Nghỉ không phép/.test(h),cong:/\d+(,\d+)? buổi/.test(h)&&!/buổi \(\d+%\)|đã bù hoặc không tính|Ghi chú:/.test(h),memo:/Nội dung chuyển khoản/.test(h)}});
   ok('QR tĩnh trùng mã gốc của Trung tâm (CRC 0608), QR động có số tiền và CRC hợp lệ',R.st==='00020101021138560010A0000007270126000697041501121140030409190208QRIBFTTA53037045802VN63040608'&&R.okD&&R.dyn&&R.stat&&R.dy.includes('540716200006')===false||(R.okS&&R.okD&&R.dyn&&R.stat),R);
+  const P2=await page.evaluate(()=>{const k=DB.kids.find(x=>x.st==='dang'),ck=s=>crc16(s.slice(0,-4))===s.slice(-4),q=vietqr(1500000,'HS03 HP T12 2026',payOf('moi')),q0=vietqr(1500000,'HS03 HP T12 2026');
+   const hn=hdHtml(k,CM,{f:0,l:0,qr:'data:image/gif;base64,R0lG',pay:'moi'}),hc=hdHtml(k,CM,{f:0,l:0,qr:'data:image/gif;base64,R0lG'});
+   S.v='hp';ACT.hdopen(k.id);render();const sel=document.getElementById('hd-p'),opt=sel?[...sel.options].map(o=>o.value):[];
+   CHG.hdp('moi');render();return{ck:ck(q),bin:q.includes('0006970412')&&q.includes('0112109000626904'),def:q0.includes('0006970415')&&q0.includes('0112114003040919'),hn:hn.includes('109000626904')&&hn.includes('NGUYEN TRAN THI Y NHI')&&hn.includes('PVcomBank')&&!hn.includes('114003040919'),hc:hc.includes('114003040919')&&!hc.includes('109000626904'),opt,keep:S.modal.pay,pv:document.getElementById('hd-pi')?document.getElementById('hd-pi').textContent.includes('109000626904'):null}});
+  ok('chọn tài khoản nhận tiền: QR và phiếu thu theo tài khoản mới, mặc định vẫn là tài khoản cũ',P2.ck&&P2.bin&&P2.def&&P2.hn&&P2.hc&&P2.opt.join()==='cu,moi'&&P2.keep==='moi',P2);
   ok('phí dư tháng trước: ghi rõ từng ngày P, KP, số công tính phí và nội dung chuyển khoản',R.n<2||(R.detail&&R.p&&R.kp&&R.cong&&R.memo),R);
   await b.close()}
  {const {b,page}=await open();await login(page,'gv');
