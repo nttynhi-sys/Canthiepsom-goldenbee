@@ -8,21 +8,21 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
  /* 1. màn Học phí không còn công nợ */
  await ev(()=>{S.hp={tab:'tq',m:CM,st:'',q:'',gq:'',gm:CM};go('hp');render()});await page.waitForSelector('#main table');
  const txt=await page.textContent('#main');
- const tt=await page.$eval('#main table:has(input[data-c="hpv"])',e=>e.textContent);
+ const tt=await page.$eval('#main table:has(button[data-a="slopen"])',e=>e.textContent);
  ok('Học phí học sinh: không còn chữ "Công nợ", "Còn nợ", "Dư có" và cột "Tình trạng" trong bảng',!/Công nợ|công nợ|Còn nợ|Dư có/.test(txt)&&!/Tình trạng/.test(tt),txt.slice(0,300));
- const ths=await page.$$eval('#main table:has(input[data-c="hpv"]) thead th',e=>e.map(x=>x.textContent.trim()));
- ok('có các cột Học phí tháng, Trừ phí dư tháng trước, Phải đóng, Đã thu, Phí cọc',['Trừ phí dư tháng trước','Phải đóng','Đã thu','Phí cọc'].every(c=>ths.some(t=>t.includes(c)))&&ths.some(t=>/^Học phí \d\d\/\d{4}/.test(t)),ths);
+ const ths=await page.$$eval('#main table:has(button[data-a="slopen"]) thead th',e=>e.map(x=>x.textContent.trim()));
+ ok('có các cột Học phí tháng, Trừ phí dư tháng trước, Phải đóng, Đã thu, Phí cọc',['Trừ phí dư tháng trước','Phải đóng','Đã thu','Phí cọc'].every(c=>ths.some(t=>t.includes(c)))&&ths.some(t=>/^Phí tính theo lịch \d\d\/\d{4}/.test(t)),ths);
  ok('tab đổi tên "Học phí học sinh"',(await page.$$eval('#main .tabs .tab',e=>e.map(x=>x.textContent.trim()))).includes('Học phí học sinh'));
  /* 2. học phí tháng gõ tay */
  const K=await ev(()=>{const k=DB.kids.find(x=>x.st==='dang'&&btOf(x).length>0&&feeBreak(x,CM).gross>0);return{id:k.id,n:k.n}});
- await ev(k=>{DB.lg=DB.lg.filter(e=>!(e.hs===k.id&&(e.kind==='hp'||e.kind==='hoan')));S.hp.q=k.n;S.pg.hp=1;render()},K);await page.waitForSelector('#main input[data-c="hpv"]');
- const sel='#main input[data-c="hpv"][data-v="'+K.id+'|'+await ev(()=>CM)+'"]';
- await page.fill(sel,'4.720.000');await page.dispatchEvent(sel,'change');await W(250);
+ await ev(k=>{DB.lg=DB.lg.filter(e=>!(e.hs===k.id&&(e.kind==='hp'||e.kind==='hoan')));S.hp.q=k.n;S.pg.hp=1;render()},K);await page.waitForSelector('#main button[data-a="slopen"]');
+ ok('cột "Phí tính theo lịch" cố định: không còn ô nhập học phí trên màn hình',(await page.$$('#main input[data-c="hpv"]')).length===0&&await page.$$eval('#main table thead th',e=>e.some(x=>x.textContent.includes('Phí tính theo lịch'))));
+ await ev(k=>CHG.hpv('4.720.000',{dataset:{v:k.id+'|'+CM}}),K);await W(250);
  const hp1=await ev(k=>DB.lg.filter(e=>e.hs===k.id&&e.kind==='hp'&&e.m===CM).map(e=>({a:e.amt,man:e.man})),K);
  ok('gõ học phí tháng: ghi đúng một dòng học phí nhập tay',hp1.length===1&&hp1[0].a===4720000&&hp1[0].man===1,hp1);
  const f1=await ev(k=>monthFee(kidBy(k.id),CM),K);
  ok('phải đóng = học phí tháng trừ phí dư tháng trước (tháng 10 chưa có dữ liệu thì 0)',f1.fee===4720000&&f1.due===4720000-f1.sur,f1);
- await page.fill(sel,'');await page.dispatchEvent(sel,'change');await W(250);
+ await ev(k=>CHG.hpv('',{dataset:{v:k.id+'|'+CM}}),K);await W(250);
  ok('để trống ô học phí: bỏ dòng nhập tay, tính lại theo lịch',(await ev(k=>DB.lg.filter(e=>e.hs===k.id&&e.kind==='hp'&&e.m===CM).length,K))===0);
  /* 3. phí dư do nghỉ lễ đặt sau khi đã thu */
  const R=await ev(k=>{const kid=kidBy(k.id),m=CM,nm=sm(CM,1);
@@ -62,7 +62,7 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
  {const o=await open();await login(o.page,'vp');await o.page.evaluate(()=>{go('dash');render()});await o.page.waitForTimeout(150);
   ok('Dashboard Văn phòng không còn Công nợ, có thẻ Học phí tháng',!/Công nợ/.test(await o.page.textContent('#main'))&&/Học phí tháng/.test(await o.page.textContent('#main')));
   await o.page.evaluate(()=>{S.hp={tab:'tq',m:CM,st:'',q:'',gq:'',gm:CM};go('hp');render()});await o.page.waitForSelector('#main table');
-  ok('Văn phòng: Học phí học sinh có nhập tay học phí và phí dư',!!(await o.page.$('#main input[data-c="hpv"]'))&&!!(await o.page.$('#main input[data-c="surv"]')));
+  ok('Văn phòng: Học phí học sinh có ô nhập phí dư, học phí tháng cố định',!(await o.page.$('#main input[data-c="hpv"]'))&&!!(await o.page.$('#main input[data-c="surv"]')));
   await o.b.close()}
  {const o=await open();await login(o.page,'ph');await o.page.evaluate(()=>{go('hp');render()});await o.page.waitForTimeout(200);
   const t=await o.page.textContent('#main');
