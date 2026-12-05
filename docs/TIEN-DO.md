@@ -121,3 +121,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Điểm danh: cột GV phụ trách ghi gọn (1-1: Hồng Loan, Kim Anh; bán trú: Ni + Linh + Sun) và có trong Excel điểm danh (`z96`).
 - Học phí học sinh: cột "Phí tính theo lịch" cố định (không ô nhập); ô tích "HP đóng đã gồm ngày lễ" nằm dưới "Đã thu" (`z67`, `z90`).
 - Phiếu thu PDF/ảnh: chọn tài khoản nhận tiền (cũ VietinBank mặc định, mới PVcomBank) cho mã QR và thông tin chuyển khoản (`z76`).
+- Học phí: ô tích "HP đóng đã gồm ngày lễ" hiện mọi tháng; đã tích thì phiếu thu tháng sau luôn có phí dư ngày lễ, kể cả khi hóa đơn đã lập đúng số (`z90`, `z67`).
