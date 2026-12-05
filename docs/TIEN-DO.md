@@ -119,3 +119,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Đổi lịch 1-1 từ một ngày bất kỳ: ca hằng tuần có ngày áp dụng (`from`, `to`); đổi thứ/giờ từ ngày X thì ca cũ dừng ngày X-1, ca mới bắt đầu ngày X (điểm danh, học phí, lương trước X giữ nguyên); nút "Đổi từ ngày…", "Dừng ca từ ngày…". Học phí → báo học phí phát sinh (số buổi, số tiền, nội dung gửi phụ huynh, lập hóa đơn bổ sung) (`z95-doi-lich-tu-ngay-phi-phat-sinh`).
 - Điểm danh: thêm cột GV phụ trách ở Điểm danh theo ngày (bảng 1-1 và bán trú) và Bảng chấm công học sinh (`z96-diem-danh-cot-gv`).
 - Điểm danh: cột GV phụ trách ghi gọn (1-1: Hồng Loan, Kim Anh; bán trú: Ni + Linh + Sun) và có trong Excel điểm danh (`z96`).
+- Học phí học sinh: cột "Phí tính theo lịch" cố định (không ô nhập); ô tích "HP đóng đã gồm ngày lễ" nằm dưới "Đã thu" (`z67`, `z90`).
