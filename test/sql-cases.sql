@@ -312,6 +312,18 @@ select t.as_user('00000000-0000-0000-0000-000000000006','ql@gb.vn');
 do $$ begin
   begin insert into public.records(collection,id,data) values ('atb','2026-11-05|l1|hs01','"nv07"'); raise exception 'FAIL ql ghi người chấm tháng đã khóa'; exception when insufficient_privilege then raise notice 'PASS ql không ghi được người chấm tháng đã khóa'; end;
 end $$;
+-- công nhân sự (ts) cùng khóa: ql không ghi, sửa, xóa được tháng đã chốt; tháng khác và tt, vp vẫn ghi được
+select t.as_user('00000000-0000-0000-0000-000000000007','vp@gb.vn');
+insert into public.records(collection,id,data) values ('ts','nv04|2026-11-10','{"i":"07:15","o":"17:00"}');
+select t.as_user('00000000-0000-0000-0000-000000000006','ql@gb.vn');
+do $$ begin
+  begin insert into public.records(collection,id,data) values ('ts','nv04|2026-11-11','{"i":"07:15","o":"17:00"}'); raise exception 'FAIL ql thêm công tháng đã khóa'; exception when insufficient_privilege then raise notice 'PASS ql không thêm được công tháng đã khóa'; end;
+  begin update public.records set data='{"i":"08:00","o":"17:00"}' where collection='ts' and id='nv04|2026-11-10'; if found then raise exception 'FAIL ql sửa công tháng đã khóa'; end if; raise notice 'PASS ql không sửa được công tháng đã khóa'; end;
+  begin delete from public.records where collection='ts' and id='nv04|2026-11-10'; if found then raise exception 'FAIL ql xóa công tháng đã khóa'; end if; raise notice 'PASS ql không xóa được công tháng đã khóa'; end;
+end $$;
+insert into public.records(collection,id,data) values ('ts','nv04|2026-12-02','{"i":"07:15","o":"17:00"}');
+select t.chk('ql vẫn ghi được công tháng khác', (select count(*) from public.records where collection='ts' and id like '%|2026-12%'), 1);
+select t.chk('công tháng đã khóa còn nguyên', (select count(*) from public.records where collection='ts' and id='nv04|2026-11-10' and data->>'i'='07:15'), 1);
 select t.as_user('00000000-0000-0000-0000-000000000001','tt@gb.vn');
 update public.records set data='"p"' where collection='att' and id='2026-11-03|l1|hs01';
 select t.chk('tt vẫn sửa được điểm danh tháng đã khóa', (select count(*) from public.records where collection='att' and data='"p"'::jsonb), 1);
@@ -320,6 +332,6 @@ select t.as_user('00000000-0000-0000-0000-000000000002','gv@gb.vn');
 update public.records set data='"kp"' where collection='att' and id='2026-11-03|l1|hs01';
 select t.chk('tt mở khóa thì gv sửa lại được', (select count(*) from public.records where collection='att' and data='"kp"'::jsonb), 1);
 select t.as_user('00000000-0000-0000-0000-000000000001','tt@gb.vn');
-delete from public.records where collection in ('att','atn','atb','alk','alr');
+delete from public.records where collection in ('att','atn','atb','alk','alr','ts');
 select t.chk('tt dọn dữ liệu thử khóa chấm công', (select count(*) from public.records where collection in ('att','alk','alr')), 0);
 reset role;

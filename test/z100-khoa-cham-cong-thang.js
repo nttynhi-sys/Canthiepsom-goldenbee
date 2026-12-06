@@ -30,6 +30,18 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
  await as('ql');
  ok('ql không sửa được điểm danh tháng đã khóa',(await ev(d=>canEditAtt(d),D.d))===false);
  ok('ql thấy Đề nghị mở khóa',/data-a="alkreq"/.test(await ev(m=>alkBar(m),D.m)));
+ /* 3b. công nhân sự cùng khóa */
+ const sid2=await ev(d=>{const x=DB.staff.find(s=>s.st==='dang'&&needCC(s)&&!DB.ts[s.id+'|'+d]);return x&&x.id},D.d);
+ ok('có nhân sự cần chấm công để thử',!!sid2);
+ ok('ql: tsOk sai ở tháng đã khóa, đúng ở tháng khác',(await ev(([d,o])=>tsOk(d)||!tsOk(o),[D.d,other]))===false);
+ ok('ql không chấm công (ccMark) được tháng đã khóa',(await ev(([i,d])=>{const r=ccMark(i,d);return r&&!!DB.ts[i+'|'+d]},[sid2,D.d]))===false);
+ ok('ql thấy Đề nghị mở khóa ở trang Chấm công',await ev(()=>{S.cc=Object.assign({tab:'bang'},S.cc);S.cc.m=alkOf(CM)?CM:S.cc.m;return true}));
+ await ev(([i,d])=>{S.modal={t:'tsl',id:i,d};FORM.tslf(Object.assign(document.createElement('form'),{innerHTML:'<input name="l" value="full"><input name="lk" value="">'}))},[sid2,D.d]);
+ ok('ql không chấm nghỉ (tslf) được tháng đã khóa',!(await ev(([i,d])=>!!DB.ts[i+'|'+d],[sid2,D.d])));
+ await as('tt');
+ ok('tt vẫn chấm công được tháng đã khóa',await ev(([i,d])=>{ACT.ccon(i+'|'+d);return !!DB.ts[i+'|'+d]},[sid2,D.d]));
+ await ev(([i,d])=>{delete DB.ts[i+'|'+d]},[sid2,D.d]);
+ await as('ql');
  /* 4. gv gửi đề nghị */
  await as('gv');
  await ev(m=>{ACT.alkreq(m);render()},D.m);
