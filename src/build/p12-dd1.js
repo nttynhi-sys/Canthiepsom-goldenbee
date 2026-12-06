@@ -94,7 +94,7 @@ MODALS.sc=()=>{const m=S.modal,k=kidBy(m.id),xs=sched(k,m.d.slice(0,7)).filter(x
 
 /* --- thêm bé bán trú học đột xuất vào ngày đang xem (ví dụ thứ Bảy) --- */
 ACT.bxopen=()=>{const d=S.dd.date;if(!canEditAtt(d)||dow(d)===0||isClosed(d)){toast('Không thêm được học đột xuất vào ngày này');return false}S.modal={t:'bxa',d}};
-const bxPool=d=>myKids().filter(k=>k.st==='dang'&&k.gr&&!btHas(k,dow(d))&&!bxOn(k,d)).sort((a,b)=>a.n<b.n?-1:1);
+const bxPool=d=>myKids().filter(k=>k.st==='dang'&&k.gr&&!btHasOn(k,d)&&!bxOn(k,d)).sort((a,b)=>a.n<b.n?-1:1);
 MODALS.bxa=()=>{const d=S.modal.d,ks=bxPool(d),nm=mLow(sm(d.slice(0,7),1));
  return mdl('Thêm bé học đột xuất · '+DAYN[dow(d)]+' '+vd(d),ks.length?`<form id="bxf" class="f"><p class="mu sm" style="margin-bottom:8px">Dành cho bé bán trú xin học thêm một ngày ngoài lịch của bé. Sau khi thêm, bé xuất hiện ở bảng điểm danh ngày này để ghi có mặt hoặc nghỉ. ${canMoney()?'Học phí ngày học đột xuất được cộng vào học phí '+nm+' (bé nghỉ có phép, Trung tâm nghỉ hoặc nhập viện thì không tính).':'Học phí ngày học đột xuất do Văn phòng tính vào tháng sau.'}</p>
  <div><label for="bx-k">Bé</label><select id="bx-k" name="k">${ks.map(k=>`<option value="${esc(k.id)}">${esc(k.n)} · ${esc(kcode(k))}</option>`).join('')}</select></div>
@@ -102,7 +102,7 @@ MODALS.bxa=()=>{const d=S.modal.d,ks=bxPool(d),nm=mLow(sm(d.slice(0,7),1));
  <div><label for="bx-n">Ghi chú (tùy chọn)</label><input id="bx-n" name="n" maxlength="120" placeholder="Ví dụ: phụ huynh xin học thêm thứ Bảy"></div>
  <div class="acts" style="justify-content:flex-end"><button class="btn" type="button" data-a="mx">Hủy</button><button class="btn p" type="submit">Thêm vào điểm danh</button></div></form>`:'<p class="empty">Không còn bé bán trú nào để thêm vào ngày này (bé đã có lịch học ngày này hoặc không thuộc nhóm của bạn).</p>')};
 FORM.bxf=f=>{const d=S.modal&&S.modal.d,e=f.elements,k=kidBy(e.k.value);
- if(!d||!k||!canEditAtt(d)||!canKid(k.id)||dow(d)===0||isClosed(d)||!k.gr||k.st!=='dang'||btHas(k,dow(d))||bxOn(k,d)){toast('Không thêm được bé này vào ngày học đột xuất');return false}
+ if(!d||!k||!canEditAtt(d)||!canKid(k.id)||dow(d)===0||isClosed(d)||!k.gr||k.st!=='dang'||btHasOn(k,d)||bxOn(k,d)){toast('Không thêm được bé này vào ngày học đột xuất');return false}
  const raw=e.a&&String(e.a.value).trim()!==''?+e.a.value:null;if(raw!==null&&!(isFinite(raw)&&raw>=0)){toast('Học phí không hợp lệ');return false}
  const r={id:'bx'+uid(),hs:k.id,d,gr:k.gr,n:e.n.value.trim().slice(0,120),by:U.id,at:TODAY};if(raw!==null)r.a=Math.round(raw);
  (DB.bx=DB.bx||[]).push(r);S.modal=null;toast('Đã thêm '+given(k.n)+' học đột xuất '+vd(d)+(canMoney()?'. Học phí '+fmt(bxAmt(k,r))+' cộng vào học phí '+mLow(sm(d.slice(0,7),1)):''))};
