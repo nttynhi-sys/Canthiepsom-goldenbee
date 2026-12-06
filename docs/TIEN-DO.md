@@ -124,3 +124,5 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Học phí: ô tích "HP đóng đã gồm ngày lễ" hiện mọi tháng; đã tích thì phiếu thu tháng sau luôn có phí dư ngày lễ, kể cả khi hóa đơn đã lập đúng số (`z90`, `z67`).
 - Học phí: tab "Đã đóng / Chưa đóng" liệt kê trẻ đã đóng, tổng đã đóng, trẻ chưa đóng, tổng cần đóng theo tháng, có Excel (`z97`).
 - Đổi ngày bán trú từ một ngày bất kỳ (lịch sử `k.bth`, đọc theo ngày bằng `btOn`/`btHasOn`), học phí và điểm danh tính đúng theo ngày (`z98`).
+
+- Ca 1-1 đã đổi/dừng từ ngày: ngày cũ chưa ghi không hiện dấu ? (settle, ccOneRows); test z99.

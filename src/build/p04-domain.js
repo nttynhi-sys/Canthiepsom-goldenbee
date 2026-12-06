@@ -56,6 +56,7 @@ const lOn=(l,d)=>(!l.from||d>=l.from)&&(!l.to||d<=l.to);
 const lWk=(l,w,d)=>l.type==='11'&&l.day===w&&lOn(l,d);
 const lCur=l=>l.type!=='11'||!l.to||l.to>=TODAY;
 const lOv=(a,b)=>(!a.to||!b.from||a.to>=b.from)&&(!b.to||!a.from||b.to>=a.from);
+const lEnded=id=>{const l=DB.lich.find(x=>x.id===id);return !!(l&&l.type==='11'&&l.to)};
 const kLs=id=>{const ls=DB.lich.filter(l=>l.type==='11'&&l.hs===id),a=ls.filter(l=>lOn(l,TODAY));return a.length?a:ls.filter(lCur)};
 function incIdW(k,w,d){if(!k||!(d?btHasOn(k,d):btHas(k,w)))return '';let b=null;DB.lich.forEach(l=>{if(l.type==='11'&&l.hs===k.id&&l.day===w&&(!d||lOn(l,d))&&(!b||l.slot<b.slot))b=l});return b?b.id:''}
 const incSession=(k,d)=>incIdW(k,dow(d),d);
@@ -127,8 +128,9 @@ function settle(k,m){
    else if(code){r.buX++;put(x.d,CL[code]);r[code]++}
    else if(x.d<WD){r.none++;put(x.d,'?')}
    continue}
-  if(x.kind==='11'){if(x.inc){r.planInc++;const c1=DB.att[x.d+'|'+x.sid+'|'+k.id];if(c1)r.c11[x.d]=CL[c1]||'?';else if(x.d<WD)r.c11[x.d]='?';continue}r.plan++}else r.planBt++;   /* ca 1-1 trong gói bán trú tính theo ngày bán trú, không tính riêng */
-  if(!code){if(x.d<WD){r.none++;put(x.d,'?')}continue}
+  const endd=x.kind==='11'&&!code&&lEnded(x.sid);   /* ca đã đổi/dừng từ ngày sau: ngày cũ chưa ghi không hiện "?" */
+  if(x.kind==='11'){if(x.inc){r.planInc++;const c1=DB.att[x.d+'|'+x.sid+'|'+k.id];if(c1)r.c11[x.d]=CL[c1]||'?';else if(x.d<WD&&!endd)r.c11[x.d]='?';continue}r.plan++}else r.planBt++;   /* ca 1-1 trong gói bán trú tính theo ngày bán trú, không tính riêng */
+  if(!code){if(x.d<WD&&!endd){r.none++;put(x.d,'?')}continue}
   put(x.d,CL[code]);r[code]++;
   if(code==='cm')continue;
   const o=feeOf(k,x.kind,x.d,x.sid,code,m);

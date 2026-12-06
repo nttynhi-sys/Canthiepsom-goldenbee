@@ -147,6 +147,7 @@ function ccOneRows(m){const out=[];
  for(const d of mDates(m)){if(isClosed(d)||!isSch(d))continue;const w=dow(d);
   DB.lich.forEach(l=>{if(!(lWk(l,w,d)||(l.type==='bu'&&l.date===d)))return;const k=kidBy(l.hs);if(!k||k.st!=='dang')return;
    const sb=subOf(d,l.id),code=DB.att[attKey(d,l.id,l.hs)]||'';
+   if(!code&&l.type==='11'&&l.to)return;   /* ca đã đổi/dừng từ ngày sau: ngày cũ chưa ghi không tính là chưa điểm danh */
    out.push({l,k,d,g:effGv(l,d),og:l.gv,sb,code,kind:l.type,slot:effSlot(l,d),st:code||(d<=TODAY?'chua':'sap'),...ccMk(k,l,d,code)})})}
  return out}
 function ccOneStat(gv,m,rows){rows=rows||ccOneRows(m);const pc=gvPct(),mine=rows.filter(r=>r.g===gv),given=rows.filter(r=>r.og===gv&&r.g!==gv),by={},bySub={};
