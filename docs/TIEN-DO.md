@@ -126,3 +126,5 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Đổi ngày bán trú từ một ngày bất kỳ (lịch sử `k.bth`, đọc theo ngày bằng `btOn`/`btHasOn`), học phí và điểm danh tính đúng theo ngày (`z98`).
 
 - Ca 1-1 đã đổi/dừng từ ngày: ngày cũ chưa ghi không hiện dấu ? (settle, ccOneRows); test z99.
+
+- Khóa chấm công tháng (alk) và đề nghị mở khóa (alr): tt, vp chốt; gv, ql không sửa điểm danh tháng đã khóa (UI + RLS private.att_ok); migration 20261206120000; khóa mở rộng sang công nhân sự `ts` cho ql (migration 20261206130000); test z100.

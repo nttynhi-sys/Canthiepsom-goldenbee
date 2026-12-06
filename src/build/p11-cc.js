@@ -17,15 +17,15 @@ const lrDays=l=>{let n=0;for(let d=l.f;d<=l.t;d=addD(d,1))if(isW(d))n++;return n
 VIEWS.cc=()=>{const c=S.cc=Object.assign({tab:'hn',m:CM},S.cc),pend=DB.lr.filter(l=>l.s==='cho').length;
  const tabs=seesAll()?[['hn','Hôm nay'],['bang','Bảng công tháng'],['m11','Chấm công 1-1'],['don','Đơn nghỉ phép'+(pend?' ('+pend+')':'')]]:[['hn','Chấm công của tôi']].concat(isGV()?[['m11','Chấm công 1-1 của tôi']]:[],[['don','Đơn nghỉ phép của tôi']]);
  if(!tabs.some(t=>t[0]===c.tab))c.tab='hn';
- return head(isGV()?'Chấm công của tôi':'Chấm công',isGV()?'Quản lý chấm công cho giáo viên làm giờ cố định; giáo viên trả theo ca không cần chấm công':'Quản lý chấm công cho nhân sự làm giờ cố định; nhân sự trả theo ca 1-1 không cần chấm công',c.tab==='don'?'<button class="btn p" data-a="lrnew">Tạo đơn nghỉ</button>':canLeaveMark()&&seesAll()?'<button class="btn p" data-a="tsm">Chấm nghỉ nhiều ngày</button>':'')+tabsH(tabs,c.tab,'cctab')+(c.tab==='hn'?ccToday():c.tab==='bang'?ccGrid():c.tab==='m11'?cc11():ccLeave())};
+ return head(isGV()?'Chấm công của tôi':'Chấm công',isGV()?'Quản lý chấm công cho giáo viên làm giờ cố định; giáo viên trả theo ca không cần chấm công':'Quản lý chấm công cho nhân sự làm giờ cố định; nhân sự trả theo ca 1-1 không cần chấm công',c.tab==='don'?'<button class="btn p" data-a="lrnew">Tạo đơn nghỉ</button>':canLeaveMark()&&seesAll()?'<button class="btn p" data-a="tsm">Chấm nghỉ nhiều ngày</button>':'')+tabsH(tabs,c.tab,'cctab')+(c.tab==='hn'?ccToday():c.tab==='bang'?alkBar(c.m)+ccGrid():c.tab==='m11'?cc11():ccLeave())};
 ACT.cctab=v=>{S.cc.tab=v};
 ACT.ccm=v=>{S.cc.m=sm(S.cc.m,+v)};
-ACT.ci=()=>{if(!selfCC())return false;const k=U.id+'|'+WD,r=DB.ts[k]||(DB.ts[k]={i:'',o:''});if(!r.i){r.i=hm();toast('Đã chấm công vào lúc '+r.i)}else if(!r.o){r.o=hm();toast('Đã chấm công ra lúc '+r.o)}};
+ACT.ci=()=>{if(!selfCC()||!tsOk(WD))return false;const k=U.id+'|'+WD,r=DB.ts[k]||(DB.ts[k]={i:'',o:''});if(!r.i){r.i=hm();toast('Đã chấm công vào lúc '+r.i)}else if(!r.o){r.o=hm();toast('Đã chấm công ra lúc '+r.o)}};
 function ccMe(){const me=stBy(U.id),t=DB.ts[U.id+'|'+WD],st=tsSt(U.id,WD);
  if(!needCC(me))return`<div class="card"><h2>Chấm công</h2><p>Bạn được trả lương theo ca 1-1 nên <b>không cần chấm công</b>. Tiền công tính theo số ca bạn đã dạy và điểm danh của bé.</p></div>`;
  if(!selfCC())return`<div class="card"><h2>Chấm công ngày ${DAYN[dow(WD)]} ${vd(WD)}</h2><p>${st==='leave'||st==='kl'?'Hôm nay bạn nghỉ'+(tsLv(U.id,WD)?' (Quản lý đã chấm công nghỉ cả ngày).':' phép đã được duyệt.'):st==='half'||st==='halfkl'?'Hôm nay bạn nghỉ nửa ngày ('+(tsLv(U.id,WD).l==='am'?'buổi sáng, làm từ '+CC_PM_START:'buổi chiều, làm đến '+CC_AM_END)+').':t&&t.i?'Quản lý đã chấm công: vào lúc <b>'+t.i+'</b>'+(st==='late'?' '+tg('Đi muộn','wa'):'')+(t.o?', ra lúc <b>'+t.o+'</b>':''):'Quản lý chưa chấm công cho bạn.'}</p><p class="sm mu" style="margin-top:8px">Giáo viên làm giờ cố định không tự chấm công. Quản lý hoặc Trưởng Trung tâm chấm công cho bạn mỗi ngày; nếu thấy sai, hãy báo Quản lý. Đi muộn nếu vào sau ${DB.cfg.lateAfter}.</p></div>`;
  return`<div class="card"><h2>Chấm công ngày ${DAYN[dow(WD)]} ${vd(WD)}</h2><p>${t&&t.i?'Vào lúc <b>'+t.i+'</b>'+(st==='late'?' '+tg('Đi muộn','wa'):''):'Bạn chưa chấm công vào.'}${t&&t.o?', ra lúc <b>'+t.o+'</b>':''}</p><div class="acts" style="margin-top:10px"><button class="btn y" data-a="ci" ${t&&t.o?'disabled':''}>${t&&t.i?'Chấm công ra':'Chấm công vào'}</button></div><p class="sm mu" style="margin-top:8px">Quy định: vào sau ${DB.cfg.lateAfter} tính là đi muộn. ${WD!==TODAY?'Hôm nay là ngày nghỉ nên hệ thống ghi vào ngày làm việc gần nhất.':''}</p></div>`}
-function ccToday(){let h=ccMe();
+function ccToday(){let h=alkBar(ccDay().slice(0,7))+ccMe();
  if(seesAll())h+=ccRoster();
  else if(needCC(stBy(U.id)))h+=ccMine(S.cc.m);
  return h}
@@ -41,7 +41,8 @@ function ccRoster(){const d=ccDay(),st=ccStaff(),cnt={},skip=DB.staff.filter(s=>
  +`<p class="sm mu" style="margin-top:8px">${isLead()?`Nút "Có mặt" ghi giờ vào ${ccIn()} và giờ ra ${ccOut()} (hôm nay chưa đến giờ ra thì chỉ ghi giờ vào). Nhân sự đi muộn hoặc về sớm thì bấm "Sửa giờ"; nhân sự nghỉ cả ngày hoặc nửa ngày thì bấm "Nghỉ". Đổi giờ mặc định ở Nhân sự, Cài đặt.`:'Chỉ xem, việc chấm công do Quản lý hoặc Trưởng Trung tâm thực hiện.'}</p>`
  +(skip.length?`<p class="sm mu" style="margin-top:6px">Không cần chấm công (trả lương theo ca 1-1): ${skip.map(s=>esc(s.n)).join(', ')}.</p>`:'')+`</div>`}
 /* ghi có mặt đủ giờ cho một người trong ngày d; chỉ khi ngày đó còn trống (chưa chấm hoặc vắng) */
-function ccMark(id,d){const s=stBy(id);if(!s||!needCC(s)||d>TODAY)return false;const k=tsSt(id,d);if(k!=='chua'&&k!=='abs')return false;
+const tsOk=d=>!(isQL()&&attLocked(d));
+function ccMark(id,d){const s=stBy(id);if(!s||!needCC(s)||d>TODAY||!tsOk(d))return false;const k=tsSt(id,d);if(k!=='chua'&&k!=='abs')return false;
  const now=hm();DB.ts[id+'|'+d]={i:d===TODAY&&now<ccIn()?now:ccIn(),o:d<TODAY||now>=ccOut()?ccOut():''};return true}
 CHG.ccdate=v=>{if(!v||v>TODAY)return false;S.cc.d=v};
 ACT.ccon=v=>{if(!isLead())return false;const [id,d]=v.split('|');if(!ccMark(id,d))return false;toast('Đã chấm công cho '+sn(id))};
@@ -58,7 +59,7 @@ ACT.ccxl=()=>{const m=S.cc.m,ds=mDates(m).filter(isW),R1=ccOneRows(m);exportXLSX
 ACT.tsedit=v=>{const [id,d]=v.split('|');if(!needCC(stBy(id)))return false;if(tsLv(id,d)&&canLeaveMark()){S.modal={t:'tsl',id,d};return}if(!isLead()||d>TODAY)return false;S.modal={t:'tse',id,d}};
 MODALS.tse=()=>{const m=S.modal,t=DB.ts[m.id+'|'+m.d]||{i:'',o:''};
  return mdl('Chấm công '+sn(m.id),`<form id="tsef" class="f"><p class="mu sm">${DAYN[dow(m.d)]} ${vd(m.d)}</p><div class="f2"><div><label for="ts-i">Giờ vào</label><input id="ts-i" name="i" type="time" value="${t.i}"></div><div><label for="ts-o">Giờ ra</label><input id="ts-o" name="o" type="time" value="${t.o}"></div></div><div class="acts" style="justify-content:flex-end"><button class="btn no" type="button" data-a="tsclr">Xóa chấm công</button><button class="btn" type="button" data-a="mx">Hủy</button><button class="btn p" type="submit">Lưu</button></div></form>`)};
-FORM.tsef=f=>{if(!isLead())return false;const m=S.modal,i=f.elements.i.value,o=f.elements.o.value;if(!i&&!o)delete DB.ts[m.id+'|'+m.d];else DB.ts[m.id+'|'+m.d]={i,o};S.modal=null;toast('Đã cập nhật chấm công')};
+FORM.tsef=f=>{if(!isLead())return false;const m=S.modal;if(!tsOk(m.d)){m.err='Tháng đã chốt chấm công, cần Trưởng Trung tâm hoặc Văn phòng mở khóa.';return}const i=f.elements.i.value,o=f.elements.o.value;if(!i&&!o)delete DB.ts[m.id+'|'+m.d];else DB.ts[m.id+'|'+m.d]={i,o};S.modal=null;toast('Đã cập nhật chấm công')};
 ACT.tsclr=()=>{if(!isLead())return false;delete DB.ts[S.modal.id+'|'+S.modal.d];S.modal=null;toast('Đã xóa chấm công')};
 /* --- chấm công nghỉ cả ngày, nửa ngày --- */
 /* bản ghi chấm công nghỉ: ngày đã qua ghi đủ giờ làm của nửa ngày còn lại, hôm nay ghi theo giờ hiện tại, ngày sắp tới chưa có giờ */
@@ -96,15 +97,16 @@ function tsmRun(clear){const m=S.modal;if(!canLeaveMark())return false;
  const days=tsmDays(m);if(days===false){m.err='Khoảng ngày quá dài, tối đa '+TSM_MAX+' ngày mỗi lần.';return}
  if(days===null){m.err='Ngày kết thúc phải sau hoặc cùng ngày bắt đầu.';return}
  if(!days.length){m.err='Khoảng ngày đã chọn không có ngày làm việc nào.';return}
- let ok=0,closed=0,lr=0,pres=0,none=0;
+ let ok=0,closed=0,lr=0,pres=0,none=0,lk=0;
  m.ids.forEach(id=>{const s=stBy(id);if(!s||!needCC(s))return;days.forEach(d=>{
   if(isClosed(d)){closed++;return}
+  if(!tsOk(d)){lk++;return}
   const k=id+'|'+d,r=DB.ts[k];
   if(clear){if(r&&r.l){delete DB.ts[k];ok++}else none++;return}
   if(DB.lr.some(x=>x.st===id&&x.s==='duyet'&&x.f<=d&&d<=x.t)){lr++;return}
   if(r&&!r.l&&(r.i||r.o)){pres++;return}
   DB.ts[k]=tsRec(m.l,!!m.lk,d);ok++})});
- if(!ok){m.err=clear?'Không có ngày nào đã chấm nghỉ trong khoảng này.':'Không chấm được ngày nào'+(pres||lr||closed?': '+[pres?pres+' lượt đã chấm có mặt':'',lr?lr+' lượt đã có đơn nghỉ duyệt':'',closed?closed+' lượt Trung tâm nghỉ':''].filter(Boolean).join(', '):'')+'.';return}
+ if(!ok){m.err=clear?'Không có ngày nào đã chấm nghỉ trong khoảng này.':'Không chấm được ngày nào'+(pres||lr||closed?': '+[pres?pres+' lượt đã chấm có mặt':'',lr?lr+' lượt đã có đơn nghỉ duyệt':'',closed?closed+' lượt Trung tâm nghỉ':'',lk?lk+' lượt thuộc tháng đã chốt công':''].filter(Boolean).join(', '):'')+'.';return}
  S.modal=null;toast((clear?'Đã bỏ nghỉ ':'Đã chấm nghỉ ')+ok+' lượt (nhân sự × ngày)'+(clear?'':(pres||lr||closed?'. Bỏ qua: '+[pres?pres+' đã chấm có mặt':'',lr?lr+' đã có đơn nghỉ duyệt':'',closed?closed+' Trung tâm nghỉ':''].filter(Boolean).join(', '):'')))}
 FORM.tsmf=f=>tsmRun(false);
 ACT.tsmclr=()=>tsmRun(true);
@@ -115,17 +117,17 @@ MODALS.tsl=()=>{const m=S.modal,s=stBy(m.id);if(!s||!canLeaveMark()){S.modal=nul
  <div><label for="tl-k">Loại nghỉ</label><select id="tl-k" name="lk">${opts([['','Nghỉ có phép (hưởng lương)'],['1','Nghỉ không lương']],cur&&cur.lk?'1':'')}</select></div>
  <p class="sm mu" style="margin:0">Nghỉ có phép: cả ngày hưởng đủ công, nửa ngày vẫn hưởng đủ công của ngày đó. Nghỉ không lương: cả ngày không tính công, nửa ngày tính nửa công. Các buổi 1-1 rơi vào giờ nghỉ cần phân giáo viên dạy thay ở mục Dạy thay.</p>
  <div class="acts" style="justify-content:flex-end">${cur?'<button class="btn no" type="button" data-a="tslclr">Bỏ nghỉ</button>':''}<button class="btn" type="button" data-a="mx">Hủy</button><button class="btn p" type="submit">Lưu</button></div></form>`)};
-FORM.tslf=f=>{if(!canLeaveMark())return false;const m=S.modal,s=stBy(m.id);if(!s||!needCC(s))return false;
+FORM.tslf=f=>{if(!canLeaveMark())return false;const m=S.modal,s=stBy(m.id);if(!s||!needCC(s))return false;if(!tsOk(m.d)){m.err='Tháng đã chốt chấm công, cần Trưởng Trung tâm hoặc Văn phòng mở khóa.';return}
  const l=f.elements.l.value,r=tsRec(l,f.elements.lk.value==='1',m.d);
  DB.ts[m.id+'|'+m.d]=r;S.modal=null;toast('Đã chấm công '+LVT[l].toLowerCase()+' cho '+given(s.n))};
-ACT.tslclr=()=>{if(!canLeaveMark())return false;delete DB.ts[S.modal.id+'|'+S.modal.d];S.modal=null;toast('Đã bỏ nghỉ, chấm công lại cho ngày này')};
+ACT.tslclr=()=>{if(!canLeaveMark()||!tsOk(S.modal.d))return false;delete DB.ts[S.modal.id+'|'+S.modal.d];S.modal=null;toast('Đã bỏ nghỉ, chấm công lại cho ngày này')};
 /* --- đơn nghỉ phép --- */
 function ccLeave(){const rows=DB.lr.filter(l=>seesAll()||l.st===U.id).sort((a,b)=>a.s===b.s?(a.f<b.f?1:-1):a.s==='cho'?-1:1);
  return`<div class="card">`+tbl(['Nhân viên','Loại','Thời gian','Số ngày','Lý do','Trạng thái',''],rows.map(l=>`<tr><td><b>${esc(sn(l.st))}</b></td><td>${LRT[l.type]}</td><td class="nw">${vdm(l.f)}${l.t!==l.f?' đến '+vdm(l.t):''}</td><td>${lrDays(l)}</td><td>${esc(l.why)}</td><td>${tg(LRS[l.s][0],LRS[l.s][1])}</td><td class="nw">${l.s==='cho'&&isLead()?`<button class="btn s p" data-a="lrok" data-v="${l.id}">Duyệt</button> <button class="btn s no" data-a="lrno" data-v="${l.id}">Từ chối</button>`:l.s==='cho'&&l.st===U.id?`<button class="btn s no" data-a="lrdel" data-v="${l.id}">Hủy đơn</button>`:''}</td></tr>`).join(''),'Chưa có đơn nghỉ nào.')+`<p class="note sm" style="margin-top:10px">Khi duyệt đơn nghỉ của giáo viên, các buổi 1-1 rơi vào thời gian nghỉ tự động được ghi "Trung tâm/GV nghỉ" và tạo yêu cầu học bù cho từng bé.${feeTx(' Nếu gia đình không nhận học bù, trung tâm hoàn phí buổi đó theo quy định.')}</p></div>`}
 function applyLeave(l){let n=0;
  for(let d=l.f;d<=l.t;d=addD(d,1)){if(!isSch(d))continue;   /* cả Chủ nhật có ca của giáo viên nghỉ */
   DB.lich.forEach(x=>{if(x.gv===l.st&&!subOf(d,x.id)&&(lWk(x,dow(d),d)||(x.type==='bu'&&x.date===d))){   /* buổi đã có người dạy thay thì không ghi GV nghỉ */const key=d+'|'+x.id+'|'+x.hs;
-   if(!DB.att[key]){DB.att[key]='tt';n++;if(x.type==='11'&&!DB.mk.some(r=>r.hs===x.hs&&r.from.d===d&&r.from.sid===x.id))DB.mk.push({id:'mk'+uid(),hs:x.hs,from:{d,sid:x.id,kind:'11',slot:x.slot},by:'gv',why:'Giáo viên nghỉ phép',s:'dk',props:[],pick:null,log:[{at:TODAY,by:'tt',tx:'Tạo tự động khi duyệt đơn nghỉ của giáo viên'}]})}}})}
+   if(!DB.att[key]&&attOk(d)){DB.att[key]='tt';n++;if(x.type==='11'&&!DB.mk.some(r=>r.hs===x.hs&&r.from.d===d&&r.from.sid===x.id))DB.mk.push({id:'mk'+uid(),hs:x.hs,from:{d,sid:x.id,kind:'11',slot:x.slot},by:'gv',why:'Giáo viên nghỉ phép',s:'dk',props:[],pick:null,log:[{at:TODAY,by:'tt',tx:'Tạo tự động khi duyệt đơn nghỉ của giáo viên'}]})}}})}
  return n}
 ACT.lrok=v=>{if(!isLead())return false;const l=DB.lr.find(x=>x.id===v);if(!l)return;l.s='duyet';const n=applyLeave(l);toast(n?'Đã duyệt. '+n+' buổi học được ghi nhận Trung tâm/GV nghỉ':'Đã duyệt đơn nghỉ')};
 ACT.lrno=v=>{if(!isLead())return false;const l=DB.lr.find(x=>x.id===v);if(l){l.s='tuchoi';toast('Đã từ chối đơn')}};

@@ -280,3 +280,58 @@ delete from public.records where collection in ('vio','ts');
 delete from public.money_records where collection='vam';
 select t.chk('tt dọn dữ liệu thử vi phạm', (select count(*) from public.records where collection in ('vio','ts')), 0);
 reset role;
+
+-- Khóa chấm công tháng (alk): chỉ tt, vp chốt; khi đã chốt, gv và ql không ghi, sửa, xóa được att, atn, atb của tháng đó; tháng khác vẫn ghi được; tt, vp không bị chặn.
+reset role;
+set role authenticated;
+select t.as_user('00000000-0000-0000-0000-000000000002','gv@gb.vn');
+insert into public.records(collection,id,data) values ('att','2026-11-03|l1|hs01','"cm"');
+insert into public.records(collection,id,data) values ('alr','al1','{"m":"2026-11","by":"nv04","s":"cho"}');
+select t.chk('gv ghi điểm danh khi tháng chưa khóa và gửi được đề nghị', (select count(*) from public.records where collection in ('att','alr')), 2);
+do $$ begin
+  begin insert into public.records(collection,id,data) values ('alk','2026-11','{"by":"nv04"}'); raise exception 'FAIL gv chốt được tháng'; exception when insufficient_privilege then raise notice 'PASS gv không chốt được chấm công tháng'; end;
+end $$;
+select t.as_user('00000000-0000-0000-0000-000000000006','ql@gb.vn');
+do $$ begin
+  begin insert into public.records(collection,id,data) values ('alk','2026-11','{"by":"nv07"}'); raise exception 'FAIL ql chốt được tháng'; exception when insufficient_privilege then raise notice 'PASS ql không chốt được chấm công tháng'; end;
+end $$;
+select t.as_user('00000000-0000-0000-0000-000000000007','vp@gb.vn');
+insert into public.records(collection,id,data) values ('alk','2026-11','{"by":"nv08","at":"2026-12-06"}');
+select t.chk('vp chốt được chấm công tháng', (select count(*) from public.records where collection='alk'), 1);
+select t.as_user('00000000-0000-0000-0000-000000000002','gv@gb.vn');
+do $$ begin
+  begin insert into public.records(collection,id,data) values ('att','2026-11-04|l1|hs01','"cm"'); raise exception 'FAIL gv thêm điểm danh tháng đã khóa'; exception when insufficient_privilege then raise notice 'PASS gv không thêm được điểm danh tháng đã khóa'; end;
+  begin insert into public.records(collection,id,data) values ('atn','2026-11-04|l1|hs01','"ghi chú"'); raise exception 'FAIL gv ghi chú tháng đã khóa'; exception when insufficient_privilege then raise notice 'PASS gv không ghi chú được tháng đã khóa'; end;
+  begin update public.records set data='"p"' where collection='att' and id='2026-11-03|l1|hs01'; if found then raise exception 'FAIL gv sửa điểm danh tháng đã khóa'; end if; raise notice 'PASS gv không sửa được điểm danh tháng đã khóa (0 dòng)'; exception when insufficient_privilege then raise notice 'PASS gv không sửa được điểm danh tháng đã khóa'; end;
+  begin delete from public.records where collection='att' and id='2026-11-03|l1|hs01'; if found then raise exception 'FAIL gv xóa điểm danh tháng đã khóa'; end if; raise notice 'PASS gv không xóa được điểm danh tháng đã khóa'; end;
+end $$;
+select t.chk('điểm danh tháng đã khóa còn nguyên', (select count(*) from public.records where collection='att' and data='"cm"'::jsonb), 1);
+insert into public.records(collection,id,data) values ('att','2026-12-02|l1|hs01','"cm"');
+select t.chk('gv vẫn ghi được điểm danh tháng khác', (select count(*) from public.records where collection='att' and id like '2026-12%'), 1);
+select t.as_user('00000000-0000-0000-0000-000000000006','ql@gb.vn');
+do $$ begin
+  begin insert into public.records(collection,id,data) values ('atb','2026-11-05|l1|hs01','"nv07"'); raise exception 'FAIL ql ghi người chấm tháng đã khóa'; exception when insufficient_privilege then raise notice 'PASS ql không ghi được người chấm tháng đã khóa'; end;
+end $$;
+-- công nhân sự (ts) cùng khóa: ql không ghi, sửa, xóa được tháng đã chốt; tháng khác và tt, vp vẫn ghi được
+select t.as_user('00000000-0000-0000-0000-000000000007','vp@gb.vn');
+insert into public.records(collection,id,data) values ('ts','nv04|2026-11-10','{"i":"07:15","o":"17:00"}');
+select t.as_user('00000000-0000-0000-0000-000000000006','ql@gb.vn');
+do $$ begin
+  begin insert into public.records(collection,id,data) values ('ts','nv04|2026-11-11','{"i":"07:15","o":"17:00"}'); raise exception 'FAIL ql thêm công tháng đã khóa'; exception when insufficient_privilege then raise notice 'PASS ql không thêm được công tháng đã khóa'; end;
+  begin update public.records set data='{"i":"08:00","o":"17:00"}' where collection='ts' and id='nv04|2026-11-10'; if found then raise exception 'FAIL ql sửa công tháng đã khóa'; end if; raise notice 'PASS ql không sửa được công tháng đã khóa'; end;
+  begin delete from public.records where collection='ts' and id='nv04|2026-11-10'; if found then raise exception 'FAIL ql xóa công tháng đã khóa'; end if; raise notice 'PASS ql không xóa được công tháng đã khóa'; end;
+end $$;
+insert into public.records(collection,id,data) values ('ts','nv04|2026-12-02','{"i":"07:15","o":"17:00"}');
+select t.chk('ql vẫn ghi được công tháng khác', (select count(*) from public.records where collection='ts' and id like '%|2026-12%'), 1);
+select t.chk('công tháng đã khóa còn nguyên', (select count(*) from public.records where collection='ts' and id='nv04|2026-11-10' and data->>'i'='07:15'), 1);
+select t.as_user('00000000-0000-0000-0000-000000000001','tt@gb.vn');
+update public.records set data='"p"' where collection='att' and id='2026-11-03|l1|hs01';
+select t.chk('tt vẫn sửa được điểm danh tháng đã khóa', (select count(*) from public.records where collection='att' and data='"p"'::jsonb), 1);
+delete from public.records where collection='alk' and id='2026-11';
+select t.as_user('00000000-0000-0000-0000-000000000002','gv@gb.vn');
+update public.records set data='"kp"' where collection='att' and id='2026-11-03|l1|hs01';
+select t.chk('tt mở khóa thì gv sửa lại được', (select count(*) from public.records where collection='att' and data='"kp"'::jsonb), 1);
+select t.as_user('00000000-0000-0000-0000-000000000001','tt@gb.vn');
+delete from public.records where collection in ('att','atn','atb','alk','alr','ts');
+select t.chk('tt dọn dữ liệu thử khóa chấm công', (select count(*) from public.records where collection in ('att','alk','alr')), 0);
+reset role;

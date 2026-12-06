@@ -144,11 +144,11 @@ function dsApply(l,d,gv,n,slot){
  const prev=subOf(d,l.id);
  DB.sub=(DB.sub||[]).filter(x=>!(x.d===d&&x.sid===l.id));
  const r={id:'sb'+uid(),d,sid:l.id,hs:l.hs,gv,og:l.gv,by:U.id,at:TODAY,n:n||''};if(slot&&slot!==l.slot)r.slot=slot;DB.sub.push(r);
- if(dsLeave(l.gv,d,l.slot)){const key=attKey(d,l.id,l.hs);if(DB.att[key]==='tt')delete DB.att[key];
+ if(dsLeave(l.gv,d,l.slot)){const key=attKey(d,l.id,l.hs);if(DB.att[key]==='tt'&&attOk(d))delete DB.att[key];
   DB.mk.forEach(r=>{if(r.hs===l.hs&&r.from.d===d&&r.from.sid===l.id&&r.why==='Giáo viên nghỉ phép'&&r.s==='dk'&&!(r.props||[]).length){r.s='huy';r.dsub=1;r.log.push({at:TODAY,by:U.id,tx:'Đã phân giáo viên dạy thay, không cần học bù'})}})};return prev}
 function dsUndo(l,d){
  DB.sub=(DB.sub||[]).filter(x=>!(x.d===d&&x.sid===l.id));
- if(dsLeave(l.gv,d,l.slot)){const key=attKey(d,l.id,l.hs);if(!DB.att[key]&&DB.lr.some(x=>x.st===l.gv&&x.s==='duyet'&&x.f<=d&&d<=x.t))DB.att[key]='tt';
+ if(dsLeave(l.gv,d,l.slot)){const key=attKey(d,l.id,l.hs);if(!DB.att[key]&&attOk(d)&&DB.lr.some(x=>x.st===l.gv&&x.s==='duyet'&&x.f<=d&&d<=x.t))DB.att[key]='tt';
   DB.mk.forEach(r=>{if(r.dsub&&r.hs===l.hs&&r.from.d===d&&r.from.sid===l.id&&r.s==='huy'){r.s='dk';delete r.dsub;r.log.push({at:TODAY,by:U.id,tx:'Bỏ dạy thay, mở lại yêu cầu học bù'})}})}}
 FORM.dsaf=f=>{const m=S.modal,l=dsLesson(m.sid),gv=f.elements.gv.value,n=String(f.elements.n.value||'').trim().slice(0,80),slot=(f.elements.slot&&f.elements.slot.value)||l.slot;
  if(!canSub()||!l||!kidBy(l.hs))return false;
