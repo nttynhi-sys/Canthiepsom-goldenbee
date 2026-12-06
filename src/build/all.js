@@ -4629,12 +4629,15 @@ async function plRun(body,msg){
    GIỚI HẠN: trình duyệt web KHÔNG thể chặn hẳn chụp màn hình của hệ điều hành hay chụp bằng điện thoại khác.
    Các biện pháp dưới đây làm khó và răn đe, và nhất là gắn tên + liên hệ + giờ xem lên mọi khung hình để truy được nguồn
    nếu hình bị chia sẻ. Chặn thật sự cần ứng dụng riêng (Android FLAG_SECURE, iOS phát hiện chụp/quay màn hình).
-   Chỉ áp dụng cho tài khoản phụ huynh; nhân viên không bị ảnh hưởng. */
-const guardOn=()=>!!(U&&U.role==='ph'&&DB&&!$q('.plg'));
+   Áp dụng cho tài khoản phụ huynh và cho giáo viên khi xem Ngân hàng mục tiêu; vai trò khác không bị ảnh hưởng. */
+/* Giáo viên: cùng lớp bảo vệ khi xem Ngân hàng mục tiêu (trang Ngân hàng mục tiêu, bộ chọn mục tiêu, form tự thêm mục tiêu) */
+const gvBank=()=>S.v==='mt'||!!(S.modal&&(S.modal.t==='gp'||S.modal.t==='tg'));
+const guardOn=()=>!!(U&&DB&&!$q('.plg')&&(U.role==='ph'||(U.role==='gv'&&gvBank())));
 const gEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function gStamp(){
  const pad=n=>String(n).padStart(2,'0'),d=new Date(),when=pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes());
  const k=String(U.pkey||'').replace(/^tel:/,''),who=k.includes('@')?k:(k?'SĐT '+k.replace(/^84/,'0'):'');
+ if(U.role==='gv')return{a:U.name||'Giáo viên',b:String(U.em||U.id||''),c:when};
  return{a:U.name||'Phụ huynh',b:who,c:when}}
 function gTile(){
  const s=gStamp(),t=(y,x)=>`<text x="${x}" y="${y}" transform="rotate(-24 ${x} ${y})">`,
@@ -4670,13 +4673,21 @@ document.addEventListener('keydown',e=>{
  if(e.key==='PrintScreen'||e.key==='Snapshot'){e.preventDefault();guardCover(2500)}},true);
 document.addEventListener('keyup',e=>{
  if(!guardOn())return;
- if(e.key==='PrintScreen'||e.key==='Snapshot'){guardCover(2500);try{navigator.clipboard.writeText('Nội dung chỉ dành cho gia đình bé.').catch(()=>{})}catch(x){}}},true);
+ if(e.key==='PrintScreen'||e.key==='Snapshot'){guardCover(2500);try{navigator.clipboard.writeText(U&&U.role==='gv'?'Ngân hàng mục tiêu chỉ dành cho nhân viên Trung tâm.':'Nội dung chỉ dành cho gia đình bé.').catch(()=>{})}catch(x){}}},true);
 window.addEventListener('beforeprint',()=>guardCover(3000));
 /* cửa sổ mất tiêu điểm hoặc bị ẩn (chuyển ứng dụng, công cụ chụp): làm mờ, để ảnh chụp màn hình chuyển tác vụ cũng mờ */
 const gAway=on=>{if(on&&guardOn())document.body.classList.add('gaway');else document.body.classList.remove('gaway')};
 window.addEventListener('blur',()=>gAway(true));
 window.addEventListener('focus',()=>gAway(false));
 document.addEventListener('visibilitychange',()=>gAway(document.visibilityState==='hidden'));
+
+/* Giáo viên ở Ngân hàng mục tiêu không tải tệp xuống máy (Excel, PDF, ảnh, lưu tệp): chặn ở mọi hàm xuất */
+const gvNoDl=()=>!!(U&&U.role==='gv'&&gvBank()&&toast('Ngân hàng mục tiêu không cho tải xuống, in hoặc sao chép')==null);
+const _sf=saveFile,_xl=exportXLSX,_ei=exportImage,_ep=exportPDF;
+saveFile=async function(){if(gvNoDl())return;return _sf.apply(this,arguments)};
+exportXLSX=async function(){if(gvNoDl())return;return _xl.apply(this,arguments)};
+exportImage=async function(){if(gvNoDl())return;return _ei.apply(this,arguments)};
+exportPDF=async function(){if(gvNoDl())return;return _ep.apply(this,arguments)};
 /* ===== Cây mục tiêu: mục tiêu buổi ⇒ mục tiêu ngắn hạn ⇒ mục tiêu dài hạn =====
    - Mục tiêu dài hạn là kế hoạch h:'d'. Mục tiêu ngắn hạn là kế hoạch h:'n', trường `up` giữ mã kế hoạch dài hạn mà nó thuộc về.
    - Mục tiêu buổi là một dòng mục tiêu trong buổi can thiệp, trường `pl` giữ mã kế hoạch ngắn hạn mà dòng đó thuộc về.

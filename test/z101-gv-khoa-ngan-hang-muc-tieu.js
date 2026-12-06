@@ -1,0 +1,34 @@
+/* Giáo viên ở Ngân hàng mục tiêu: lớp phủ truy vết, chặn sao chép, chuột phải, in, tải tệp; nơi khác và vai trò khác không bị ảnh hưởng */
+const {open,login}=require('./h.js');
+let fails=0,passes=0;
+const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x).slice(0,500))}};
+(async()=>{
+ const {b,page,errs}=await open();
+ const ev=(f,a)=>page.evaluate(f,a);
+ const prevented=t=>ev(t=>{const e=new Event(t,{bubbles:true,cancelable:true});(document.querySelector('#main')||document.body).dispatchEvent(e);return e.defaultPrevented},t);
+ const key=(k,o)=>ev(([k,o])=>{const e=new KeyboardEvent('keydown',Object.assign({key:k,bubbles:true,cancelable:true},o));document.body.dispatchEvent(e);return e.defaultPrevented},[k,o||{}]);
+ await login(page,'tt');
+ await ev(()=>{ACT.demo('tt');go('mt');render()});
+ ok('tt ở Ngân hàng mục tiêu: không bị chặn',!(await page.$('#gmark'))&&!(await prevented('copy')));
+ await ev(()=>{ACT.demo('gv');go('mt');render()});await page.waitForSelector('.nav');
+ ok('gv ở Ngân hàng mục tiêu: có lớp phủ truy vết',!!(await page.$('#gmark')));
+ const tile=await ev(()=>decodeURIComponent(document.querySelector('#gmark').style.backgroundImage));
+ const nm=await ev(()=>U.name);
+ ok('lớp phủ ghi tên giáo viên và giờ xem',tile.includes(nm)&&/\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/.test(tile));
+ ok('chặn copy, cut, chuột phải, bôi đen, kéo',(await prevented('copy'))&&(await prevented('cut'))&&(await prevented('contextmenu'))&&(await prevented('selectstart'))&&(await prevented('dragstart')));
+ ok('chặn Ctrl+C, Ctrl+A, Ctrl+P, Ctrl+S',(await key('c',{ctrlKey:true}))&&(await key('a',{ctrlKey:true}))&&(await key('p',{ctrlKey:true}))&&(await key('s',{ctrlKey:true})));
+ ok('PrintScreen che nội dung',await (async()=>{await key('PrintScreen');return ev(()=>document.body.classList.contains('gcover'))})());
+ ok('in: nội dung ẩn',await ev(()=>{const css=[...document.styleSheets].flatMap(s=>{try{return[...s.cssRules]}catch(e){return[]}}).filter(r=>r.type===CSSRule.MEDIA_RULE&&/print/.test(r.conditionText||r.media.mediaText));return css.some(r=>/gph #app/.test(r.cssText))}));
+ ok('ô tìm kiếm vẫn dùng được (không chặn sao chép trong ô nhập)',await ev(()=>{const i=document.createElement('input');document.body.appendChild(i);const e=new Event('copy',{bubbles:true,cancelable:true});i.dispatchEvent(e);i.remove();return !e.defaultPrevented}));
+ const dl=await ev(async()=>{const r=[];for(const f of [()=>exportPDF('x.pdf','<p>x</p>'),()=>exportImage('x.png','<p>x</p>'),()=>exportXLSX('x.xlsx',[]),()=>saveFile('x.txt','a')]){let called=false;try{await f()}catch(e){called=true}r.push(!called)}return{r,t:document.querySelector('.toast')&&document.querySelector('.toast').textContent}});
+ ok('tải xuống (PDF, ảnh, Excel, lưu tệp) bị chặn kèm thông báo',dl.r.every(Boolean)&&/không cho tải xuống/.test(dl.t||''),dl);
+ await ev(()=>{S.modal={t:'gp',mode:'plan',k:myKids()[0]&&myKids()[0].id,f:{dom:'',src:'',head:'',age:'',q:''},sel:[],sm:'',d:TODAY};render()});
+ ok('bộ chọn mục tiêu (modal) cũng được bảo vệ',await ev(()=>guardOn()));
+ await ev(()=>{S.modal=null;go('dd');render()});
+ ok('ngoài Ngân hàng mục tiêu: gv không bị ảnh hưởng',!(await page.$('#gmark'))&&!(await prevented('copy')));
+ await ev(()=>{go('mt');render()});
+ ok('quay lại thì bảo vệ lại',!!(await page.$('#gmark')));
+ await ev(()=>{ACT.demo('ph');render()});
+ ok('phụ huynh vẫn được bảo vệ như cũ',!!(await page.$('#gmark')));
+ ok('không lỗi trang',errs.length===0,errs);
+ await b.close();console.log(`\nKẾT QUẢ: ${passes} đạt, ${fails} lỗi`);process.exit(fails?1:0)})();

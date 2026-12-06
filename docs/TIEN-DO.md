@@ -128,3 +128,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Ca 1-1 đã đổi/dừng từ ngày: ngày cũ chưa ghi không hiện dấu ? (settle, ccOneRows); test z99.
 
 - Khóa chấm công tháng (alk) và đề nghị mở khóa (alr): tt, vp chốt; gv, ql không sửa điểm danh tháng đã khóa (UI + RLS private.att_ok); migration 20261206120000; khóa mở rộng sang công nhân sự `ts` cho ql (migration 20261206130000); test z100.
+- Giáo viên ở Ngân hàng mục tiêu: lớp phủ truy vết, chặn copy, chuột phải, in, tải tệp (p24-guard.js, test z101); không đổi database. Giới hạn: không chặn được chụp màn hình hay lấy dữ liệu từ index.html.
