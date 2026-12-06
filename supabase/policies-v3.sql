@@ -33,6 +33,7 @@ create or replace function private.can_write_records(coll text) returns boolean
 language sql stable security definer set search_path = '' as $$
   select case
     when coll = 'pul' then false   -- pul: mở khóa cổng phụ huynh quá hạn, chỉ api/plock.js (khóa secret) ghi
+    when coll = 'alk' then private.my_role() in ('tt','vp')   -- alk: chốt chấm công tháng, chỉ Trưởng Trung tâm, Văn phòng
     when coll in ('ref','tri','vio') then private.my_role() in ('tt','ql')   -- tài liệu tham khảo, góc tri ân, vi phạm nội quy: chỉ Trưởng Trung tâm, Quản lý (vio còn bị vio_ok giới hạn thêm)
     when coll in ('ts','sub') then private.my_role() in ('tt','vp','ql')   -- chấm công, dạy thay: giáo viên không tự ghi, chỉ xem
     when private.my_role() in ('tt','vp','ql') then true
@@ -48,8 +49,17 @@ language sql stable security definer set search_path = '' as $$
     or (private.my_role() = 'ql' and d->>'s' = 'cho' and coalesce(d->>'st','') <> coalesce(private.my_staff_id(),''))
 $$;
 
-revoke execute on function private.my_role(), private.my_staff_id(), private.can_write_records(text), private.vio_ok(text, jsonb) from public, anon;
-grant  execute on function private.my_role(), private.my_staff_id(), private.can_write_records(text), private.vio_ok(text, jsonb) to authenticated, service_role;
+-- Khóa chấm công tháng: khi tháng yyyy-mm có dòng 'alk', gv và ql không ghi, sửa, xóa được điểm danh (att, atn, atb) của tháng đó (id 'yyyy-mm-dd|buổi|bé')
+create or replace function private.att_ok(coll text, rid text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select case
+    when coll in ('att','atn','atb') and private.my_role() in ('gv','ql')
+      then not exists (select 1 from public.records r where r.collection = 'alk' and r.id = left(rid, 7))
+    else true end
+$$;
+
+revoke execute on function private.my_role(), private.my_staff_id(), private.can_write_records(text), private.vio_ok(text, jsonb), private.att_ok(text, text) from public, anon;
+grant  execute on function private.my_role(), private.my_staff_id(), private.can_write_records(text), private.vio_ok(text, jsonb), private.att_ok(text, text) to authenticated, service_role;
 
 -- Hàm cập nhật thời gian sửa: cố định search_path
 alter function public.touch_meta() set search_path = '';
@@ -81,12 +91,12 @@ create policy "records_read" on public.records for select
       or (data->>'st' = private.my_staff_id() and data->>'s' = 'duyet')))
   );
 create policy "records_ins" on public.records for insert
-  with check (private.can_write_records(collection) and private.vio_ok(collection, data));
+  with check (private.can_write_records(collection) and private.vio_ok(collection, data) and private.att_ok(collection, id));
 create policy "records_upd" on public.records for update
-  using (private.can_write_records(collection) and private.vio_ok(collection, data))
-  with check (private.can_write_records(collection) and private.vio_ok(collection, data));
+  using (private.can_write_records(collection) and private.vio_ok(collection, data) and private.att_ok(collection, id))
+  with check (private.can_write_records(collection) and private.vio_ok(collection, data) and private.att_ok(collection, id));
 create policy "records_del" on public.records for delete
-  using (private.can_write_records(collection) and private.vio_ok(collection, data));
+  using (private.can_write_records(collection) and private.vio_ok(collection, data) and private.att_ok(collection, id));
 
 -- Dữ liệu tiền: Trưởng Trung tâm và Văn phòng đọc và ghi toàn bộ
 create policy "money_tt_vp" on public.money_records for all
