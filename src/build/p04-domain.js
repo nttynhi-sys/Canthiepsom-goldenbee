@@ -57,7 +57,7 @@ const lWk=(l,w,d)=>l.type==='11'&&l.day===w&&lOn(l,d);
 const lCur=l=>l.type!=='11'||!l.to||l.to>=TODAY;
 const lOv=(a,b)=>(!a.to||!b.from||a.to>=b.from)&&(!b.to||!a.from||b.to>=a.from);
 const kLs=id=>{const ls=DB.lich.filter(l=>l.type==='11'&&l.hs===id),a=ls.filter(l=>lOn(l,TODAY));return a.length?a:ls.filter(lCur)};
-function incIdW(k,w,d){if(!k||!btHas(k,w))return '';let b=null;DB.lich.forEach(l=>{if(l.type==='11'&&l.hs===k.id&&l.day===w&&(!d||lOn(l,d))&&(!b||l.slot<b.slot))b=l});return b?b.id:''}
+function incIdW(k,w,d){if(!k||!(d?btHasOn(k,d):btHas(k,w)))return '';let b=null;DB.lich.forEach(l=>{if(l.type==='11'&&l.hs===k.id&&l.day===w&&(!d||lOn(l,d))&&(!b||l.slot<b.slot))b=l});return b?b.id:''}
 const incSession=(k,d)=>incIdW(k,dow(d),d);
 /* lớp bán trú có học vào thứ này không: thứ Hai đến thứ Sáu luôn mở; thứ Bảy chỉ mở khi có bé đăng ký học thứ Bảy */
 const grOpen=(g,w)=>w>=1&&w<=5||(w===6&&DB.kids.some(k=>k.gr===g.id&&k.st==='dang'&&btHas(k,6)));
@@ -80,8 +80,8 @@ const bxAmt=(k,x)=>typeof x.a==='number'&&isFinite(x.a)&&x.a>=0?x.a:kidBt(k);
 const BX_FREE=['p','tt','bv'];
 function bxCharge(k,m){const items=(DB.bx||[]).filter(x=>x.hs===k.id&&x.d.slice(0,7)===m).sort((a,b)=>a.d<b.d?-1:1).map(x=>{const code=DB.att[x.d+'|'+(x.gr||k.gr)+'|'+k.id]||'';return{x,d:x.d,code,amt:bxAmt(k,x),on:!BX_FREE.includes(code)}});
  return{items,total:k.st==='dang'?items.filter(i=>i.on).reduce((s,i)=>s+i.amt,0):0}}
-function sched(k,m){const out=[],ls=DB.lich.filter(l=>l.hs===k.id),bd=btOf(k);
- for(const d of mDates(m)){const w=dow(d);if(isClosed(d))continue;
+function sched(k,m){const out=[],ls=DB.lich.filter(l=>l.hs===k.id);
+ for(const d of mDates(m)){const w=dow(d),bd=btOn(k,d);if(isClosed(d))continue;
   const day=ls.filter(l=>lWk(l,w,d)).sort((x,y)=>x.slot<y.slot?-1:x.slot>y.slot?1:0),inBt=bd.includes(w);
   day.forEach((l,i)=>out.push({d,sid:l.id,kind:'11',slot:l.slot,inc:inBt&&i===0}));
   ls.forEach(l=>{if(l.type==='bu'&&l.date===d)out.push({d,sid:l.id,kind:'bu',slot:l.slot})});
@@ -171,7 +171,7 @@ function dayList(date){const w=dow(date),out=[],first={};if(isClosed(date))retur
  DB.lich.forEach(l=>{if(lWk(l,w,date)&&(!first[l.hs]||l.slot<first[l.hs].slot))first[l.hs]=l});
  DB.lich.forEach(l=>{if(lWk(l,w,date)||(l.type==='bu'&&l.date===date)){const k=kidBy(l.hs);
   if(k&&k.st==='dang')out.push({sid:l.id,kind:l.type,label:(l.type==='bu'?'Học bù · ':'1-1 · ')+slotLb(effSlot(l,date)),gv:effGv(l,date),sub:subOf(date,l.id),slot:effSlot(l,date),kids:[k],inc:l.type==='11'&&first[l.hs]===l&&btHas(k,w)})}});
- DB.groups.forEach(g=>{const base=DB.kids.filter(k=>k.gr===g.id&&k.st==='dang'&&btHas(k,w)),xk={};
+ DB.groups.forEach(g=>{const base=DB.kids.filter(k=>k.gr===g.id&&k.st==='dang'&&btHasOn(k,date)),xk={};
   DB.kids.forEach(k=>{if(k.gr===g.id&&k.st==='dang'&&!base.includes(k)){const x=bxOn(k,date);if(x){xk[k.id]=x;base.push(k)}}});   /* bé học đột xuất ngày này */
   if(base.length)out.push({sid:g.id,kind:'bt',label:g.n+' · Bán trú',ts:grTs(g),slot:BT.s,kids:base,xk})});
  return out.sort((a,b)=>a.slot<b.slot?-1:a.slot>b.slot?1:0)}

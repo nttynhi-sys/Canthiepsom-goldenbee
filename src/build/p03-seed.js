@@ -9,8 +9,13 @@ const BT={s:'07:30',e:'17:00'},BTLB=BT.s+'–'+BT.e,BTN=['Ong non','Ong mật'];
 const DAY_BT=[1,2,3,4,5],DAY_ALL=[1,2,3,4,5,6];
 /* Ca 1-1 và học bù còn được xếp vào Chủ nhật (day:0). DAY_11 chỉ dùng cho nút chọn ngày 1-1; bán trú, thời khóa biểu lớp, thực đơn và ngày nghỉ lễ vẫn chỉ T2–T7 (DAY_ALL, DAY_BT). */
 const DAY_11=[1,2,3,4,5,6,0];
-const btOf=k=>k&&k.bt&&k.gr?(Array.isArray(k.btd)&&k.btd.length?k.btd.filter(w=>w>=1&&w<=6):DAY_BT):[];
+/* Ngày bán trú của bé. k.btd = các ngày trong tuần; k.bth (tùy chọn) = lịch sử đổi theo ngày [{from:'yyyy-mm-dd' hoặc '' (từ đầu),days:[thứ]}]: từ ngày from trở đi bé học các thứ trong days.
+   btOn(k,d) = các thứ bé học bán trú vào ngày d; btOf(k) = của hôm nay. Chỗ nào cần biết bé có học bán trú vào một NGÀY cụ thể phải dùng btHasOn(k,d), không dùng btHas(k,thứ). */
+const btDays=a=>Array.isArray(a)&&a.length?a.filter(w=>w>=1&&w<=6):DAY_BT;
+const btOn=(k,d)=>{if(!(k&&k.bt&&k.gr))return[];const h=k.bth;if(Array.isArray(h)&&h.length){let e=null;h.forEach(x=>{if((!x.from||x.from<=d)&&(!e||(x.from||'')>=(e.from||'')))e=x});if(e)return btDays(e.days)}return btDays(k.btd)};
+const btOf=k=>btOn(k,Array.isArray(k&&k.bth)&&k.bth.length?TODAY:'');
 const btHas=(k,w)=>btOf(k).includes(w);
+const btHasOn=(k,d)=>btOn(k,d).includes(dow(d));
 const dayTx=a=>{const s=a.slice().sort((x,y)=>x-y);if(s.join()==='1,2,3,4,5')return'T2–T6';if(s.join()==='1,2,3,4,5,6')return'T2–T7';return s.map(w=>DAYS[w]).join(', ')};
 const LOAD_MAX=30; /* số buổi 1-1 mỗi tuần được coi là đủ tải của một giáo viên */
 const slotEnd=s=>{const [h,m]=s.split(':').map(Number),t=h*60+m+SLOT_MIN;return pad(Math.floor(t/60))+':'+pad(t%60)};
