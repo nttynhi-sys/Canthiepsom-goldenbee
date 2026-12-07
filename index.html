@@ -4029,6 +4029,10 @@ const hdSlug=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').rep
 ACT.hdopen=v=>{if(!hdCan(v))return false;S.modal={t:'hd',id:v,m:CM,pv:'pdf',pay:'cu',o:{f:true,l:true,q:true}}};
 CHG.hdp=v=>{if(S.modal&&S.modal.t==='hd'&&PAYS[v]){S.modal.pay=v;S.modal.qr='';S.modal.qrk=null}};
 CHG.hdm=v=>{if(S.modal&&S.modal.t==='hd'&&hdMonths().includes(v)){S.modal.m=v;S.modal.qr='';S.modal.qrk=null}};
+/* Cảnh báo cho người lập phiếu (chỉ tt, vp; không nằm trong phiếu, PDF, ảnh hay màn hình phụ huynh): phí dư đang trừ lệch số tính theo điểm danh tháng trước */
+const hdWarn=(k,m)=>{if(!canMoney())return'';const pm=sm(m,-1),sp=surplusPrev(k,m);if(k.st!=='dang'&&!sp.posted)return'';const live=Math.round(settle(k,pm).refund||0),cur=Math.round(sp.amt||0);if(cur===live)return'';
+ const why=sp.man?'do Trung tâm nhập tay':(sp.posted?'đã ghi vào công nợ trước đó':'');
+ return`<div role="alert" id="hd-warn" style="margin-bottom:12px;padding:9px 12px;border:1px solid #d33;border-radius:8px;background:#fdecea;color:#b3261e;font-size:13px;font-weight:600">⚠ Phí dư ${mLow(pm)} trên phiếu đang là ${fmt(cur)}${why?' ('+why+')':''}, nhưng theo điểm danh ${mLow(pm)} phải là ${fmt(live)} (chênh ${fmt(Math.abs(live-cur))}). Hãy kiểm tra cột "Trừ phí dư tháng trước" ở Học phí học sinh${sp.man?' (bấm "Về tự động" nếu muốn dùng số tính theo điểm danh)':''}${sp.posted&&!sp.man?', ghi lại khoản hoàn (Điểm danh → Ghi khoản hoàn) rồi lập phiếu':''} trước khi gửi phụ huynh. Dòng này chỉ hiện ở đây, không in trên phiếu.</div>`};
 MODALS.hd=()=>{const id=S.modal.id,k=kidBy(id);if(!k||!hdCan(id)){S.modal=null;return''}
  const md=S.modal;if(!md.o)md.o={f:true,l:true,q:true};if(!md.pv)md.pv='pdf';if(!PAYS[md.pay])md.pay='cu';const o=md.o;
  const ck=(c,t)=>`<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="hd-${c}" data-c="hdo" data-v="${c}" ${o[c]?'checked':''}> ${t}</label>`;
@@ -4037,7 +4041,7 @@ MODALS.hd=()=>{const id=S.modal.id,k=kidBy(id);if(!k||!hdCan(id)){S.modal=null;r
  const body=none?'<div class="mu sm" style="padding:30px;text-align:center">Hãy chọn ít nhất một phần để xem trước.</div>':`<div id="hd-pi" style="${PDF_BOX_CSS.replace(/"/g,"'")};transform-origin:0 0;position:absolute;left:0;top:0;box-sizing:content-box">${pdfHead()}${hdHtml(k,md.m,{f:o.f,l:o.l,qr:o.q?(md.qr||''):'',pay:md.pay,compact:img})}</div>`;
  setTimeout(hdFit,0);
  return mdl('Phiếu thu học phí · '+k.n,`<p class="sm mu" style="margin-bottom:10px">Xem trước nội dung phiếu thu ngay bên dưới. Khi đúng ý, bấm Xuất PDF hoặc Xuất ảnh (PNG) để tải về gửi phụ huynh qua Zalo. Cần có mạng khi tạo tệp.</p>
- <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+ ${hdWarn(k,md.m)}<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
  <div style="flex:1 1 250px;min-width:230px">
  <div><label for="hd-m">Tháng</label><select id="hd-m" data-c="hdm">${opts(hdMonths().map(x=>[x,mLabel(x)]),md.m)}</select></div>
  ${canMoney()?`<div><label for="hd-p">Tài khoản nhận tiền (in trên phiếu và mã QR)</label><select id="hd-p" data-c="hdp">${opts(Object.keys(PAYS).map(x=>[x,PAYS[x].lb+' · '+PAYS[x].acc]),md.pay)}</select></div>`:''}<div style="margin:10px 0">${ck('f','Học phí của tháng (thời gian, chi tiết phí dư, đã đóng, còn phải đóng)')}${ck('q','Mã QR chuyển khoản (có sẵn số tiền còn phải đóng)')}${ck('l','Lịch học cả tháng (dạng lịch, mỗi ô một ngày)')}</div>
