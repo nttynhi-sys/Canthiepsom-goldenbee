@@ -99,6 +99,15 @@ const schedF=(k,m)=>sched(k,m).filter(x=>feeOn(k,x.d));
 /* Học phí tháng = số ca 1-1 tính riêng × giá ca + số ngày bán trú × giá ngày bán trú (gồm sẵn 1 ca 1-1 mỗi ngày); raw=true: bỏ qua thời gian tính phí riêng (tính trọn tháng) */
 function invoice(k,m,raw){if(k.st!=='dang'||(raw?k.sd:feeStartM(k)).slice(0,7)>m)return 0;const xs=raw?sched(k,m):schedF(k,m);
  return xs.filter(x=>x.kind==='11'&&!x.inc).reduce((a,x)=>a+feeSlot(k,x.sid),0)+xs.filter(x=>x.kind==='bt'&&!x.xtra).length*kidBt(k)}
+/* Ca 1-1 tính riêng gom theo loại (l.lt): mỗi loại một nhóm (tên loại, các thứ học, số buổi, đơn giá, thành tiền). Ca chưa gắn loại gom riêng và tính giá chung (fee11). */
+const dowTxt=set=>{const a=[...set].sort((x,y)=>(x||7)-(y||7)),t=a.filter(w=>w).map(w=>w+1);return(t.length?'Thứ '+t.join(', '):'')+(a.includes(0)?(t.length?', ':'')+'Chủ nhật':'')};
+function s11Groups(k,xs){const g={};
+ xs.filter(x=>x.kind==='11'&&!x.inc).forEach(x=>{const l=DB.lich.find(y=>y.id===x.sid),lt=l&&l.lt&&LTM[l.lt]?l.lt:'',u=feeSlot(k,x.sid),key=lt+'|'+u;
+  const o=g[key]||(g[key]={lt,name:lt?LTM[lt].n:'Chưa chọn loại (tính giá chung)',unit:u,n:0,amt:0,dates:[],dows:new Set()});
+  o.n++;o.amt+=u;o.dates.push(x.d);o.dows.add(dow(x.d))});
+ return Object.values(g).sort((a,b)=>(a.lt?0:1)-(b.lt?0:1)||a.name.localeCompare(b.name,'vi')).map(o=>(o.dates.sort(),o.days=dowTxt(o.dows),o))}
+/* số ca 1-1 hiện hành của bé chưa gắn loại (học phí các ca này tính theo giá chung, có thể sai nếu thực tế là loại khác) */
+const s11NoLt=k=>DB.lich.filter(l=>l.type==='11'&&l.hs===k.id&&lCur(l)&&!(l.lt&&LTM[l.lt])).length;
 const makeupFor=(h,d,s)=>DB.mk.find(r=>r.hs===h&&r.from.d===d&&r.from.sid===s&&(r.s==='xn'||r.s==='xong'));
 const CL={cm:'x',p:'P',kp:'K',tt:'N',bv:'V'};
 /* Nhập viện có giấy, ngày bán trú: phí bán trú (không gồm ca 1-1) hoàn bvRefund% (mặc định 50%), riêng phí ca 1-1 trong ngày hoàn bvRefund11% (mặc định 100%) */
