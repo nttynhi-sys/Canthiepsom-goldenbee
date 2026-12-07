@@ -131,3 +131,5 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Giáo viên ở Ngân hàng mục tiêu: lớp phủ truy vết, chặn copy, chuột phải, in, tải tệp (p24-guard.js, test z101); không đổi database. Giới hạn: không chặn được chụp màn hình hay lấy dữ liệu từ index.html.
 
 - Phiếu thu học phí: ca 1-1 gom theo loại (mỗi loại một dòng kèm thứ, số buổi, đơn giá), cảnh báo ca chưa chọn loại (p04-domain.js, p14-hp.js, p22-hol.js, test z102); không đổi database.
+
+- Phiếu thu: cảnh báo đỏ (chỉ tt, vp, ngoài phiếu xuất) khi phí dư tháng trước đang trừ lệch số tính theo điểm danh (p14-hp.js hdWarn, test z103); không đổi database.
