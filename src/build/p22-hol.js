@@ -87,7 +87,7 @@ function feeNextCard(k){const nm=sm(CM,1),f=feeBreak(k,nm),pm=CM;
  const row=(l,v,c)=>`<div class="rw"><span>${l}</span><b class="${c||''}" style="font-size:1.1em">${v}</b></div>`;
  return`<div class="card"><h2>Học phí ${mLow(nm)} (dự kiến)</h2>
   ${row('Học phí theo lịch của bé',fmt(f.gross))}
-  <p class="sm mu" style="margin:-2px 0 6px">${f.bt?f.bt+' ngày bán trú':''}${f.bt&&f.s11?', ':''}${f.s11?f.s11+' buổi 1-1 tính riêng':''}${f.closed.length?'. Đã trừ '+f.closed.length+' ngày Trung tâm nghỉ: '+f.closed.map(x=>vdm(x.d)+' '+esc(x.n)).join(', '):''}.</p>
+  <p class="sm mu" style="margin:-2px 0 6px">${f.bt?f.bt+' ngày bán trú':''}${f.bt&&f.s11?', ':''}${f.s11?f.s11+' buổi 1-1 tính riêng ('+s11Groups(k,schedF(k,nm)).map(g=>esc(g.name)+(g.days?' '+g.days:'')+' × '+g.n+' buổi = '+fmt(g.amt)).join('; ')+')':''}${f.closed.length?'. Đã trừ '+f.closed.length+' ngày Trung tâm nghỉ: '+f.closed.map(x=>vdm(x.d)+' '+esc(x.n)).join(', '):''}.</p>
   ${f.xtra?row('Học đột xuất '+mLow(pm)+' ('+f.xitems.map(i=>vdm(i.d)).join(', ')+')','+'+fmt(f.xtra)):''}
   ${row('Trừ phí dư '+mLow(pm)+(f.posted?'':' (tạm tính)'),f.sur?'-'+fmt(f.sur):fmt(0),f.sur?'ok':'')}
   ${row('Phải đóng',fmt(f.due),'ok')}
