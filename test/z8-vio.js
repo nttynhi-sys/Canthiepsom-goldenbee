@@ -26,13 +26,13 @@ const POSTER = ['Đi làm trễ nhưng không báo', 'Đồ chơi, học cụ b�
   const d = await mk(''); await d.waitForSelector('.lg'); await d.click('.roles [data-v="ql"]'); await d.waitForSelector('.nav');
   await nav(d, 'vi'); let t = await main(d);
   ok('Quản lý có mục Vi phạm nội quy, có nút Ghi vi phạm, tab Danh sách và Quy định', /Vi phạm nội quy/.test(t) && !!(await d.$('[data-a="vinew"]')) && /Quy định/.test(t), t.slice(0, 300));
-  ok('Quản lý không thấy cột tiền', !/Số tiền trừ/.test(t) && !/₫/.test(t), t.slice(0, 600));
+  ok('Quản lý thấy cột Số tiền trừ trong mục Vi phạm (ngoại lệ duy nhất về tiền)', /Số tiền trừ/.test(t), t.slice(0, 600));
   await d.click('[data-a="vinew"]'); await d.waitForSelector('#vif');
   const reasons = await d.$$eval('#vi-r option', o => o.map(x => x.textContent.trim()));
   ok('12 lý do đúng theo thông báo của Trung tâm và một mục "Lý do khác"', reasons.length === 13 && POSTER.every((r, i) => reasons[i] === r) && /Lý do khác/.test(reasons[12]), reasons);
   const staffOpts = await d.$$eval('#vi-st option', o => o.map(x => x.value));
   ok('Quản lý không chọn được chính mình để ghi vi phạm', !staffOpts.includes('nv01') && staffOpts.includes('nv05'), staffOpts.slice(0, 5));
-  ok('Quản lý không có ô nhập số tiền, chỉ đề xuất mức', !(await d.$('#vi-a')) && /Mức 1/.test(await d.textContent('#vi-lv')) && /Gửi Trưởng Trung tâm duyệt/.test(await d.textContent('#vif')));
+  ok('Quản lý có ô nhập số tiền đề xuất cùng mức đề xuất', !!(await d.$('#vi-a')) && /đề xuất/.test(await d.textContent('#vif label[for=vi-a]')) && /Mức 1/.test(await d.textContent('#vi-lv')) && /Gửi Trưởng Trung tâm duyệt/.test(await d.textContent('#vif')));
   await d.selectOption('#vi-st', 'nv05'); await d.selectOption('#vi-r', 'rx'); await d.fill('#vi-n', ''); await d.click('#vif button[type=submit]'); await sleep(80);
   ok('Lý do khác bắt buộc ghi chú', (await d.$('#vif')) !== null && /ghi rõ/.test(await d.textContent('.toast')), await d.textContent('.toast'));
   await d.selectOption('#vi-r', 'r1'); await d.selectOption('#vi-lv', '1'); await d.fill('#vi-n', 'Đến lúc 8h20, báo sau'); await d.click('#vif button[type=submit]'); await sleep(100);
@@ -122,11 +122,11 @@ const POSTER = ['Đi làm trễ nhưng không báo', 'Đồ chơi, học cụ b�
 
   const ql = await mkc(); await login(ql, 'ql@gb.vn', 'qlpass123');
   const q0 = await ql.evaluate(() => ({ n: DB.vio.length, vam: Object.keys(DB.vam).length, v1: DB.cfg.v1, nav: [...document.querySelectorAll('.nav button')].map(x => x.dataset.v).includes('vi') }));
-  ok('Quản lý tải về 3 vi phạm, không có số tiền (vam rỗng, mức trừ bằng 0)', q0.n === 3 && q0.vam === 0 && q0.v1 === 0 && q0.nav, q0);
+  ok('Quản lý tải về 3 vi phạm và số tiền vam của người khác (1), không có mức trừ chung (v1 bằng 0)', q0.n === 3 && q0.vam === 1 && q0.v1 === 0 && q0.nav, q0);
   await ql.evaluate(() => { S.v = 'vi'; render(); }); await sleep(100);
-  await ql.click('[data-a="vinew"]'); await ql.waitForSelector('#vif'); await ql.selectOption('#vi-st', 'nv05'); await ql.selectOption('#vi-r', 'r8'); await ql.selectOption('#vi-lv', '2'); await ql.fill('#vi-n', 'Bé chạy ra cổng'); await ql.click('#vif button[type=submit]'); await sleep(1500);
+  await ql.click('[data-a="vinew"]'); await ql.waitForSelector('#vif'); await ql.selectOption('#vi-st', 'nv05'); await ql.selectOption('#vi-r', 'r8'); await ql.selectOption('#vi-lv', '2'); await ql.fill('#vi-n', 'Bé chạy ra cổng'); await ql.fill('#vi-a', '40000'); await ql.click('#vif button[type=submit]'); await sleep(1500);
   const nv = rows('vio').map(r => r.data).find(v => v.r === 'r8');
-  ok('Quản lý ghi vi phạm lên máy chủ: chờ duyệt, đề xuất mức 2, chưa có số tiền ở bảng tiền', nv && nv.s === 'cho' && nv.lv === 2 && nv.st === 'nv05' && nv.by === 'nv01' && ![...E.mon.keys()].some(k => k.includes(nv.id)), nv);
+  ok('Quản lý ghi vi phạm lên máy chủ: chờ duyệt, đề xuất mức 2, số tiền đề xuất 40.000 ở bảng tiền (vam)', nv && nv.s === 'cho' && nv.lv === 2 && nv.st === 'nv05' && nv.by === 'nv01' && E.mon.has('vam|nv05|' + nv.id) && E.mon.get('vam|nv05|' + nv.id).data === 40000, nv);
   /* Quản lý cố tự duyệt hoặc ghi cho chính mình bằng cách gọi thẳng máy chủ */
   const wr = (page, coll, id, data) => page.evaluate(async ([c, i, d]) => { const r = await sbReq('/rest/v1/records?on_conflict=collection,id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: [{ collection: c, id: i, data: d }] }); return r.status; }, [coll, id, data]);
   ok('máy chủ từ chối Quản lý tự duyệt vi phạm (403)', (await wr(ql, 'vio', nv.id, Object.assign({}, nv, { s: 'duyet' }))) === 403 && E.recs.get('vio|' + nv.id).data.s === 'cho');
@@ -134,7 +134,14 @@ const POSTER = ['Đi làm trễ nhưng không báo', 'Đồ chơi, học cụ b�
   ok('máy chủ từ chối Quản lý sửa vi phạm đã duyệt (403)', (await wr(ql, 'vio', 'vi0', Object.assign({}, E.recs.get('vio|vi0').data, { n: 'đổi' }))) === 403 && E.recs.get('vio|vi0').data.n !== 'đổi');
   ok('máy chủ cho Quản lý chấm công (ts) (201)', (await wr(ql, 'ts', 'nv18|2026-11-02', { i: '07:15', o: '18:00' })) === 201);
   const qm = await ql.evaluate(async () => (await sbReq('/rest/v1/money_records?select=collection,id&limit=5')).status + ':' + (await (await sbReq('/rest/v1/money_records?select=collection,id&limit=5')).json()).length);
-  ok('máy chủ không trả tiền nào cho Quản lý (cả số tiền trừ)', qm === '200:0', qm);
+  ok('máy chủ chỉ trả cho Quản lý số tiền vi phạm (vam), không trả lương, học phí, cấu hình tiền', qm === '200:2', qm);
+  const qm2 = await ql.evaluate(async () => (await (await sbReq('/rest/v1/money_records?select=collection&collection=neq.vam&limit=50')).json()).length);
+  ok('Quản lý không đọc được collection tiền nào khác vam', qm2 === 0, qm2);
+  const wm = (page, coll, id, data) => page.evaluate(async ([c, i, d]) => (await sbReq('/rest/v1/money_records?on_conflict=collection,id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: [{ collection: c, id: i, data: d }] })).status, [coll, id, data]);
+  ok('máy chủ cho Quản lý sửa số tiền vi phạm đang chờ duyệt (201)', (await wm(ql, 'vam', 'nv05|' + nv.id, 45000)) === 201 && E.mon.get('vam|nv05|' + nv.id).data === 45000);
+  ok('máy chủ từ chối Quản lý nhập tiền cho vi phạm đã duyệt (403)', (await wm(ql, 'vam', 'nv04|vi0', 1)) === 403);
+  ok('máy chủ từ chối Quản lý nhập tiền cho chính mình (403)', (await wm(ql, 'vam', 'nv01|' + nv.id, 1)) === 403);
+  ok('máy chủ từ chối Quản lý ghi lương, học phí, thưởng (403)', (await wm(ql, 'pay', 'zzpay', { base: 1 })) === 403 && (await wm(ql, 'lg', 'zz', { a: 1 })) === 403 && (await wm(ql, 'bon', 'zzb|2026-11', 1)) === 403 && !E.mon.has('pay|zzpay') && !E.mon.has('lg|zz'));
   await E.recs.delete('ts|nv18|2026-11-02');
 
   /* Trưởng Trung tâm duyệt */

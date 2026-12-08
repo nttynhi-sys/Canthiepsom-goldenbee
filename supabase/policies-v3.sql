@@ -60,8 +60,20 @@ language sql stable security definer set search_path = '' as $$
     else true end
 $$;
 
-revoke execute on function private.my_role(), private.my_staff_id(), private.can_write_records(text), private.vio_ok(text, jsonb), private.att_ok(text, text) from public, anon;
-grant  execute on function private.my_role(), private.my_staff_id(), private.can_write_records(text), private.vio_ok(text, jsonb), private.att_ok(text, text) to authenticated, service_role;
+-- Quản lý chỉ nhập được số tiền vi phạm (vam): ghi khi vi phạm còn chờ duyệt, không phải của chính mình
+create or replace function private.vam_ok(rid text, write boolean) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select private.my_role() = 'ql'
+    and split_part(rid, '|', 1) <> coalesce(private.my_staff_id(), '')
+    and (
+      exists (select 1 from public.records r
+              where r.collection = 'vio' and r.id = split_part(rid, '|', 2)
+                and r.data->>'s' = 'cho' and r.data->>'st' = split_part(rid, '|', 1))
+      or (not write and not exists (select 1 from public.records r where r.collection = 'vio' and r.id = split_part(rid, '|', 2)))
+    )
+$$;
+revoke execute on function private.my_role(), private.my_staff_id(), private.can_write_records(text), private.vio_ok(text, jsonb), private.att_ok(text, text), private.vam_ok(text, boolean) from public, anon;
+grant  execute on function private.my_role(), private.my_staff_id(), private.can_write_records(text), private.vio_ok(text, jsonb), private.att_ok(text, text), private.vam_ok(text, boolean) to authenticated, service_role;
 
 -- Hàm cập nhật thời gian sửa: cố định search_path
 alter function public.touch_meta() set search_path = '';
@@ -76,6 +88,10 @@ drop policy if exists "records_upd"       on public.records;
 drop policy if exists "records_del"       on public.records;
 drop policy if exists "money_tt_vp"       on public.money_records;
 drop policy if exists "money_gv_read_own" on public.money_records;
+drop policy if exists "money_ql_vam_read" on public.money_records;
+drop policy if exists "money_ql_vam_ins"  on public.money_records;
+drop policy if exists "money_ql_vam_upd"  on public.money_records;
+drop policy if exists "money_ql_vam_del"  on public.money_records;
 
 -- profiles: mỗi người đọc hồ sơ của mình; chỉ tt được tạo và sửa vai trò
 create policy "profile_read_own" on public.profiles for select
@@ -114,6 +130,17 @@ create policy "money_gv_read_own" on public.money_records for select
       or (collection = 'vam' and split_part(money_records.id, '|', 1) = private.my_staff_id())   -- số tiền trừ vi phạm của chính mình
     )
   );
+
+-- Quản lý (ql): ngoại lệ duy nhất về tiền, chỉ collection 'vam' (số tiền vi phạm chờ duyệt)
+create policy "money_ql_vam_read" on public.money_records for select
+  using (collection = 'vam' and private.my_role() = 'ql' and split_part(money_records.id, '|', 1) <> coalesce(private.my_staff_id(), ''));
+create policy "money_ql_vam_ins" on public.money_records for insert
+  with check (collection = 'vam' and private.vam_ok(money_records.id, true));
+create policy "money_ql_vam_upd" on public.money_records for update
+  using (collection = 'vam' and private.vam_ok(money_records.id, true))
+  with check (collection = 'vam' and private.vam_ok(money_records.id, true));
+create policy "money_ql_vam_del" on public.money_records for delete
+  using (collection = 'vam' and private.vam_ok(money_records.id, false));
 
 -- Kho tệp riêng tư cho ảnh, video, tài liệu (cần có bucket và bảng storage.objects của Supabase)
 -- Kho tệp riêng tư cho ảnh, video và tài liệu (bucket gb-media).
