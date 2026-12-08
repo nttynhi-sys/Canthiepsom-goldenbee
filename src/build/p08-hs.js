@@ -55,7 +55,7 @@ MODALS.hs=()=>{const m=S.modal,k=kidBy(m.id);if(!k||!canKid(k.id)){S.modal=null;
  return mdl(k.n+' · '+kcode(k),tabsH(T,m.tab,'hstab2')+b,1)};
 function hsInfo(k){const g=grBy(k.gr),r=(a,b)=>`<div class="rw"><span class="mu">${a}</span><b>${b}</b></div>`;
  return`<div class="two"><div>${r('Giới tính',k.g==='M'?'Nam':'Nữ')}${r('Ngày sinh',vd(k.dob)+' ('+age(k.dob)+')')}${r('Ngày nhập học',vd(k.sd))}${r('Nhu cầu chính',esc(k.nd))}${r('Chẩn đoán',dxOf(k).length||k.dxo?dxNames(k,dxFull).map(x=>`<span style="display:block;text-align:right">${esc(x)}</span>`).join(''):'<span class="mu">Chưa ghi</span>')}${k.dxn?r('Nơi, bác sĩ, ngày chẩn đoán',esc(k.dxn)):''}${r('Trạng thái',tg(KST[k.st],k.st==='dang'?'ok':'gy'))}${r('Chương trình',esc(progOf(k)))}${r('Giáo viên 1-1',kTs(k).length?kTs(k).map(id=>`<span style="display:block;text-align:right">${esc(sn(id))}${kTc(k,id)?` <span class="mu sm">· ${esc(kTc(k,id))}</span>`:''}</span>`).join(''):'Không có')}${r('Giờ 1-1 đăng ký',ltSummary(k))}${r('Nhóm bán trú',g&&k.bt?esc(g.n)+' · '+dayTx(btOf(k)):'Không có')}</div>
- <div>${r('Phụ huynh',esc(k.pr)+' '+esc(k.pn))}${r('Điện thoại',esc(k.pp))}${r('Email cổng phụ huynh',esc(k.pe||'—'))}<div class="acts" style="margin-top:12px">${isLead()?`<button class="btn p" data-a="hsedit" data-v="${k.id}">Sửa hồ sơ</button> `:''}${canDelKid()?`<button class="btn no" data-a="hsdelk" data-v="${k.id}">Xóa hồ sơ bé</button> `:''}<button class="btn" data-a="ddkid" data-v="${k.id}">Bảng chấm công của bé</button></div></div></div>`}
+ <div>${r('Phụ huynh',esc(k.pr)+' '+esc(k.pn))}${r('Điện thoại',esc(k.pp))}${r('Email cổng phụ huynh',esc(k.pe||'—'))}<div class="acts" style="margin-top:12px">${isLead()?`<button class="btn p" data-a="hsedit" data-v="${k.id}">Sửa hồ sơ</button> `:''}${canDelKid()?(k.st==='nghi'?`<button class="btn" data-a="hsresume" data-v="${k.id}">Cho học lại</button> `:`<button class="btn no" data-a="hsstop" data-v="${k.id}">Ngưng học</button> `):''}${canDelKid()?`<button class="btn no" data-a="hsdelk" data-v="${k.id}">Xóa hồ sơ bé</button> `:''}<button class="btn" data-a="ddkid" data-v="${k.id}">Bảng chấm công của bé</button></div></div></div>`}
 /* --- thêm, sửa hồ sơ --- */
 ACT.hsnew=()=>{S.modal={t:'hsf',id:''}};
 ACT.hsedit=v=>{S.modal={t:'hsf',id:v}};
@@ -304,6 +304,18 @@ function hsDelKid(id){
  Object.keys(DB.set).forEach(x=>{if(x.split('|').includes(id))delete DB.set[x]});
  kidRenumber();   /* dồn số hiển thị của các bé còn lại cho liên tục, không đụng đến khóa k.id */
 }
+/* Ngưng học / học lại bằng một nút: chọn ngày học cuối cùng; học phí chỉ tính đến hết ngày đó (k.fe), các tháng sau không còn học phí (feeStopped) */
+ACT.hsstop=v=>{const k=kidBy(v);if(!k||!canDelKid()||!canKid(k.id))return false;S.modal={t:'hsstop',id:v,err:''}};
+MODALS.hsstop=()=>{const k=kidBy(S.modal.id);if(!k||!canDelKid()){S.modal=null;return''}
+ return mdl('Ngưng học · '+k.n,`<p class="sm mu" style="margin-bottom:10px">Chọn <b>ngày học cuối cùng</b> của bé. Học phí chỉ tính đến hết ngày này; các tháng sau không còn học phí, kể cả hóa đơn đã lập trước đó. Học phí đã thu và phí dư đã ghi không bị xóa. Có thể bấm "Cho học lại" để hoàn tác.</p>
+ <form id="hsstopf" class="f"><div class="f2"><div><label for="hss-d">Ngày học cuối cùng</label><input id="hss-d" name="d" type="date" value="${esc(S.modal.d||addD(TODAY,-1))}" required></div><div></div></div>
+ <div class="err" role="alert">${esc(S.modal.err||'')}</div><div class="acts" style="justify-content:flex-end"><button class="btn" type="button" data-a="mx">Hủy</button><button class="btn no" type="submit">Ngưng học</button></div></form>`)};
+FORM.hsstopf=f=>{const k=kidBy(S.modal.id);if(!k||!canDelKid())return false;const d=f.elements.d.value;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){S.modal.err='Hãy chọn ngày học cuối cùng.';return}
+ if(k.sd&&d<k.sd){S.modal.err='Ngày học cuối cùng không được trước ngày nhập học ('+vd(k.sd)+').';return}
+ k.st='nghi';k.fe=d;k.stopAt=addD(d,1);S.modal=null;toast('Đã ngưng học: học phí tính đến hết '+vd(d)+'. Các tháng sau không còn học phí.')};
+ACT.hsresume=v=>{const k=kidBy(v);if(!k||!canDelKid()||!canKid(k.id))return false;
+ ask('Cho bé '+k.n+' học lại? Bé trở lại trạng thái Đang học, bỏ ngày ngưng và thời gian tính phí đến ngày cuối. Hóa đơn và khoản đã ghi giữ nguyên.',()=>{k.st='dang';delete k.stopAt;delete k.fe;render();toast('Bé đã học lại')});return false};
 ACT.hsdelk=v=>{const k=kidBy(v);if(!k||!canDelKid()||!canKid(k.id))return false;
  const n=DB.sess.filter(s=>s.k===k.id).length;
  const later=DB.kids.filter(x=>kNo(x)>kNo(k)).length;
