@@ -33,6 +33,7 @@ const POSTER = ['Đi làm trễ nhưng không báo', 'Đồ chơi, học cụ b�
   const staffOpts = await d.$$eval('#vi-st option', o => o.map(x => x.value));
   ok('Quản lý không chọn được chính mình để ghi vi phạm', !staffOpts.includes('nv01') && staffOpts.includes('nv05'), staffOpts.slice(0, 5));
   ok('Quản lý có ô nhập số tiền đề xuất cùng mức đề xuất', !!(await d.$('#vi-a')) && /đề xuất/.test(await d.textContent('#vif label[for=vi-a]')) && /Mức 1/.test(await d.textContent('#vi-lv')) && /Gửi Trưởng Trung tâm duyệt/.test(await d.textContent('#vif')));
+  ok('ô số tiền nhận số bất kỳ (bước 1, không ép bội số 1.000) và có ngày vi phạm', (await d.getAttribute('#vi-a','step')) === '1' && !!(await d.$('#vi-d')));
   await d.selectOption('#vi-st', 'nv05'); await d.selectOption('#vi-r', 'rx'); await d.fill('#vi-n', ''); await d.click('#vif button[type=submit]'); await sleep(80);
   ok('Lý do khác bắt buộc ghi chú', (await d.$('#vif')) !== null && /ghi rõ/.test(await d.textContent('.toast')), await d.textContent('.toast'));
   await d.selectOption('#vi-r', 'r1'); await d.selectOption('#vi-lv', '1'); await d.fill('#vi-n', 'Đến lúc 8h20, báo sau'); await d.click('#vif button[type=submit]'); await sleep(100);
