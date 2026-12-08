@@ -135,3 +135,5 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Phiếu thu: cảnh báo đỏ (chỉ tt, vp, ngoài phiếu xuất) khi phí dư tháng trước đang trừ lệch số tính theo điểm danh (p14-hp.js hdWarn, test z103); không đổi database.
 
 - Phiếu thu: chi tiết phí dư bỏ cột Công tính phí, thay bằng cột Phí hoàn lại ghi % / buổi (70% / buổi cho nghỉ P); cột tiền đổi tên Số tiền hoàn (p14-hp.js, test z76); không đổi database.
+
+- Phiếu thu: dòng chênh với hóa đơn đã lập không còn ghi "Điều chỉnh theo thỏa thuận" (chỉ khi nhập tay), ghi "Chênh lệch theo hóa đơn đã lập ngày …"; cảnh báo đỏ cho tt, vp (p14-hp.js hpAdjLabel, hdWarnInv, test z104); không đổi database.
