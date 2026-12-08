@@ -18,6 +18,8 @@ const CSH={arr:['staff','kids','cg','tg','plans','sess','groups','lich','lr','mk
 const MONEYC=['lg','set','bon','vam','kpr','dep'],CFG_MONEY=['p11','pbtDay','pbtDay11','giamTru','thue','v1','v2','lt_ng','lt_nh','lt_gq','lt_ms','lt_vd','lt_tc','lt_nc'],CFG_DEF={pbtDay:380000,pbtDay11:180000,v1:20000,v2:30000,lt_ng:180000,lt_nh:180000,lt_gq:200000,lt_ms:200000,lt_vd:200000,lt_tc:180000,lt_nc:190000};   /* dữ liệu cũ chưa có giá bán trú theo ngày thì lấy giá mặc định */
 const PAY_STUB=()=>({mode:'thang',base:0,rate:0,rateBt:0,allow:0,bh:0,latePen:0});
 const canM=()=>MONEY_ROLES.includes(CLD.role);
+/* Quản lý (ql): ngoại lệ DUY NHẤT về tiền — chỉ nhóm 'vam' (số tiền trừ của vi phạm chờ duyệt); máy chủ (RLS) chặn mọi nhóm tiền khác */
+const qlVam=c=>CLD.role==='ql'&&c==='vam';
 const KEYF=c=>CSH.arrk[c]||'id';
 const tblOf=(c)=>(MONEYC.includes(c)||c==='pay'||c==='cfgm')?'money':'records';
 const tblName=t=>t==='money'?'money_records':'records';
@@ -49,11 +51,11 @@ function ordOf(c,id){const k=c+'|'+id;if(CLD.ord[k]==null)CLD.ord[k]=++CLD.maxo;
 function cflat(db,withMoney){const M=new Map();
  const add=(t,c,id,v)=>M.set(t+'|'+c+'|'+id,{t,c,id,s:JSON.stringify(v)});
  CSH.arr.concat(Object.keys(CSH.arrk)).forEach(c=>{
-  const money=MONEYC.includes(c);if(money&&!withMoney)return;
+  const money=MONEYC.includes(c);if(money&&!withMoney&&!qlVam(c))return;
   (db[c]||[]).forEach(x=>{const id=String(x[KEYF(c)]);let d=x;
    if(c==='staff'){d=Object.assign({},x);const pay=d.pay;delete d.pay;if(withMoney&&pay)add('money','pay',id,pay)}
    add(money?'money':'records',c,id,Object.assign({_o:ordOf(c,id)},d))})});
- CSH.map.forEach(c=>{const money=MONEYC.includes(c);if(money&&!withMoney)return;const o=db[c]||{};Object.keys(o).forEach(k=>add(money?'money':'records',c,k,o[k]))});
+ CSH.map.forEach(c=>{const money=MONEYC.includes(c);if(money&&!withMoney&&!qlVam(c))return;const o=db[c]||{};Object.keys(o).forEach(k=>add(money?'money':'records',c,k,o[k]))});
  const cfg=Object.assign({},db.cfg),cm={};CFG_MONEY.forEach(k=>{cm[k]=cfg[k];delete cfg[k]});
  add('records','cfg','_',cfg);if(withMoney)add('money','cfgm','_',cm);
  return M}
@@ -114,7 +116,7 @@ async function cloudLoad(){
   CLD.role=p.role;CLD.pname=p.full_name||'';CLD.sid=p.staff_id||'';
   if(p.role==='ph'){await phLoad();return}
   if(!CLOUD_ROLES.includes(p.role)){cMsg('Vai trò của tài khoản chưa được hỗ trợ.');return}
-  const rr=await sbAll('records'),mr=p.role==='ql'?[]:await sbAll('money_records');
+  const rr=await sbAll('records'),mr=await sbAll('money_records',p.role==='ql'?'&collection=eq.vam':'');
   if(!rr.some(r=>r.collection==='cfg')){
    if(p.role==='tt'){CLD.stage='setup';render();return}
    cMsg('Trung tâm chưa có dữ liệu. Hãy nhờ Trưởng Trung tâm đăng nhập và khởi tạo trước.');return}
@@ -218,16 +220,16 @@ async function cloudPull(){
   if(ph){const r=await phCall({action:'pull',since:CLD.since,known:CLD.kids||[]});if(!r.ok)return;got=await r.json();
    if(got.locked){phLocked(got.lock);return}
    if(got.reload){await cloudFlush();await cloudLoad();return}}
-  for(const t of (ph||withM||CLD.role==='gv'?['records','money']:['records'])){
+  for(const t of (ph||withM||CLD.role==='gv'||CLD.role==='ql'?['records','money']:['records'])){
    let rows;
    if(ph)rows=got[t]||[];
-   else{const r=await sbReq('/rest/v1/'+tblName(t)+'?select=collection,id,data,updated_at&order=updated_at&limit=1000&updated_at=gt.'+encodeURIComponent(CLD.since[t]));
+   else{const r=await sbReq('/rest/v1/'+tblName(t)+'?select=collection,id,data,updated_at&order=updated_at&limit=1000&updated_at=gt.'+encodeURIComponent(CLD.since[t])+(t==='money'&&CLD.role==='ql'?'&collection=eq.vam':''));
     if(!r.ok)continue;rows=await r.json()}
    if(!rows.length)continue;
    CLD.since[t]=maxAt(rows,CLD.since[t]);
    rows.forEach(x=>{const k=t+'|'+x.collection+'|'+x.id,mine=cur.get(k);
     if(mine&&mine.s!==CLD.snap.get(k))return;      /* có thay đổi chưa gửi: giữ bản của mình */
-    if(t==='money'&&!withM&&!ph&&x.collection!=='pay'&&x.collection!=='cfgm')return;
+    if(t==='money'&&!withM&&!ph&&x.collection!=='pay'&&x.collection!=='cfgm'&&!qlVam(x.collection))return;
     cApply(DB,t,x,pay,cfgm);changed.add(k);any=true});
    Object.keys(pay).forEach(id=>{const s=DB.staff.find(y=>y.id===id);if(s)s.pay=pay[id]});
    CFG_MONEY.forEach(k=>{if(cfgm[k]!=null)DB.cfg[k]=cfgm[k]})}

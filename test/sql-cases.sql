@@ -222,20 +222,40 @@ select t.chk('ql chấm công được cho nhân sự (ts)', (select count(*) fr
 insert into public.records(collection,id,data) values ('sub','sb1','{"d":"2026-11-23","sid":"l1","hs":"hs01","gv":"nv04","og":"nv05"}');
 select t.chk('ql phân dạy thay được (sub)', (select count(*) from public.records where collection='sub'), 1);
 select t.chk('ql không thấy tiền (vam)', (select count(*) from public.money_records), 0);
+insert into public.money_records(collection,id,data) values ('vam','nv04|v1','20000'),('vam','nv05|v2','30000');
+select t.chk('ql nhập được số tiền cho vi phạm chờ duyệt (vam)', (select count(*) from public.money_records), 2);
+update public.money_records set data='25000' where collection='vam' and id='nv04|v1';
+select t.chk('ql sửa được số tiền vi phạm chờ duyệt', (select count(*) from public.money_records where data='25000'), 1);
+do $$ begin
+  begin insert into public.money_records(collection,id,data) values ('vam','nv07|vs','1'); raise exception 'FAIL ql nhập tiền cho chính mình'; exception when insufficient_privilege then raise notice 'PASS ql không nhập tiền vi phạm cho chính mình'; end;
+  begin insert into public.money_records(collection,id,data) values ('vam','nv04|khongco','1'); raise exception 'FAIL ql nhập tiền cho vi phạm không có'; exception when insufficient_privilege then raise notice 'PASS ql không nhập tiền cho vi phạm không tồn tại'; end;
+  begin insert into public.money_records(collection,id,data) values ('vam','nv05|v1','1'); raise exception 'FAIL ql nhập tiền sai người'; exception when insufficient_privilege then raise notice 'PASS ql không nhập tiền sai người của vi phạm'; end;
+  begin insert into public.money_records(collection,id,data) values ('pay','nv04','{"base":1}'); raise exception 'FAIL ql ghi được lương (pay)'; exception when insufficient_privilege then raise notice 'PASS ql không ghi được lương (pay)'; end;
+  begin insert into public.money_records(collection,id,data) values ('lg','x1','{"a":1}'); raise exception 'FAIL ql ghi được học phí (lg)'; exception when insufficient_privilege then raise notice 'PASS ql không ghi được học phí (lg)'; end;
+  begin insert into public.money_records(collection,id,data) values ('bon','nv04|2026-11','1'); raise exception 'FAIL ql ghi được thưởng (bon)'; exception when insufficient_privilege then raise notice 'PASS ql không ghi được thưởng (bon)'; end;
+end $$;
+select t.chk('ql chỉ thấy tiền vam, không thấy collection tiền khác', (select count(*) from public.money_records where collection <> 'vam'), 0);
 
 select t.as_user('00000000-0000-0000-0000-000000000001','tt@gb.vn');
 update public.records set data='{"st":"nv04","d":"2026-11-03","r":"r1","lv":1,"s":"duyet","by":"nv07","dby":"nv02"}' where collection='vio' and id='v1';
 insert into public.records(collection,id,data) values ('vio','v3','{"st":"nv05","d":"2026-11-05","r":"r3","lv":2,"s":"duyet","by":"nv07","dby":"nv02"}');
-insert into public.money_records(collection,id,data) values ('vam','nv04|v1','20000'),('vam','nv05|v3','30000');
+insert into public.money_records(collection,id,data) values ('vam','nv04|v1','20000'),('vam','nv05|v3','30000') on conflict (collection,id) do update set data=excluded.data;
 select t.chk('tt duyệt được vi phạm và ghi số tiền trừ', (select count(*) from public.records where collection='vio' and data->>'s'='duyet'), 2);
 
 select t.as_user('00000000-0000-0000-0000-000000000006','ql@gb.vn');
 select t.chk('ql đọc được mọi vi phạm', (select count(*) from public.records where collection='vio'), 3);
-select t.chk('ql vẫn không thấy tiền sau khi tt duyệt', (select count(*) from public.money_records where collection='vam'), 0);
+select t.chk('ql đọc được số tiền vam của người khác sau khi tt duyệt', (select count(*) from public.money_records where collection='vam'), 3);
+select t.chk('ql không thấy collection tiền khác', (select count(*) from public.money_records where collection<>'vam'), 0);
+do $$ begin
+  begin update public.money_records set data='1' where collection='vam' and id='nv04|v1'; if found then raise exception 'FAIL ql sửa được tiền vi phạm đã duyệt'; end if; raise notice 'PASS ql không sửa được tiền vi phạm đã duyệt (0 dòng)'; exception when insufficient_privilege then raise notice 'PASS ql không sửa được tiền vi phạm đã duyệt'; end;
+  begin delete from public.money_records where collection='vam' and id='nv04|v1'; if found then raise exception 'FAIL ql xóa được tiền vi phạm đã duyệt'; end if; raise notice 'PASS ql không xóa được tiền vi phạm đã duyệt (0 dòng)'; exception when insufficient_privilege then raise notice 'PASS ql không xóa được tiền vi phạm đã duyệt'; end;
+end $$;
 do $$ begin
   begin update public.records set data='{"st":"nv04","s":"cho"}' where collection='vio' and id='v1'; if found then raise exception 'FAIL ql sửa được vi phạm đã duyệt'; end if; raise notice 'PASS ql không sửa được vi phạm đã duyệt (0 dòng)'; exception when insufficient_privilege then raise notice 'PASS ql không sửa được vi phạm đã duyệt'; end;
   begin delete from public.records where collection='vio' and id='v1'; if found then raise exception 'FAIL ql xóa được vi phạm đã duyệt'; end if; raise notice 'PASS ql không xóa được vi phạm đã duyệt (0 dòng)'; exception when insufficient_privilege then raise notice 'PASS ql không xóa được vi phạm đã duyệt'; end;
 end $$;
+delete from public.money_records where collection='vam' and id='nv05|v2';
+select t.chk('ql xóa được số tiền vi phạm chờ duyệt', (select count(*) from public.money_records where collection='vam'), 2);
 delete from public.records where collection='vio' and id='v2';
 select t.chk('ql xóa được vi phạm chờ duyệt', (select count(*) from public.records where collection='vio'), 2);
 insert into public.records(collection,id,data) values ('vio','v2','{"st":"nv05","d":"2026-11-04","r":"r5","lv":2,"s":"cho","by":"nv07"}');

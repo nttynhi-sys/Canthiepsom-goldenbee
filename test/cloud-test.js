@@ -75,10 +75,10 @@ async function login(page,e,p){await page.waitForSelector('#login');await page.f
  ok('Quản lý: không nhận sổ học phí, quyết toán, thưởng',ql.lg===0&&ql.set===0&&ql.bon===0,JSON.stringify(ql));
  ok('Quản lý: lương và đơn giá chỉ là giá trị rỗng, không có số thật',ql.pays&&ql.cfg.every(x=>x===0));
  ok('Quản lý: thấy thời khóa biểu bán trú nhưng không có giá bán trú',(await page.evaluate(()=>DB.tkb.length))>=20);
- ok('Quản lý không hề gọi bảng tiền',!srv2.log.slice(qi).some(l=>/money_records/.test(l)));
+ ok('Quản lý chỉ gọi bảng tiền với collection=vam (số tiền vi phạm), không gọi gì khác',srv2.log.slice(qi).filter(l=>/money_records/.test(l)).every(l=>/^GET .*&collection=e/.test(l)));
  let bad=[];const views=await page.evaluate(()=>ACCESS[U.role]);
- for(const v of views){await page.evaluate(v=>{go(v);render()},v);await sleep(60);const t=await page.textContent('#main');if(/\d\s?₫|Tiền lương|Học phí và công nợ/.test(t))bad.push(v)}
- ok('Quản lý: không trang nào hiện số tiền ('+views.length+' trang)',bad.length===0,bad.join(','));
+ for(const v of views.filter(v=>v!=='vi')){await page.evaluate(v=>{go(v);render()},v);await sleep(60);const t=await page.textContent('#main');if(/\d\s?₫|Tiền lương|Học phí và công nợ/.test(t))bad.push(v)}
+ ok('Quản lý: không trang nào hiện số tiền, trừ Vi phạm nội quy ('+views.length+' trang)',bad.length===0,bad.join(','));
  /* Quản lý sửa dữ liệu thường: được ghi; ghi tiền: bị từ chối */
  await page.evaluate(()=>{DB.kids[0].nd='Đã sửa bởi quản lý';render()});await sleep(1200);
  ok('Quản lý sửa hồ sơ trẻ: lưu thành công',srv2.recs.get('kids|hs001').data.nd==='Đã sửa bởi quản lý');
