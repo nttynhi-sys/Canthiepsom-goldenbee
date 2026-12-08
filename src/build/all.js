@@ -1342,7 +1342,11 @@ function sched(k,m){const out=[],ls=DB.lich.filter(l=>l.hs===k.id);
 const feeOn=(k,d)=>(!k.fs||d>=k.fs)&&(!k.fe||d<=k.fe);
 const feeStartM=k=>(k.fs||k.sd||'').slice(0,7);
 const hasFeeWin=k=>!!(k.fs||k.fe);
-const schedF=(k,m)=>sched(k,m).filter(x=>feeOn(k,x.d));
+/* Bé đã ngưng học: tháng cuối còn tính phí = tháng của k.fe (nếu đặt) hoặc của ngày trước ngày ngưng (stopAt). Ngưng ngày 1/12 nghĩa là hết học phí từ tháng 12.
+   Các tháng sau đó không còn học phí, kể cả khi hóa đơn đã lập trước khi bé ngưng; chưa có ngày ngưng (dữ liệu cũ) thì giữ như cũ. */
+const feeLastM=k=>k.st==='nghi'?(k.fe||(k.stopAt?addD(k.stopAt,-1):'')).slice(0,7):'';
+const feeStopped=(k,m)=>{const l=feeLastM(k);return!!l&&m>l};
+const schedF=(k,m)=>feeStopped(k,m)?[]:sched(k,m).filter(x=>feeOn(k,x.d));
 /* Học phí tháng = số ca 1-1 tính riêng × giá ca + số ngày bán trú × giá ngày bán trú (gồm sẵn 1 ca 1-1 mỗi ngày); raw=true: bỏ qua thời gian tính phí riêng (tính trọn tháng) */
 function invoice(k,m,raw){if(k.st!=='dang'||(raw?k.sd:feeStartM(k)).slice(0,7)>m)return 0;const xs=raw?sched(k,m):schedF(k,m);
  return xs.filter(x=>x.kind==='11'&&!x.inc).reduce((a,x)=>a+feeSlot(k,x.sid),0)+xs.filter(x=>x.kind==='bt'&&!x.xtra).length*kidBt(k)}
@@ -3048,7 +3052,7 @@ FORM.alrf=f=>{const m=S.modal&&S.modal.m,n=f.elements.n.value.trim().slice(0,200
 /* ===== Bảng chấm công học sinh ===== */
 const SYM={L:'Nghỉ lễ, Trung tâm nghỉ',x:'Có mặt',P:'Nghỉ có phép',K:'Nghỉ không phép',N:'Trung tâm/GV nghỉ',V:'Nhập viện (bán trú)',B:'Học bù có mặt','?':'Chưa ghi'};
 const symCls=c=>c==='?'?'q':c;
-const billed=(h,m)=>{const e=DB.lg.filter(x=>x.hs===h&&x.kind==='hp'&&x.m===m);return e.length?e.reduce((s,x)=>s+x.amt,0):invoice(kidBy(h),m)};
+const billed=(h,m)=>{const kk=kidBy(h);if(kk&&feeStopped(kk,m))return 0;const e=DB.lg.filter(x=>x.hs===h&&x.kind==='hp'&&x.m===m);return e.length?e.reduce((s,x)=>s+x.amt,0):invoice(kidBy(h),m)};
 const progShort=k=>{const bd=btOf(k),e=ex11(k);return [bd.length?'Bán trú '+dayTx(bd):'',e>0?'1-1 x'+e+(bd.length?' thêm':''):''].filter(Boolean).join(' + ')||(k.bt?'Bán trú':'–')};
 const postState=(k,r,m)=>{const s=DB.set[k.id+'|'+m];if(!r.refund&&!s)return['–',''];if(s&&s.amt===r.refund)return['Đã ghi','ok'];return[s?'Cần ghi lại':'Chưa ghi',s?'wa':'gy']};
 /* giáo viên dạy thay: bé chỉ hiện ở bảng với các ngày được phân dạy thay (so), không có số tổng của cả tháng; xuất tệp không gồm các bé này */
