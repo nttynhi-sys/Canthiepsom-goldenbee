@@ -137,3 +137,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Phiếu thu: chi tiết phí dư bỏ cột Công tính phí, thay bằng cột Phí hoàn lại ghi % / buổi (70% / buổi cho nghỉ P); cột tiền đổi tên Số tiền hoàn (p14-hp.js, test z76); không đổi database.
 
 - Học phí: bé đã ngưng học không còn học phí các tháng sau ngày ngưng, kể cả hóa đơn đã lập trước đó (p04-domain.js feeStopped, p12-dd2.js billed, test z105); không đổi database.
+- Học phí: nút Ngưng học (chọn ngày học cuối) và Cho học lại ở hồ sơ bé và dòng Học phí học sinh (p08-hs.js hsstop, test z105); không đổi database.

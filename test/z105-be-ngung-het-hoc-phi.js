@@ -19,5 +19,14 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
  ok('ngưng giữa tháng: tháng đó vẫn tính, tháng sau hết',!r.mid&&r.mid2,r);
  ok('đặt tính đến ngày (fe) thì theo fe',!r.fe&&r.fe2,r);
  ok('dữ liệu cũ chưa có ngày ngưng: giữ như cũ',r.old===false,r);
+ const u=await ev(`(()=>{const k=DB.kids.find(x=>x.st==='dang'&&x.bt);const m=sm(CM,1),id=k.id;S.v='hs';S.hsKid=id;
+  DB.lg=DB.lg.filter(e=>e.hs!==id);DB.lg.push({id:'hpy',hs:id,date:m+'-01',kind:'hp',amt:3000000,m,note:'x'});
+  ACT.hsstop(id);render();const has=!!document.getElementById('hsstopf');const d=addD(m+'-01',-1);
+  document.getElementById('hss-d').value=d;S.modal.t==='hsstop'&&FORM.hsstopf(document.getElementById('hsstopf'));
+  const a={has,st:k.st,fe:k.fe,sa:k.stopAt,fee:monthFee(k,m).fee,fedec:feeStopped(k,m)};
+  ACT.hsresume(id);ASKF&&ASKF();a.back=k.st==='dang'&&!k.fe&&!k.stopAt&&monthFee(k,m).fee===3000000;
+  S.modal=null;ACT.hsstop(id);document.getElementById('hss-d')&&0;a.btn=!!document.querySelector('[data-a=hsstop]');return a})()`);
+ ok('nút Ngưng học: hộp chọn ngày, lưu thì bé nghỉ và tháng sau hết học phí',u.has&&u.st==='nghi'&&u.fedec&&u.fee===0&&/^\d{4}-\d{2}-\d{2}$/.test(u.fe)&&!!u.sa,u);
+ ok('Cho học lại: hoàn tác trạng thái và học phí',u.back,u);
  ok('không lỗi trang',errs.length===0,errs);
  await b.close();console.log(`\nKẾT QUẢ: ${passes} đạt, ${fails} lỗi`);process.exit(fails?1:0)})();
