@@ -140,3 +140,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Học phí: nút Ngưng học (chọn ngày học cuối) và Cho học lại ở hồ sơ bé và dòng Học phí học sinh (p08-hs.js hsstop, test z105); không đổi database.
 - Vi phạm nội quy: Quản lý được nhập số tiền trừ đề xuất (ngoại lệ DUY NHẤT về tiền của Quản lý; p26-vio.js, p02b-cloud.js qlVam, migration 20261208120000_ql_nhap_tien_vi_pham.sql chỉ mở collection vam khi vi phạm chờ duyệt, test z8-vio, cloud-test, sql-cases); Trưởng Trung tâm vẫn duyệt và quyết định số tiền cuối.
 - Vi phạm nội quy: ô số tiền (Quản lý và Trưởng Trung tâm) nhận số bất kỳ, không ép bội số 1.000 (step=1); ô Số tiền có chú thích ngày vi phạm (p26-vio.js, test z8-vio).
+- Lịch 1-1: nút Xuất Excel "Lịch can thiệp cá nhân" theo mẫu Trung tâm (p10b-lhxl.js, ExcelJS vendor/exceljs, z106)
