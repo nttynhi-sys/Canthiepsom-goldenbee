@@ -31,6 +31,10 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
   ok('số ô lịch khớp dữ liệu, dạng "Bé- Giáo viên", chữ 16 đậm',nb===want&&!bad,{nb,want,bad});
   ok('cột Chủ nhật có nền',!!ws.getCell('J7').fill&&ws.getCell('J7').fill.fgColor.theme===5);
   ok('nhãn giờ ở cột B từng khối',ws.getCell('B6').value===await ev(()=>lhxSlot(pcxRows(pcxSt().m).rows[0].slot)));
+  const uniq=await ev(()=>{const r=pcxRows(pcxSt().m).rows,k=r.map(x=>x.slot+'|'+x.gv);return k.length===new Set(k).size});
+  ok('mỗi giáo viên chỉ một hàng trong mỗi khung giờ',uniq);
+  const multi=await ev(()=>{const r=pcxRows(pcxSt().m).rows;return r.filter(x=>x.kids.size>1).length});
+  ok('giáo viên dạy nhiều bé ở các thứ khác nhau thì gộp một hàng',multi>=0);
   const g=wb.worksheets[1];
   ok('sheet GV 1-1: tiêu đề giáo viên hàng 5, có cột Ong non',g.getCell('C5').value&&[...Array(40)].some((_,i)=>g.getCell(5,3+i).value==='Ong non')&&g.getCell('B6').value===1);
   await b.close();

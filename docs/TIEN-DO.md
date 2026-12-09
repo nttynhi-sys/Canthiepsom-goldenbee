@@ -143,3 +143,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Lịch 1-1: nút Xuất Excel "Lịch can thiệp cá nhân" theo mẫu Trung tâm (p10b-lhxl.js, ExcelJS vendor/exceljs, z106)
 - Lịch 1-1: nút Xuất Excel bán trú theo mẫu Trung tâm (p10c-btxl.js, z107)
 - 9/12 Lịch 1-1: nút "Xuất Excel phân ca" tạo tệp Lịch phân ca dạy cá nhân theo bảng mẫu (lưới tuần "Tên bé- Giáo viên" và sheet "GV 1-1"), chỉ `tt`, `ql` (`z108`). Chưa có hình trang trí, macro, màu tô tay của bản mẫu.
+- 9/12 Xuất Excel phân ca: mỗi giáo viên một hàng trong từng khung giờ (các bé ở thứ khác nhau gộp chung hàng) để thấy giáo viên đã kín suất (`z108`).
