@@ -142,3 +142,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Vi phạm nội quy: ô số tiền (Quản lý và Trưởng Trung tâm) nhận số bất kỳ, không ép bội số 1.000 (step=1); ô Số tiền có chú thích ngày vi phạm (p26-vio.js, test z8-vio).
 - Lịch 1-1: nút Xuất Excel "Lịch can thiệp cá nhân" theo mẫu Trung tâm (p10b-lhxl.js, ExcelJS vendor/exceljs, z106)
 - Lịch 1-1: nút Xuất Excel bán trú theo mẫu Trung tâm (p10c-btxl.js, z107)
+- 9/12 Lịch 1-1: nút "Xuất Excel phân ca" tạo tệp Lịch phân ca dạy cá nhân theo bảng mẫu (lưới tuần "Tên bé- Giáo viên" và sheet "GV 1-1"), chỉ `tt`, `ql` (`z108`). Chưa có hình trang trí, macro, màu tô tay của bản mẫu.
