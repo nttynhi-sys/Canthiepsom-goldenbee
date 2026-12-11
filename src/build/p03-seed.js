@@ -29,7 +29,7 @@ const slotInput=(id,val)=>`<input id="${id}" name="slot" type="time" step="60" v
 const AC={cm:'Có mặt',p:'Nghỉ P',kp:'Nghỉ KP',tt:'TT/GV nghỉ',bv:'Nhập viện'};
 const NEEDS=['Chậm nói','Khó khăn giao tiếp xã hội','Rối loạn phát âm','Chậm phát triển ngôn ngữ','Cần hỗ trợ đa lĩnh vực'];
 const KST={dang:'Đang học',nghi:'Đã nghỉ',bl:'Bảo lưu'};
-const LGK={hp:['Học phí','gy',1],thu:['Đã thu','ok',-1],gg:['Giảm giá','in',-1],hoan:['Hoàn phí nghỉ','in',-1],cfo:['Chuyển phí đi','wa',1],cfi:['Nhận chuyển phí','in',-1]};
+const LGK={hp:['Học phí','gy',1],thu:['Đã thu','ok',-1],gg:['Giảm giá','in',-1],hoan:['Hoàn phí nghỉ','in',-1],cfo:['Chuyển phí đi','wa',1],cfi:['Nhận chuyển phí','in',-1],no:['Phí nợ','wa',1]};
 const POLICY={
  m11:{t:'Điều 9. Học bù và hoàn phí (can thiệp 1-1)',p:[
   '(1) Có phép (P): Phụ huynh báo trong nhóm chung trước 7g sáng hôm đó với ca sáng. Và trước 12g hôm đó đối với ca chiều, tối: Học phí sẽ mất 30% học phí/buổi và hoàn phí 70% học phí và trừ vào học phí tháng sau. Trong trường hợp bé ngưng can thiệp, sẽ không hoàn lại chi phí nào.',

@@ -1,5 +1,5 @@
 /* ===== 1. Dashboard ===== */
-const feeStats=m=>{let due=0,paid=0;DB.lg.forEach(e=>{if(e.m!==m)return;if(e.kind==='hp')due+=e.amt;else if(e.kind==='thu')paid+=e.amt});return{due,paid}};
+const feeStats=m=>{let due=0,paid=0;DB.lg.forEach(e=>{if(e.m!==m)return;if(e.kind==='hp'||e.kind==='no')due+=e.amt;else if(e.kind==='thu')paid+=e.amt});return{due,paid}};
 const refundM=m=>DB.lg.filter(e=>e.kind==='hoan'&&e.m===m).reduce((s,e)=>s+e.amt,0);
 const debtors=()=>DB.kids.filter(k=>k.st==='dang'&&balance(k.id)>0);
 const totalDebt=()=>debtors().reduce((s,k)=>s+balance(k.id),0);
