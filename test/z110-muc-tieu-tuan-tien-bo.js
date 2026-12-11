@@ -40,6 +40,8 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
   return{m:/I\. Lĩnh vực: /.test(a)&&/1\. Mục tiêu tháng/.test(a)&&/Mục tiêu tuần:/.test(a),mrep:(a.match(/Chào cô bằng lời tuần 1 tháng 11/g)||[]).length,t:/I\. Lĩnh vực: /.test(b)&&/1\. Mục tiêu tháng/.test(b)&&/T10\/2026<\/?|T10\/2026: /.test(b),trep:((b.slice(b.indexOf('Mục tiêu theo lĩnh vực từ đầu đến nay'),b.indexOf('Từng tháng từ đầu đến nay')).match(/Chào cô bằng lời tuần 1 tháng 11/g))||[]).length,diff:/mục tiêu tuần khác/.test(b)}},K.id);
  ok('tab tháng: I. Lĩnh vực → 1. Mục tiêu tháng → Mục tiêu tuần, SMART không lặp',WM.m&&WM.mrep===1,WM);
  ok('tab tổng hợp: theo lĩnh vực, đánh số, từng tháng chỉ nêu mục tiêu tuần khi khác',WM.t&&WM.trep===1&&WM.diff,WM);
+ const DS=await ev(id=>{S.pr={p:'90',tab:'tong'};const d=document.createElement('div');d.innerHTML=progView(kidBy(id),{});return{ok:d.querySelectorAll('.gt-dok').length,no:d.querySelectorAll('.gt-dno').length,doms:d.querySelectorAll('.gtp.nb').length,t:/Mục tiêu tháng đã đạt \(\d+\)/.test(d.textContent)&&/Mục tiêu tháng chưa đạt \(\d+\)/.test(d.textContent)}},K.id);
+ ok('tab tổng hợp: mỗi lĩnh vực có "Mục tiêu tháng đã đạt" và "chưa đạt"',DS.t&&DS.ok>=1&&DS.ok===DS.no&&DS.ok===DS.doms,DS);
  ok('thẻ mục tiêu: không còn chữ "Mục tiêu buổi", đã thành "Mục tiêu tuần"',!SM.old&&SM.neu,SM);
  await ev(()=>ACT.demo('ph'));
  const P=await ev(()=>{const k=DB.kids[0];S.pr={p:'90'};return typeof progView==='function'?/Mục tiêu tuần/.test(progView(k,{parent:true})||'')||'none':'nofn'});

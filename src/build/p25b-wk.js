@@ -88,7 +88,7 @@ function wkProfile(k){const ss=sessOf(k.id,'','9999-12-31',true),first=ss.length
  return`<div class="card"><h2>Thông tin của bé</h2><div class="two"><div>${r('Họ và tên',esc(k.n))}${r('Ngày sinh',k.dob?esc(vd(k.dob))+' ('+esc(age(k.dob))+')':'')}${r('Chương trình',esc(progShort(k)))}</div>
  <div>${r('Bắt đầu can thiệp',k.sd?esc(vd(k.sd)):'')}${r('Giáo viên phụ trách',esc(kNames(k)))}${r('Buổi can thiệp đã ghi',String(ss.length)+(first?' (từ '+esc(vd(first))+')':''))}${r('Mục tiêu',ps.length?dat+' đã đạt / '+ps.length+' mục tiêu':'')}</div></div></div>`}
 function wkTabAll(k,par){const ss=sessOf(k.id,'','9999-12-31',true),from=ss.length?ss[0].date:(k.sd||TODAY),P=progData(k.id,from,TODAY),G=wkGoals(k.id,false),ms=[...new Set(G.flatMap(g=>Object.keys(g.cells)))].sort();
- let h=wkProfile(k)+gtCard(k,par);
+ let h=wkProfile(k)+(par?gtCard(k,par):'<div class="gtc">'+gtCard(k,par)+'</div>');
  if(!P.ss)return h+`<div class="card"><p class="empty">Chưa có buổi can thiệp nào được ghi.</p></div>`;
  h+=`<div class="card"><h2>Tổng hợp từ ${esc(vd(from))} đến nay</h2><p class="mu sm" style="margin:-4px 0 12px">Mọi dữ liệu từ lúc bắt đầu can thiệp đến hôm nay${par?'':' · '+esc(k.n)}</p>${heroFig(P,par)}</div>`+tiles(k,P);
  h+=`<div class="card"><h2>${par?'Bé tiến bộ ở lĩnh vực nào?':'Tiến bộ theo lĩnh vực'} (đầu kỳ so với hiện tại)</h2>${chDom(P)}${par?'':tvDom(P)}</div>`;
