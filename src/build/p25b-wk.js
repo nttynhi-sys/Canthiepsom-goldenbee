@@ -95,7 +95,7 @@ function wkTabAll(k,par){const ss=sessOf(k.id,'','9999-12-31',true),from=ss.leng
  /* bảng theo lĩnh vực: số mục tiêu, đạt, mức đầu, mức hiện tại */
  const dr=LDOM.map(d=>{const x=P.doms.find(y=>y.id===d.id);if(!x||!x.n)return'';const gs=gtTree(k.id).shorts.filter(s=>s.p.s!=='tam'&&gDom(s.p.g)===d.id),dn=gs.filter(s=>s.p.s==='dat'||s.st==='dat').length,dl=x.f!=null&&x.l!=null?Math.round(x.l-x.f):null;
   return`<tr><td>${esc(d.n)}</td><td class="r">${x.n}</td><td class="r">${dn}/${gs.length}</td><td class="r">${x.f!=null?Math.round(x.f):'–'}</td><td class="r">${x.l!=null?Math.round(x.l):'–'}</td><td class="r">${dl==null?'–':(dl>=0?'+':'−')+Math.abs(dl)}</td></tr>`}).join('');
- h+=`<div class="card"><h2>Tổng hợp theo lĩnh vực</h2>${tbl(['Lĩnh vực','>Mục tiêu có số liệu','>Mục tiêu ngắn hạn đạt','>Đầu kỳ','>Hiện tại','>Thay đổi'],dr,'Chưa có số liệu.')}<p class="gt-help">Đầu kỳ và hiện tại là chỉ số tự làm (0 đến 100) trung bình của các mục tiêu luyện từ 2 buổi trở lên.</p></div>`;
+ h+=`<div class="card"><h2>Tổng hợp theo lĩnh vực</h2>${tbl(['Lĩnh vực','>Mục tiêu có số liệu','>Mục tiêu tháng đạt','>Đầu kỳ','>Hiện tại','>Thay đổi'],dr,'Chưa có số liệu.')}<p class="gt-help">Đầu kỳ và hiện tại là chỉ số tự làm (0 đến 100) trung bình của các mục tiêu luyện từ 2 buổi trở lên.</p></div>`;
  {const rows=G.map(g=>({g,cs:g.list.flatMap(c=>[c])}));
   h+=`<div class="card"><h2>${par?'Các mục tiêu của bé từ đầu đến nay':'Mục tiêu theo lĩnh vực từ đầu đến nay'}</h2>${wkByDom(rows,(r,i)=>{const g=r.g,all=g.list.flatMap(c=>c.rs),sg=wkMode(all)||(g.sg||'').trim(),L=g.last,pct=wkAvg(g.list.map(c=>c.pct)),first=g.list[0],
     byM={};g.list.forEach(c=>{(byM[c.m]=byM[c.m]||[]).push(c)});
