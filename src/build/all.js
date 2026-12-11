@@ -2214,7 +2214,7 @@ ACT.hsdelk=v=>{const k=kidBy(v);if(!k||!canDelKid()||!canKid(k.id))return false;
 const trunc=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 const domTag=(d,g)=>g&&isPlay(g)?`<span class="tag gy" title="Chơi (thuộc lĩnh vực ${esc(DM[d].n)})">Chơi</span>`:`<span class="tag gy" title="${esc(DM[d].n)}">${esc(DM[d].s)}</span>`;
 const supTag=s=>`<span class="sp sp-${s}" title="${esc(SUP[s].n+': '+SUP[s].h)}">${esc(SUP[s].n)}</span>`;
-/* Một dòng mục tiêu buổi có thể dùng nhiều mức hỗ trợ cùng lúc (i.sups, theo thứ tự SUPK); i.sup là mức cần hỗ trợ nhiều nhất (hệ số thấp nhất) để điểm và biểu đồ vẫn tính một mức như cũ */
+/* Một dòng mục tiêu tuần có thể dùng nhiều mức hỗ trợ cùng lúc (i.sups, theo thứ tự SUPK); i.sup là mức cần hỗ trợ nhiều nhất (hệ số thấp nhất) để điểm và biểu đồ vẫn tính một mức như cũ */
 const supsOf=i=>{const a=(Array.isArray(i.sups)&&i.sups.length?i.sups:[i.sup]).filter(s=>SUP[s]);return SUPK.filter(s=>a.includes(s))};
 const supMain=a=>a.slice().sort((x,y)=>SUP[x].w-SUP[y].w)[0];
 const supTags=i=>supsOf(i).map(supTag).join(' ');
@@ -2225,7 +2225,7 @@ const kidGV=k=>kidGVs(k)[0]||'';
 /* giáo viên sửa, xóa được buổi của bé mình dạy ở mọi ngày (không còn giới hạn 14 ngày) */
 const canEditSess=s=>!!U&&canKidOn(s.k,s.date)&&(isLead()||(isGV()&&(s.by===U.id||kidGVs(kidBy(s.k)||{}).includes(U.id))));
 const planBy=id=>DB.plans.find(p=>p.id===id);
-/* Chỉ còn mục tiêu ngắn hạn (h:'n'); kế hoạch cũ h:'d' vẫn đọc được và hiện như mục tiêu ngắn hạn. sm: nội dung mục tiêu buổi theo SMART (tùy chọn) */
+/* Chỉ còn mục tiêu ngắn hạn (h:'n'); kế hoạch cũ h:'d' vẫn đọc được và hiện như mục tiêu ngắn hạn. sm: nội dung mục tiêu tuần theo SMART (tùy chọn) */
 function addPlanItem(k,g,h,sm,from){if(DB.plans.some(p=>p.k===k&&p.g===g&&p.s!=='dat'))return false;const f=/^\d{4}-\d{2}-\d{2}$/.test(from||'')&&from<=addD(TODAY,365)?from:TODAY,o={id:'p'+uid(),k,g,h:'n',s:'dang',from:f,due:addD(f,HZ.n[2]),by:U?U.id:''};   /* from: ngày bắt đầu mục tiêu, chọn được mọi ngày */if(sm&&String(sm).trim())o.sm=String(sm).trim().slice(0,400);DB.plans.push(o);return o.id}
 
 /* ---------- Kế hoạch mục tiêu của từng bé ---------- */
@@ -2235,7 +2235,7 @@ function planRow(p){const g=goalOf(p.g),m=masteryOf(p.k,p.g),lr=m.last,ready=m.r
  <div class="pl-t">${g?domTag(g.d,g):''} ${tg(PST[p.s][0],PST[p.s][1])}${ready?' '+tg('Đủ điều kiện đạt','ok'):''} <span class="sm mu">Từ ${vdm(p.from)} · hạn ${vdm(p.due)}${p.dt?' · đạt '+vdm(p.dt):''}</span></div>${g?gxHtml(g,'s',{open:1}):''}
  <label class="sm" for="pf-${p.id}" style="display:block;margin-top:8px"><b>Ngày bắt đầu mục tiêu</b></label><input id="pf-${p.id}" type="date" value="${esc(p.from||'')}" max="${addD(TODAY,365)}" data-c="plfrom" data-v="${p.id}" style="width:auto">
  <label class="sm" for="ma-${p.id}" style="display:block;margin-top:8px"><b>Mốc tuổi phát triển</b> <span class="mu">· phụ huynh chỉ thấy khi đã có mốc</span></label><select id="ma-${p.id}" data-c="plma" data-v="${p.id}" style="width:auto"><option value="" ${p.ma===undefined||p.ma===''?'selected':''}>${maAuto(p)!=null?'Theo ngân hàng mục tiêu ('+esc(maText(maAuto(p)))+')':'Chưa định (để trống)'}</option>${AGEB.map((a,i)=>`<option value="${i}" ${String(p.ma)===String(i)?'selected':''}>${esc(a[1])}</option>`).join('')}<option value="x" ${p.ma==='x'?'selected':''}>Không định mốc phát triển</option></select>
- <label class="sm" for="sm-${p.id}" style="display:block;margin-top:8px"><b>Nội dung mục tiêu buổi trị liệu (SMART)</b></label><textarea id="sm-${p.id}" rows="2" maxlength="400" data-c="plsm" data-v="${p.id}" placeholder="Cụ thể, đo lường được, khả thi, phù hợp, có thời hạn. Ví dụ: Trong buổi này, bé gọi tên đúng 5/10 đồ vật khi cô chỉ tranh." style="width:100%">${esc(p.sm||'')}</textarea></div>
+ <label class="sm" for="sm-${p.id}" style="display:block;margin-top:8px"><b>Nội dung mục tiêu tuần (SMART)</b></label><textarea id="sm-${p.id}" rows="2" maxlength="400" data-c="plsm" data-v="${p.id}" placeholder="Cụ thể, đo lường được, khả thi, phù hợp, có thời hạn. Ví dụ: Trong buổi này, bé gọi tên đúng 5/10 đồ vật khi cô chỉ tranh." style="width:100%">${esc(p.sm||'')}</textarea></div>
  <div class="pl-r">${lr?`${supTag(lr.sup)} <b>${trPct(lr.tr)}%</b><span class="spk" aria-hidden="true">${spark}</span><span class="sm mu">${m.cnt} buổi</span>`:'<span class="sm mu">Chưa có số liệu</span>'}</div>
  <div class="pl-a">${p.s==='dang'?`<button class="btn s" data-a="plok" data-v="${p.id}">Đánh dấu đạt</button><button class="btn s" data-a="pltam" data-v="${p.id}">Tạm dừng</button>`:`<button class="btn s" data-a="plre" data-v="${p.id}">${p.s==='dat'?'Mở lại':'Tiếp tục'}</button>`}<button class="btn s no" data-a="pldel" data-v="${p.id}">Bỏ</button></div></div>`}
 function hsPlan(k){const ps=kidPlans(k.id),done=ps.filter(p=>p.s==='dat'),tr=gtStaff(k),T=tr.T,ready=T.shorts.concat(T.longs).filter(n=>n.ready);
@@ -2283,7 +2283,7 @@ function seStart(o){const k=kidBy(o.k);if(!k||!canKidOn(k.id,o.date)){toast('B�
  S.modal=m}
 /* pl: mã kế hoạch ngắn hạn mà dòng mục tiêu này thuộc về; bỏ trống thì lấy theo lần luyện trước hoặc kế hoạch có cùng mục tiêu */
 function sePlOf(k,i){const p=i.pl?planBy(i.pl):null;if(p&&p.k===k)return p.id;const o=kidPlans(k).find(q=>q.g===i.g&&q.s!=='dat')||kidPlans(k).find(q=>q.g===i.g);return o?o.id:''}
-/* Các dòng mục tiêu buổi (kèm SMART) của buổi gần nhất thuộc mục tiêu ngắn hạn pid: buổi mới tự điền lại, giáo viên không phải nhập lại từng ngày (kết quả 10 lượt để trống) */
+/* Các dòng mục tiêu tuần (kèm SMART) của buổi gần nhất thuộc mục tiêu ngắn hạn pid: buổi mới tự điền lại, giáo viên không phải nhập lại từng ngày (kết quả 10 lượt để trống) */
 function seCarry(kid,pid,exId,date){const p=pid?planBy(pid):null;if(!p)return[];
  const ss=DB.sess.filter(s=>s.k===kid&&s.id!==exId&&s.date<=date).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  for(const s of ss){const its=s.it.filter(i=>i.pl===pid||(!i.pl&&i.g===p.g));if(its.length)return its}
@@ -2300,9 +2300,9 @@ CHG.sef=(v,t)=>{S.modal[t.dataset.f]=v;return false};
 CHG.sein=(v,t)=>{S.modal.it[+t.dataset.v].nt=v;return false};
 CHG.sepl=(v,t)=>{const it=S.modal.it[+t.dataset.v],p=v?planBy(v):null;it.pl=v;if(p&&p.sm&&!(it.sg||'').trim())it.sg=p.sm};
 CHG.sesg=(v,t)=>{S.modal.it[+t.dataset.v].sg=v;return false};
-/* đổi mục tiêu ngắn hạn của cả nhóm (nhiều mục tiêu buổi cùng thuộc một mục tiêu ngắn hạn) */
+/* đổi mục tiêu ngắn hạn của cả nhóm (nhiều mục tiêu tuần cùng thuộc một mục tiêu ngắn hạn) */
 CHG.segpl=(v,t)=>{const old=t.dataset.v,p=v?planBy(v):null;S.modal.it.forEach(it=>{if((it.pl||'')===old){it.pl=v;if(p&&p.sm&&!(it.sg||'').trim())it.sg=p.sm}})};
-/* thêm một mục tiêu buổi trị liệu nữa (cùng mục tiêu ngắn hạn, cùng mục tiêu trong ngân hàng) vào sau dòng x */
+/* thêm một mục tiêu tuần nữa (cùng mục tiêu ngắn hạn, cùng mục tiêu trong ngân hàng) vào sau dòng x */
 ACT.sesub=v=>{const m=S.modal,x=+v,i=m.it[x];if(!i)return false;m.it.splice(x+1,0,{g:i.g,sup:i.sup,tr:TR0,nt:'',sg:'',pl:i.pl||''})};
 ACT.sedom=v=>{const m=S.modal;m.dom=m.dom.includes(v)?m.dom.filter(x=>x!==v):m.dom.concat(v)};
 ACT.seadd=v=>{seAddTo(S.modal,[v])};
@@ -2315,16 +2315,16 @@ ACT.setrc=v=>{S.modal.it[+v].tr=TR0};
 ACT.sepick=v=>{const m=S.modal;S.modal={t:'gp',mode:'ses',k:m.k,back:m,f:{dom:v||'',src:'',head:'',age:'',q:''},sel:[],hz:'n',pl:'auto'};S.pg.gp=1};
 const sePlOpts=(k,cur)=>[['','— Chưa gắn mục tiêu ngắn hạn —']].concat(kidPlans(k).filter(p=>p.s!=='dat'||p.id===cur).map(p=>[p.id,gName(p.g)]));
 function seItem(i,x,n,p){const g=goalOf(i.g),tn=trN(i.tr),own=!p||p.g!==i.g;
- return`<div class="si"><div class="si-h"><div><span class="gt-k">Mục tiêu buổi trị liệu ${n}</span>${own?`<div class="sm" style="margin-top:2px"><b>${esc(g?g.n:'(mục tiêu đã xóa)')}</b> <span class="mu">· từ ngân hàng mục tiêu${g?' · '+esc(gSrc(g)):''}</span></div>`:''}</div><button class="btn s no" data-a="serm" data-v="${x}" aria-label="Bỏ mục tiêu buổi này">Bỏ</button></div>
+ return`<div class="si"><div class="si-h"><div><span class="gt-k">Mục tiêu tuần ${n}</span>${own?`<div class="sm" style="margin-top:2px"><b>${esc(g?g.n:'(mục tiêu đã xóa)')}</b> <span class="mu">· từ ngân hàng mục tiêu${g?' · '+esc(gSrc(g)):''}</span></div>`:''}</div><button class="btn s no" data-a="serm" data-v="${x}" aria-label="Bỏ mục tiêu tuần này">Bỏ</button></div>
  ${own&&g?gxHtml(g,'s',{open:1}):''}
- <label class="si-l" for="sg-${x}" style="display:block"><b>Nội dung mục tiêu buổi (SMART)</b> <span class="mu">· giáo viên tự viết</span></label><textarea id="sg-${x}" class="si-sg" rows="3" maxlength="400" data-c="sesg" data-v="${x}" placeholder="Giáo viên tự viết, theo SMART (cụ thể, đo lường được, khả thi, phù hợp, có thời hạn). Ví dụ: Trong buổi này, bé gọi tên đúng 5/10 đồ vật khi cô chỉ tranh." style="width:100%">${esc(i.sg||'')}</textarea>
+ <label class="si-l" for="sg-${x}" style="display:block"><b>Nội dung mục tiêu tuần (SMART)</b> <span class="mu">· giáo viên tự viết</span></label><textarea id="sg-${x}" class="si-sg" rows="3" maxlength="400" data-c="sesg" data-v="${x}" placeholder="Giáo viên tự viết, theo SMART (cụ thể, đo lường được, khả thi, phù hợp, có thời hạn). Ví dụ: Trong buổi này, bé gọi tên đúng 5/10 đồ vật khi cô chỉ tranh." style="width:100%">${esc(i.sg||'')}</textarea>
  <div class="si-l">Mức hỗ trợ <span class="mu">· chọn được nhiều mức (bấm lại để bỏ)</span></div><div class="seg" role="group" aria-label="Mức hỗ trợ">${SUPK.map(s=>`<button type="button" class="sg sp-${s} ${supsOf(i).includes(s)?'on':''}" data-a="sesup" data-v="${x}|${s}" aria-pressed="${supsOf(i).includes(s)}" title="${esc(SUP[s].n+': '+SUP[s].h)}">${esc(SUP[s].a)}</button>`).join('')}</div>
  <div class="si-l">Kết quả 10 lượt <span class="mu">· chạm ô số N là bé đúng N lượt (N=2 là 20%, N=5 là 50%); chạm lại ô đó để xóa</span></div>
  <div class="trb" role="group" aria-label="Số lượt đúng trên 10 lượt"><button type="button" class="tb tb-o" data-a="setr" data-v="${x}|-1" aria-label="0 lượt đúng">0</button>${i.tr.split('').map((c,q)=>`<button type="button" class="tb tb-${c==='V'?'v':c==='X'?'x':'o'}" data-a="setr" data-v="${x}|${q}" aria-label="${q+1} lượt đúng trên 10 (${(q+1)*10}%)">${c==='V'?'✓':c==='X'?'✗':q+1}</button>`).join('')}</div>
  <div class="si-f"><span class="sm">${tn?`<b>${trOk(i.tr)}/${tn}</b> đúng · <b>${trPct(i.tr)}%</b> · ${esc(supsOf(i).map(q=>SUP[q].p).join(' + '))}`:'<span class="mu">Chưa ghi kết quả</span>'}</span>${tn?`<button class="btn s" data-a="setrc" data-v="${x}">Xóa kết quả</button>`:''}</div>
  <input class="sm" placeholder="Ghi chú riêng (không bắt buộc)" value="${esc(i.nt||'')}" data-c="sein" data-v="${x}" aria-label="Ghi chú"></div>`}
-/* Lĩnh vực ⇒ mục tiêu ngắn hạn (chọn từ kế hoạch, lấy từ ngân hàng mục tiêu) ⇒ nhiều mục tiêu buổi trị liệu do giáo viên viết theo SMART */
-/* Mục tiêu đã chọn ở các buổi trước: mỗi mục tiêu ngắn hạn đang luyện kèm các mục tiêu buổi (SMART) đã dùng, để bấm "Tiếp tục" thay vì tìm lại trong ngân hàng mục tiêu */
+/* Lĩnh vực ⇒ mục tiêu ngắn hạn (chọn từ kế hoạch, lấy từ ngân hàng mục tiêu) ⇒ nhiều mục tiêu tuần do giáo viên viết theo SMART */
+/* Mục tiêu đã chọn ở các buổi trước: mỗi mục tiêu ngắn hạn đang luyện kèm các mục tiêu tuần (SMART) đã dùng, để bấm "Tiếp tục" thay vì tìm lại trong ngân hàng mục tiêu */
 function sePrevRows(kid,pid,exId,date){const p=planBy(pid),seen=new Set(),out=[];
  DB.sess.filter(s=>s.k===kid&&s.id!==exId&&s.date<=date).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).forEach(s=>s.it.forEach(i=>{
   if(!(i.pl===pid||(!i.pl&&p&&i.g===p.g)))return;const key=i.g+'|'+(i.sg||'');if(seen.has(key))return;seen.add(key);
@@ -2346,8 +2346,8 @@ function seGroups(m){const keys=[];m.it.forEach(i=>{const k=i.pl||'';if(!keys.in
   <select id="sp-${esc(k||'none')}" class="si-pl" data-c="segpl" data-v="${esc(k)}" aria-label="Mục tiêu ngắn hạn" style="width:100%;font-weight:600">${opts(sePlOpts(m.k,k),k)}</select>
   ${go?`<div class="sm mu" style="margin-top:4px">${esc(go.t)} · ${esc(gSrc(go))}</div>${gxHtml(go,'s',{open:1})}`:(p?'':'<div class="sm mu" style="margin-top:4px">Chưa gắn mục tiêu ngắn hạn: các dòng này vẫn tính vào biểu đồ tiến bộ.</div>')}
   ${p&&p.sm?`<div class="sm mu" style="margin-top:4px">Gợi ý SMART trong kế hoạch: ${esc(p.sm)}</div>`:''}
-  <h4 class="sm" style="margin:10px 0 0">Mục tiêu buổi trị liệu (${ix.length})</h4>${ix.map((x,n)=>seItem(m.it[x],x,n+1,p)).join('')}
-  <div class="acts" style="margin-top:8px"><button class="btn s p" type="button" data-a="sesub" data-v="${ix[ix.length-1]}">+ Thêm mục tiêu buổi trị liệu (SMART)</button></div></section>`}).join('')).join('')}
+  <h4 class="sm" style="margin:10px 0 0">Mục tiêu tuần (${ix.length})</h4>${ix.map((x,n)=>seItem(m.it[x],x,n+1,p)).join('')}
+  <div class="acts" style="margin-top:8px"><button class="btn s p" type="button" data-a="sesub" data-v="${ix[ix.length-1]}">+ Thêm mục tiêu tuần (SMART)</button></div></section>`}).join('')).join('')}
 MODALS.se=()=>{const m=S.modal,k=kidBy(m.k);if(!k||!canKidOn(k.id,m.date)){S.modal=null;return''}
  const free=kidPlans(k.id,'dang').filter(p=>!m.it.some(i=>i.g===p.g)),sug=(m.dom.length?free.filter(p=>m.dom.includes(gDom(p.g))):free).slice(0,6),hasRes=m.it.some(i=>trN(i.tr));
  return mdl((m.id?'Sửa buổi can thiệp':'Ghi buổi can thiệp')+' · '+k.n,
@@ -2472,7 +2472,7 @@ ACT.gpok=()=>{const m=S.modal;if(!m.sel.length)return false;
 MODALS.gp=()=>{const m=S.modal,k=kidBy(m.k);if(!k){S.modal=null;return''}
  const taken=m.mode==='plan'?kidPlans(k.id).filter(p=>p.s!=='dat').map(p=>p.g):m.back.it.map(i=>i.g);
  return mdl('Chọn mục tiêu cho '+k.n,`<p class="mu sm" style="margin-bottom:10px">${m.mode==='plan'?'Chọn một hoặc nhiều mục tiêu để đưa vào kế hoạch của bé.':'Chọn mục tiêu để thêm vào buổi can thiệp.'} Bấm “Chi tiết” để xem mô tả, ví dụ và tiêu chí chấm.</p>`+libPanel(m.f,{pick:true,sel:m.sel,taken,per:12})
- +`<div class="gp-f"><span class="sm"><b id="gp-cnt">${m.sel.length}</b> mục đã chọn</span>${m.mode==='plan'?`<span style="display:flex;flex-direction:column;gap:4px;flex:1 1 320px;min-width:0"><label for="gp-d" class="sm" style="margin:0">Ngày bắt đầu mục tiêu <span class="mu">· chọn được mọi ngày, mặc định hôm nay</span></label><input id="gp-d" type="date" value="${esc(m.d||TODAY)}" max="${addD(TODAY,365)}" data-c="gpd" style="width:auto"><label for="gp-sm" class="sm" style="margin:6px 0 0">Nội dung mục tiêu buổi trị liệu (SMART) <span class="mu">· không bắt buộc, áp dụng cho các mục tiêu đã chọn; sửa riêng từng mục tiêu trong kế hoạch</span></label><textarea id="gp-sm" rows="2" maxlength="400" data-c="gpsm" placeholder="Cụ thể, đo lường được, khả thi, phù hợp, có thời hạn. Ví dụ: Trong buổi này, bé gọi tên đúng 5/10 đồ vật khi cô chỉ tranh." style="width:100%">${esc(m.sm||'')}</textarea></span>`:`<span style="display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap"><label for="gp-pl" class="sm" style="margin:0">Thuộc mục tiêu ngắn hạn</label><select id="gp-pl" data-c="gppl" style="width:auto;max-width:100%">${opts([['auto','Tự chọn theo lĩnh vực'],['','Chưa gắn mục tiêu ngắn hạn']].concat(kidPlans(k.id).filter(p=>p.s!=='dat').map(p=>[p.id,gName(p.g)])),m.pl)}</select></span>`}<span class="acts"><button class="btn" data-a="gpback">Quay lại</button><button class="btn p" id="gp-ok" data-a="gpok" ${m.sel.length?'':'disabled'}>${m.mode==='plan'?'Thêm vào kế hoạch':'Thêm vào buổi'}</button></span></div>`,1)};
+ +`<div class="gp-f"><span class="sm"><b id="gp-cnt">${m.sel.length}</b> mục đã chọn</span>${m.mode==='plan'?`<span style="display:flex;flex-direction:column;gap:4px;flex:1 1 320px;min-width:0"><label for="gp-d" class="sm" style="margin:0">Ngày bắt đầu mục tiêu <span class="mu">· chọn được mọi ngày, mặc định hôm nay</span></label><input id="gp-d" type="date" value="${esc(m.d||TODAY)}" max="${addD(TODAY,365)}" data-c="gpd" style="width:auto"><label for="gp-sm" class="sm" style="margin:6px 0 0">Nội dung mục tiêu tuần (SMART) <span class="mu">· không bắt buộc, áp dụng cho các mục tiêu đã chọn; sửa riêng từng mục tiêu trong kế hoạch</span></label><textarea id="gp-sm" rows="2" maxlength="400" data-c="gpsm" placeholder="Cụ thể, đo lường được, khả thi, phù hợp, có thời hạn. Ví dụ: Trong buổi này, bé gọi tên đúng 5/10 đồ vật khi cô chỉ tranh." style="width:100%">${esc(m.sm||'')}</textarea></span>`:`<span style="display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap"><label for="gp-pl" class="sm" style="margin:0">Thuộc mục tiêu ngắn hạn</label><select id="gp-pl" data-c="gppl" style="width:auto;max-width:100%">${opts([['auto','Tự chọn theo lĩnh vực'],['','Chưa gắn mục tiêu ngắn hạn']].concat(kidPlans(k.id).filter(p=>p.s!=='dat').map(p=>[p.id,gName(p.g)])),m.pl)}</select></span>`}<span class="acts"><button class="btn" data-a="gpback">Quay lại</button><button class="btn p" id="gp-ok" data-a="gpok" ${m.sel.length?'':'disabled'}>${m.mode==='plan'?'Thêm vào kế hoạch':'Thêm vào buổi'}</button></span></div>`,1)};
 
 /* ---------- Mục tiêu do Trung tâm tự thêm ---------- */
 ACT.cgnew=()=>{S.modal={t:'cg',id:''}};ACT.cgedit=v=>{S.modal={t:'cg',id:v}};
@@ -2485,14 +2485,14 @@ ACT.cgdel=v=>{const n=DB.plans.filter(p=>p.g==='cu:'+v).length;ask('Xóa mục t
 
 /* ---------- Mục tiêu do giáo viên tự thêm (collection tg) ---------- */
 ACT.tgnew=()=>{if(!myKids().length){toast('Chưa có bé nào để gắn mục tiêu');return false}S.modal={t:'tg'}};
-MODALS.tg=()=>{const ks=myKids(),lv=[['n','Mục tiêu ngắn hạn (1–3 tháng)'],['buoi','Mục tiêu buổi trị liệu (chọn khi ghi buổi)']];
- return mdl('Thêm mục tiêu mới cho bé',`<p class="mu sm" style="margin-bottom:10px">Dùng khi bộ gợi ý chưa có mục tiêu phù hợp. Mục tiêu ngắn hạn được đưa vào kế hoạch của bé ngay; mục tiêu buổi trị liệu được chọn khi ghi buổi can thiệp. Giáo viên chỉ thấy mục tiêu do mình thêm; Trưởng Trung tâm và Quản lý thấy được giáo viên và bé.</p>
+MODALS.tg=()=>{const ks=myKids(),lv=[['n','Mục tiêu ngắn hạn (1–3 tháng)'],['buoi','Mục tiêu tuần (chọn khi ghi buổi)']];
+ return mdl('Thêm mục tiêu mới cho bé',`<p class="mu sm" style="margin-bottom:10px">Dùng khi bộ gợi ý chưa có mục tiêu phù hợp. Mục tiêu ngắn hạn được đưa vào kế hoạch của bé ngay; mục tiêu tuần được chọn khi ghi buổi can thiệp. Giáo viên chỉ thấy mục tiêu do mình thêm; Trưởng Trung tâm và Quản lý thấy được giáo viên và bé.</p>
  <form id="tgf" class="f"><div class="f2"><div><label for="tg-k">Bé</label><select id="tg-k" name="k" required>${opts(ks.map(k=>[k.id,k.n]),'')}</select></div><div><label for="tg-lv">Loại mục tiêu</label><select id="tg-lv" name="lv">${opts(lv,'n')}</select></div></div>
  <div><label for="tg-d">Lĩnh vực</label><select id="tg-d" name="d">${opts(LDOM.map(d=>[d.id,d.n]),'')}</select></div>
  <div><label for="tg-n">Mục tiêu cụ thể</label><input id="tg-n" name="n" required placeholder="Ví dụ: Trẻ gọi tên bạn khi bạn chào"></div>
  <div><label for="tg-d">Ngày bắt đầu mục tiêu <span class="mu">· chọn được mọi ngày</span></label><input id="tg-d" name="d0" type="date" value="${TODAY}" max="${addD(TODAY,365)}"></div>
  <div><label for="tg-o">Mô tả hoặc tiêu chí đạt</label><textarea id="tg-o" name="o" rows="3"></textarea></div>
- <div><label for="tg-sm">Nội dung mục tiêu buổi trị liệu (SMART) <span class="mu">· không bắt buộc</span></label><textarea id="tg-sm" name="sm" rows="2" maxlength="400" placeholder="Cụ thể, đo lường được, khả thi, phù hợp, có thời hạn. Ví dụ: Trong buổi này, bé gọi tên đúng 5/10 đồ vật khi cô chỉ tranh."></textarea></div>
+ <div><label for="tg-sm">Nội dung mục tiêu tuần (SMART) <span class="mu">· không bắt buộc</span></label><textarea id="tg-sm" name="sm" rows="2" maxlength="400" placeholder="Cụ thể, đo lường được, khả thi, phù hợp, có thời hạn. Ví dụ: Trong buổi này, bé gọi tên đúng 5/10 đồ vật khi cô chỉ tranh."></textarea></div>
  <div class="acts" style="justify-content:flex-end"><button class="btn" type="button" data-a="mx">Hủy</button><button class="btn p" type="submit">Lưu mục tiêu</button></div></form>`)};
 FORM.tgf=f=>{const e=f.elements,k=e.k.value,lv=e.lv.value,n=e.n.value.trim();
  if(!n){toast('Hãy nhập mục tiêu cụ thể');return false}
@@ -2500,7 +2500,7 @@ FORM.tgf=f=>{const e=f.elements,k=e.k.value,lv=e.lv.value,n=e.n.value.trim();
  DB.tg=DB.tg||[];const id='t'+uid();
  DB.tg.push({id,by:U.id,kid:k,lv,d:e.d.value,n,o:e.o.value.trim(),at:TODAY});
  if(lv!=='buoi')addPlanItem(k,'tg:'+id,'n',e.sm.value,e.d0.value);
- S.modal=null;toast(lv==='buoi'?'Đã lưu mục tiêu buổi trị liệu. Chọn khi ghi buổi can thiệp':'Đã thêm vào kế hoạch ngắn hạn của bé');};
+ S.modal=null;toast(lv==='buoi'?'Đã lưu mục tiêu tuần. Chọn khi ghi buổi can thiệp':'Đã thêm vào kế hoạch ngắn hạn của bé');};
 ACT.tgdel=v=>{const t=(DB.tg||[]).find(x=>x.id===v);if(!t)return;if(!(isLead()||t.by===U.id)){toast('Chỉ người thêm hoặc Trưởng Trung tâm, Quản lý được xóa');return false}
  const n=DB.plans.filter(p=>p.g==='tg:'+v).length;
  ask('Xóa mục tiêu này khỏi ngân hàng?'+(n?' Có '+n+' bé đang có mục tiêu này trong kế hoạch, mục tiêu sẽ hiện là “đã xóa”.':''),()=>{DB.tg=DB.tg.filter(x=>x.id!==v);S.modal=null;toast('Đã xóa mục tiêu')},'Xóa')};
@@ -4651,9 +4651,9 @@ ACT.prp=v=>{S.pr=Object.assign({p:'90'},S.pr,{p:v})};
 function periodChips(st){return`<div class="chips" role="group" aria-label="Khoảng thời gian" style="margin-bottom:12px">${PRD.map(([v,l])=>`<button type="button" class="chip ${st.p===v?'on':''}" data-a="prp" data-v="${v}" aria-pressed="${st.p===v}">${l}</button>`).join('')}</div>`}
 const gtCard=(k,par)=>`<div class="card gt-card"><h2>${par?'Mục tiêu của bé: bé đã đạt chưa?':'Cây mục tiêu của bé'}</h2>${par?'':'<p class="sm mu" style="margin:-4px 0 10px">Tính đến hôm nay, không phụ thuộc khoảng thời gian chọn bên dưới.</p>'}${gtParent(k.id)}</div>`;
 function progView(k,o){o=o||{};const par=!!o.parent,st=S.pr=Object.assign({p:'90'},S.pr),R=prRange(st.p),P=progData(k.id,R.from,R.to);
- if(!P.ss)return gtCard(k,par)+periodChips(st)+`<div class="card"><p class="empty">${par?'Chưa có buổi can thiệp nào được ghi trong khoảng thời gian này. Khi giáo viên ghi buổi học, biểu đồ tiến bộ của bé sẽ hiện ở đây.':'Chưa có buổi can thiệp nào được ghi trong khoảng thời gian này.'}</p></div>`;
+ if(!P.ss)return gtCard(k,par)+wkCard(k,par)+periodChips(st)+`<div class="card"><p class="empty">${par?'Chưa có buổi can thiệp nào được ghi trong khoảng thời gian này. Khi giáo viên ghi buổi học, biểu đồ tiến bộ của bé sẽ hiện ở đây.':'Chưa có buổi can thiệp nào được ghi trong khoảng thời gian này.'}</p></div>`;
  const recent=sessOf(k.id,R.from,R.to).filter(s=>s.note).slice(-3).reverse();
- return gtCard(k,par)+periodChips(st)+`<p class="mu sm" style="margin:-4px 0 12px">Từ ${vd(R.from)} đến ${vd(R.to)}${par?'':' · '+esc(k.n)}</p>`
+ return gtCard(k,par)+wkCard(k,par)+periodChips(st)+`<p class="mu sm" style="margin:-4px 0 12px">Từ ${vd(R.from)} đến ${vd(R.to)}${par?'':' · '+esc(k.n)}</p>`
  +`<div class="card">${heroFig(P,par)}</div>`+tiles(k,P)
  +`<div class="card"><h2>${par?'Bé tiến bộ ở lĩnh vực nào?':'Tiến bộ theo lĩnh vực'}</h2>${chDom(P)}${par?'':tvDom(P)}</div>`
  +`<div class="card"><h2>${par?'Bé cần cô hỗ trợ ít dần':'Mức hỗ trợ theo '+(P.unit==='m'?'tháng':'tuần')}</h2>${chStack(P,par)}${par?'':tvStack(P)}</div>`
@@ -4668,7 +4668,7 @@ function progMini(k){const R=prRange('90'),P=progData(k.id,R.from,R.to),gt=gtPar
  return(/class="empty"/.test(gt)?'':'<h3 style="margin:0 0 8px">Bé đã đạt mục tiêu chưa?</h3>'+gt+'<h3 style="margin:18px 0 8px">Chỉ số tự làm của bé</h3>')+heroFig(P,true)+`<h3 style="margin:14px 0 8px">Bé tiến bộ ở lĩnh vực nào?</h3>`+chDom(P)+`<div class="acts" style="margin-top:12px"><button class="btn p" data-a="cptab" data-v="tb">Xem đầy đủ tiến bộ của bé</button></div>`}
 /* khối biểu đồ đưa vào báo cáo chuyên môn hằng tháng và tệp PDF (mỗi khối .nb không bị cắt giữa hai trang PDF) */
 function progBlocks(P,T,k,pdf,o){const nb=(t,h)=>`<div class="nb"><h4>${t}</h4>${h}</div>`,rg=`từ ${vd(T.from)} đến ${vd(T.to)}`;
- return(o&&o.tree?nb('Mục tiêu của bé: bé đã đạt chưa?',gtParent(k.id,{pdf:pdf})):'')+`<div class="nb">${heroFig(P,true)}</div>`
+ return(o&&o.tree?nb('Mục tiêu của bé: bé đã đạt chưa?',gtParent(k.id,{pdf:pdf}))+(wkInner(k.id)?nb('Mục tiêu tuần: tiến bộ theo tuần, theo tháng',wkInner(k.id)):''):'')+`<div class="nb">${heroFig(P,true)}</div>`
   +nb('Tiến bộ theo lĩnh vực'+(o&&o.m?' trong tháng':''),chDom(P))
   +nb('Bé cần cô hỗ trợ ít dần <span class="mu">('+rg+')</span>',chStack(T,true))
   +nb('Xu hướng chỉ số tự làm theo tuần <span class="mu">('+rg+')</span>',chTrend(T,pdf))
@@ -4951,17 +4951,17 @@ saveFile=async function(){if(gvNoDl())return;return _sf.apply(this,arguments)};
 exportXLSX=async function(){if(gvNoDl())return;return _xl.apply(this,arguments)};
 exportImage=async function(){if(gvNoDl())return;return _ei.apply(this,arguments)};
 exportPDF=async function(){if(gvNoDl())return;return _ep.apply(this,arguments)};
-/* ===== Cây mục tiêu: mục tiêu buổi ⇒ mục tiêu ngắn hạn ⇒ mục tiêu dài hạn =====
+/* ===== Cây mục tiêu: mục tiêu tuần ⇒ mục tiêu ngắn hạn ⇒ mục tiêu dài hạn =====
    - Mục tiêu dài hạn là kế hoạch h:'d'. Mục tiêu ngắn hạn là kế hoạch h:'n', trường `up` giữ mã kế hoạch dài hạn mà nó thuộc về.
-   - Mục tiêu buổi là một dòng mục tiêu trong buổi can thiệp, trường `pl` giữ mã kế hoạch ngắn hạn mà dòng đó thuộc về.
+   - Mục tiêu tuần là một dòng mục tiêu trong buổi can thiệp, trường `pl` giữ mã kế hoạch ngắn hạn mà dòng đó thuộc về.
    - Dữ liệu cũ chưa có `up` hay `pl` vẫn chạy: dòng buổi gắn vào kế hoạch có cùng mục tiêu; ngắn hạn chưa gắn nằm ở nhóm "chưa gắn".
-   - Trạng thái "đạt" của mục tiêu buổi theo số liệu: bé tự làm (mức Độc lập) đúng từ 80% trở lên trong 3 buổi liên tiếp.
+   - Trạng thái "đạt" của mục tiêu tuần theo số liệu: bé tự làm (mức Độc lập) đúng từ 80% trở lên trong 3 buổi liên tiếp.
      Mục tiêu ngắn hạn và dài hạn chỉ là "Đã đạt" khi nhân viên bấm xác nhận; khi mọi mục tiêu con đã đạt thì hiện "Gần đạt". */
 const GTS={dat:['Đã đạt','✓'],gan:['Gần đạt','✓'],tien:['Đang tiến bộ','↗'],luyen:['Cần luyện thêm','!'],moi:['Sắp luyện','○'],tam:['Tạm dừng','‖']};
 const gtChip=(st,big)=>`<span class="gt-chip s-${st}${big?' big':''}"><span class="gt-i" aria-hidden="true">${GTS[st][1]}</span>${GTS[st][0]}</span>`;
 const gtBar=(pct,st,lb)=>`<div class="gt-bar s-${st}" role="img" aria-label="${esc(lb||'Hoàn thành')} ${pct}%"><i style="width:${Math.max(0,Math.min(100,pct))}%"></i></div>`;
 
-/* trạng thái của MỘT mục tiêu buổi từ các lượt luyện của nó (theo thứ tự thời gian) */
+/* trạng thái của MỘT mục tiêu tuần từ các lượt luyện của nó (theo thứ tự thời gian) */
 function gtState(rs){const n=rs.length;if(!n)return{st:'moi',pct:0,n:0,run:0,last:null,rs};
  let run=0;for(let i=n-1;i>=0;i--){const r=rs[i];if(r.sup==='I'&&trN(r.tr)>=5&&trOk(r.tr)/trN(r.tr)>=.8)run++;else break}
  const l=avg(rs.slice(-2).map(r=>r.sc)),f=avg(rs.slice(0,2).map(r=>r.sc)),dl=n>=2?l-f:null,st=run>=3?'dat':((dl!=null&&dl>=2)||l>=60)?'tien':'luyen';
@@ -5003,16 +5003,16 @@ function gtTree(kid){
 /* ---------------- Cổng phụ huynh và báo cáo: chữ lớn, màu và biểu tượng cho từng trạng thái ---------------- */
 const gtLast=x=>x.last?`Buổi gần nhất: đúng <b>${trOk(x.last.tr)}/${trN(x.last.tr)}</b> lượt · ${esc(SUP[x.last.sup].p.toLowerCase())}`:'Chưa luyện';
 function gtGoals(n,m){const gs=n.gs;if(!gs.length)return'';
- return`<ul class="gtg">${gs.map(x=>`<li class="s-${x.st}"><span class="gt-ic" aria-hidden="true">${GTS[x.st][1]}</span><div><span class="gt-k">Mục tiêu buổi</span><span class="gtg-n">${esc(gName(x.g))}</span><span class="gtg-s">${gtChip(x.st)} ${gtLast(x)}</span>${(x.last?x.rs.filter(r=>r.d===x.last.d&&r.sg):[]).map(r=>`<span class="gtg-h"><b>Mục tiêu buổi (SMART):</b> ${esc(r.sg)}</span>`).join('')}${x.rs.length>1?`<span class="gtg-h">Các buổi gần đây: ${x.rs.slice(-5).map(r=>trOk(r.tr)+'/'+trN(r.tr)).join(' → ')}</span>`:''}${m==='pdf'?'':gxHtml(goalOf(x.g),'p')}</div></li>`).join('')}</ul>`}
+ return`<ul class="gtg">${gs.map(x=>`<li class="s-${x.st}"><span class="gt-ic" aria-hidden="true">${GTS[x.st][1]}</span><div><span class="gt-k">Mục tiêu tuần</span><span class="gtg-n">${esc(gName(x.g))}</span><span class="gtg-s">${gtChip(x.st)} ${gtLast(x)}</span>${(x.last?x.rs.filter(r=>r.d===x.last.d&&r.sg):[]).map(r=>`<span class="gtg-h"><b>Mục tiêu tuần (SMART):</b> ${esc(r.sg)}</span>`).join('')}${x.rs.length>1?`<span class="gtg-h">Các buổi gần đây: ${x.rs.slice(-5).map(r=>trOk(r.tr)+'/'+trN(r.tr)).join(' → ')}</span>`:''}${m==='pdf'?'':gxHtml(goalOf(x.g),'p')}</div></li>`).join('')}</ul>`}
 function gtShort(s,par,m){return`<div class="gts s-${s.st}"><div class="gts-h"><span class="gt-ic" aria-hidden="true">${GTS[s.st][1]}</span><div class="gts-t"><span class="gt-k">Mục tiêu ngắn hạn</span><b>${esc(gName(s.p.g))}</b></div>${gtChip(s.st)}</div>
- <div class="gt-pb">${gtBar(s.pct,s.st)}<b>${s.pct}%</b></div>${maChip(s)}${s.total?`<p class="gt-sub">${s.dn}/${s.total} mục tiêu buổi đã đạt</p>`:'<p class="gt-sub">Chưa có mục tiêu buổi nào được ghi.</p>'}${gxHtml(goalOf(s.p.g),m==='pdf'?'pdf':'p',{open:1})}${gtGoals(s,m)}</div>`}
+ <div class="gt-pb">${gtBar(s.pct,s.st)}<b>${s.pct}%</b></div>${maChip(s)}${s.total?`<p class="gt-sub">${s.dn}/${s.total} mục tiêu tuần đã đạt</p>`:'<p class="gt-sub">Chưa có mục tiêu tuần nào được ghi.</p>'}${gxHtml(goalOf(s.p.g),m==='pdf'?'pdf':'p',{open:1})}${gtGoals(s,m)}</div>`}
 function gtParent(kid,o){o=o||{};const T=gtTree(kid),L=T.longs.filter(n=>n.p.s!=='tam'),O=T.orph.filter(s=>s.p.s!=='tam'),m=o.pdf?'pdf':'p';
  if(!L.length&&!O.length)return'<p class="empty">Giáo viên chưa đặt mục tiêu cho bé. Khi có mục tiêu, bé đạt hay chưa đạt sẽ hiện ở đây.</p>';
  const sh=T.shorts.filter(s=>s.p.s!=='tam'),cnt={dat:0,tien:0,luyen:0,moi:0};
  sh.forEach(s=>{cnt[s.st==='gan'?'tien':s.st]++});
  const box=(st,l)=>`<div class="gt-n s-${st}"><span class="gt-ic" aria-hidden="true">${GTS[st][1]}</span><b>${cnt[st]}</b><span>${l}</span></div>`;
  const sum=sh.length?`<div class="gt-sum" role="group" aria-label="Tóm tắt các mục tiêu ngắn hạn">${box('dat','mục tiêu đã đạt')}${box('tien','mục tiêu đang tiến bộ')}${box('luyen','mục tiêu cần luyện thêm')}${box('moi','mục tiêu sắp luyện')}</div>`:'';
- const lg=`<p class="gt-help">Bé <b>đạt</b> một mục tiêu buổi khi tự làm đúng từ 8/10 lượt trở lên trong 3 buổi liên tiếp. Mỗi mục tiêu ngắn hạn gồm nhiều mục tiêu buổi trị liệu.</p>`;
+ const lg=`<p class="gt-help">Bé <b>đạt</b> một mục tiêu tuần khi tự làm đúng từ 8/10 lượt trở lên trong 3 buổi liên tiếp. Mỗi mục tiêu ngắn hạn gồm nhiều mục tiêu tuần.</p>`;
  const mc=(lb,n)=>`<div class="gtp s-${n.st}"><div class="gtp-h"><div><span class="gt-k">${lb}</span><b class="gtp-t">${esc(gName(n.p.g))}</b></div>${gtChip(n.st,1)}</div><div class="gt-pb">${gtBar(n.pct,n.st)}<b>${n.pct}%</b></div></div>`;
  if(o.mini)return sum+`<div class="gtl">${L.map(n=>mc('Mục tiêu dài hạn',n)).join('')}${O.map(n=>mc('Mục tiêu ngắn hạn',n)).join('')}</div>`
   +`<div class="acts" style="margin-top:12px"><button class="btn p" data-a="cptab" data-v="tb">Xem từng mục tiêu của bé</button></div>`;
@@ -5030,16 +5030,61 @@ const gtDays=p=>Math.max(0,Math.round((new Date(p.dt||TODAY)-new Date(p.from))/8
 /* ---------------- Phía nhân viên: cây trong tab Kế hoạch mục tiêu ---------------- */
 function gtKidsStaff(n){if(!n.gs.length)return'';
  return`<ul class="gt-ks">${n.gs.map(x=>`<li>${gtChip(x.st)} <span class="gt-gn">${esc(gName(x.g))}</span> <span class="sm mu">${x.n?x.n+' buổi · '+gtLast(x).replace(/<\/?b>/g,''):'chưa luyện'}</span></li>`).join('')}</ul>`}
-function gtShortStaff(s){return planRow(s.p)+`<div class="gt-x">${s.total?`<div class="sm"><b>Mục tiêu buổi</b> · ${s.dn}/${s.total} đã đạt · ${s.pct}%</div>`+gtKidsStaff(s):'<div class="sm mu">Chưa có mục tiêu buổi. Khi ghi buổi can thiệp, chọn mục tiêu ngắn hạn này cho từng dòng mục tiêu.</div>'}</div>`}
-function gtTable(shorts){return gtByDom(shorts).map(g=>`<h3 class="dm-h">${esc(g.n)}</h3>${maDomHtml(g.list)}<div class="dm-t"><div class="dm-th"><span>STT</span><span>Mục tiêu ngắn hạn ⇒ mục tiêu buổi trị liệu</span><span>Kết quả</span></div>`
+function gtShortStaff(s){return planRow(s.p)+`<div class="gt-x">${s.total?`<div class="sm"><b>Mục tiêu tuần</b> · ${s.dn}/${s.total} đã đạt · ${s.pct}%</div>`+gtKidsStaff(s):'<div class="sm mu">Chưa có mục tiêu tuần. Khi ghi buổi can thiệp, chọn mục tiêu ngắn hạn này cho từng dòng mục tiêu.</div>'}</div>`}
+function gtTable(shorts){return gtByDom(shorts).map(g=>`<h3 class="dm-h">${esc(g.n)}</h3>${maDomHtml(g.list)}<div class="dm-t"><div class="dm-th"><span>STT</span><span>Mục tiêu ngắn hạn ⇒ mục tiêu tuần</span><span>Kết quả</span></div>`
   +g.list.map((s,i)=>`<div class="dm-r"><div class="dm-n">${i+1}</div><div class="dm-m">${gtShortStaff(s)}<div class="sm mu dm-d">Đã học ${gtDays(s.p)} ngày</div>${maChip(s)}</div><div class="dm-k">${gtChip(s.st)}<b>${s.pct}%</b></div></div>`).join('')+'</div>').join('')}
 function gtStaff(k){const T=gtTree(k.id),open=T.shorts.filter(s=>s.p.s!=='dat'),done=T.shorts.filter(s=>s.p.s==='dat');
- let h=`<h3 style="margin-top:12px">Mục tiêu ngắn hạn <span class="mu sm">· ${HZ.n[1]} · ${open.length} mục tiêu</span></h3><p class="sm mu" style="margin:0 0 8px">Mục tiêu xếp theo lĩnh vực. Chọn mục tiêu từ ngân hàng mục tiêu hoặc tự viết mục tiêu khác. Mỗi mục tiêu ngắn hạn gồm các mục tiêu buổi trị liệu (các dòng mục tiêu trong buổi can thiệp); có thể ghi thêm nội dung theo SMART cho mục tiêu buổi.</p>`;
+ let h=`<h3 style="margin-top:12px">Mục tiêu ngắn hạn <span class="mu sm">· ${HZ.n[1]} · ${open.length} mục tiêu</span></h3><p class="sm mu" style="margin:0 0 8px">Mục tiêu xếp theo lĩnh vực. Chọn mục tiêu từ ngân hàng mục tiêu hoặc tự viết mục tiêu khác. Mỗi mục tiêu ngắn hạn gồm các mục tiêu tuần (các dòng mục tiêu trong buổi can thiệp); có thể ghi thêm nội dung theo SMART cho mục tiêu tuần.</p>`;
  h+=open.length?gtTable(open):'<p class="mu sm" style="margin:0 0 8px">Chưa có mục tiêu ngắn hạn. Bấm “Chọn mục tiêu từ ngân hàng”.</p>';
  if(done.length)h+=`<h3 style="margin-top:18px">Đã đạt <span class="mu sm">· ${done.length} mục tiêu</span></h3>`+gtTable(done.sort((a,b)=>(b.p.dt||'')<(a.p.dt||'')?-1:1));
  return{html:h,T}}
 
 /* ---------------- Thao tác ---------------- */
+/* ===== Mục tiêu tuần: mức tiến bộ riêng từng mục tiêu theo tuần, bảng tổng hợp tuần/tháng =====
+   Mỗi dòng mục tiêu trong buổi can thiệp (nội dung SMART do giáo viên viết) gọi là "mục tiêu tuần". Gom các lượt luyện của nó theo tuần trong tháng
+   (tuần 1 = ngày 1–7, tuần 2 = 8–14, tuần 3 = 15–21, tuần 4 = 22–28, tuần 5 = 29 trở đi) để so sánh tuần với tuần, tháng với tháng.
+   Mức tiến bộ của một tuần = trung bình chỉ số tự làm (recSc: đúng bao nhiêu lượt × mức hỗ trợ) của các lượt luyện trong tuần đó.
+   Đạt: tự làm (mức Độc lập) đúng từ 80% trở lên, ít nhất 5 lượt trong tuần. Tiến bộ: chưa đạt nhưng chỉ số từ 60 trở lên hoặc tăng ít nhất 2 điểm so với tuần có luyện trước đó. Còn lại: Chưa đạt.
+   Không lưu dữ liệu mới: tính từ các buổi can thiệp đã ghi. */
+const WKS={dat:'Đạt',tien:'Tiến bộ',luyen:'Chưa đạt'};
+const wkIdx=d=>Math.min(5,Math.ceil(+d.slice(8,10)/7)),wkMon=m=>'T'+(+m.slice(5,7))+'/'+m.slice(0,4);
+const wkBand=p=>p>=80?'dat':p>=60?'tien':'luyen';
+/* các mục tiêu tuần của một bé: [{g,name,sg,cells:{'yyyy-mm':{1..5:cell}},list:[cell theo thời gian],last}] ; cell={m,w,pct,ok,tot,ind,indTot,st,n,d} */
+function wkGoals(kid){const T=gtTree(kid),out=[];
+ T.shorts.filter(s=>s.p.s!=='tam').forEach(s=>s.gs.forEach(x=>{if(!x.rs.length)return;
+  const b={};x.rs.forEach(r=>{const m=r.d.slice(0,7),w=wkIdx(r.d),k=m+'|'+w,c=b[k]=b[k]||{m,w,rs:[],d:r.d};c.rs.push(r);if(r.d>c.d)c.d=r.d});
+  const list=Object.keys(b).sort().map(k=>{const c=b[k],ok=c.rs.reduce((a,r)=>a+trOk(r.tr),0),tot=c.rs.reduce((a,r)=>a+trN(r.tr),0),ir=c.rs.filter(r=>r.sup==='I'),
+    io=ir.reduce((a,r)=>a+trOk(r.tr),0),it=ir.reduce((a,r)=>a+trN(r.tr),0);
+   return{m:c.m,w:c.w,d:c.d,pct:Math.round(avg(c.rs.map(r=>r.sc))),ok,tot,ind:io,indTot:it,n:c.rs.length,sg:(c.rs.filter(r=>r.sg).pop()||{}).sg||''}});
+  list.forEach((c,i)=>{const pv=i?list[i-1].pct:null;c.dl=pv==null?null:c.pct-pv;c.st=(c.indTot>=5&&c.ind/c.indTot>=.8)?'dat':(c.pct>=60||(c.dl!=null&&c.dl>=2))?'tien':'luyen'});
+  const cells={};list.forEach(c=>{(cells[c.m]=cells[c.m]||{})[c.w]=c});
+  out.push({g:x.g,name:gName(x.g),dom:gDom(x.g),sg:[...list].reverse().map(c=>c.sg).find(Boolean)||'',cells,list,last:list[list.length-1],plan:s.p.id})}));
+ return out.sort((a,b)=>a.last.d<b.last.d?1:a.last.d>b.last.d?-1:0)}
+const wkMonths=G=>[...new Set(G.flatMap(g=>Object.keys(g.cells)))].sort().slice(-6);
+const wkCell=c=>c?`<td class="wkc s-${wkBand(c.pct)}" title="${esc(WKS[c.st])}: ${c.ok}/${c.tot} lượt đúng"><b>${c.pct}%</b><span>${WKS[c.st]}</span></td>`:'<td class="wkc wke">–</td>';
+const wkHead=(a,b)=>`<tr><th>${a}</th>${[1,2,3,4,5].map(w=>`<th>Tuần ${w}</th>`).join('')}<th>${b}</th></tr>`;
+/* bảng tổng hợp theo tháng: mỗi dòng một tháng, mỗi cột một tuần, mỗi ô là mức tiến bộ trung bình và số mục tiêu đạt / tiến bộ / chưa đạt */
+function wkSummary(G){const ms=wkMonths(G);if(!ms.length)return'';let prev=null;
+ const rows=ms.map(m=>{const cs=G.flatMap(g=>Object.values(g.cells[m]||{})),tds=[1,2,3,4,5].map(w=>{const c=cs.filter(x=>x.w===w);if(!c.length)return'<td class="wkc wke">–</td>';
+   const p=Math.round(avg(c.map(x=>x.pct))),n={dat:0,tien:0,luyen:0};c.forEach(x=>n[x.st]++);
+   return`<td class="wkc s-${wkBand(p)}"><b>${p}%</b><span>${n.dat} đạt · ${n.tien} tiến bộ · ${n.luyen} chưa đạt</span></td>`}),
+   p=cs.length?Math.round(avg(cs.map(x=>x.pct))):null,d=prev!=null&&p!=null?p-prev:null;if(p!=null)prev=p;
+   return`<tr><th>${wkMon(m)}</th>${tds.join('')}<td class="wkc s-${p==null?'':wkBand(p)}"><b>${p==null?'–':p+'%'}</b>${d==null?'':`<span>${d>=0?'▲ +':'▼ −'}${Math.abs(d)} so với tháng trước</span>`}</td></tr>`}).join('');
+ return`<div class="wkw"><table class="wkt" aria-label="Tổng hợp mục tiêu tuần theo tháng">${wkHead('Tháng','Cả tháng')}${rows}</table></div>`}
+/* bảng của riêng một mục tiêu tuần */
+function wkGrid(g,ms){return`<div class="wkw"><table class="wkt wks">${wkHead('Tháng','Cả tháng')}${ms.map(m=>{const cs=Object.values(g.cells[m]||{});if(!cs.length)return'';const p=Math.round(avg(cs.map(x=>x.pct)));
+  return`<tr><th>${wkMon(m)}</th>${[1,2,3,4,5].map(w=>wkCell((g.cells[m]||{})[w])).join('')}<td class="wkc s-${wkBand(p)}"><b>${p}%</b></td></tr>`}).join('')}</table></div>`}
+function wkItem(g,ms){const c=g.last,dl=c.dl==null?'':` · ${c.dl>=0?'▲ tăng ':'▼ giảm '}${Math.abs(c.dl)} điểm so với tuần luyện trước`;
+ return`<article class="wki s-${c.st}"><div class="wki-h"><div><span class="gt-k">Mục tiêu tuần</span><b class="wki-t">${esc(g.name)}</b></div><span class="gt-chip s-${c.st}"><span class="gt-i" aria-hidden="true">${GTS[c.st][1]}</span>${WKS[c.st]}</span></div>
+  ${g.sg?`<p class="gtg-h"><b>Nội dung (SMART):</b> ${esc(g.sg)}</p>`:''}
+  <div class="gt-pb">${gtBar(c.pct,c.st,'Mức tiến bộ')}<b>${c.pct}%</b></div>
+  <p class="gt-sub">Tuần ${c.w} · ${wkMon(c.m)}: đúng ${c.ok}/${c.tot} lượt${dl}.</p>${wkGrid(g,ms)}</article>`}
+function wkInner(kid){const G=wkGoals(kid);if(!G.length)return'';const ms=wkMonths(G),cnt={dat:0,tien:0,luyen:0};G.forEach(g=>cnt[g.last.st]++);
+ return`<div class="gt-sum" role="group" aria-label="Tóm tắt mục tiêu tuần ở lần luyện gần nhất"><div class="gt-n s-dat"><b>${cnt.dat}</b><span>mục tiêu tuần đạt</span></div><div class="gt-n s-tien"><b>${cnt.tien}</b><span>mục tiêu tuần đang tiến bộ</span></div><div class="gt-n s-luyen"><b>${cnt.luyen}</b><span>mục tiêu tuần chưa đạt</span></div></div>
+  <h3 style="margin:12px 0 6px">Tổng hợp theo tuần và theo tháng</h3>${wkSummary(G)}
+  <h3 style="margin:16px 0 6px">Từng mục tiêu tuần</h3>${G.map(g=>wkItem(g,ms)).join('')}
+  <p class="gt-help" style="margin-top:10px">Mức tiến bộ của một tuần là chỉ số tự làm trung bình của các lượt luyện trong tuần đó (đúng bao nhiêu lượt, cần cô hỗ trợ ít hay nhiều). <b>Đạt</b>: bé tự làm đúng từ 8/10 lượt, ít nhất 5 lượt trong tuần. <b>Tiến bộ</b>: chưa đạt nhưng chỉ số từ 60 trở lên hoặc tăng so với tuần luyện trước. <b>Chưa đạt</b>: còn lại. Tuần 1 là ngày 1–7, tuần 2 là ngày 8–14, tuần 3 là ngày 15–21, tuần 4 là ngày 22–28, tuần 5 là ngày 29 trở đi. Các tuần bé chưa luyện hiện dấu "–".</p>`}
+const wkCard=(k,par)=>{const h=wkInner(k.id);return h?`<div class="card wk-card"><h2>${par?'Mục tiêu tuần của bé: tiến bộ theo tuần, theo tháng':'Mục tiêu tuần: tiến bộ theo tuần và theo tháng'}</h2>${h}</div>`:''};
 /* ===== Vi phạm nội quy và trừ lương ===== */
 /* Theo thông báo "Nhắc nhở chung về giờ làm việc và quy định Trung tâm": các lỗi dưới đây được note lại và xử lý, mỗi lần bị note 20.000 đến 30.000 ₫;
    tùy mức độ, hậu quả và số lần tái diễn có thể cao hơn; trường hợp đặc biệt hoặc tái phạm nhiều lần do Trưởng Trung tâm quyết định.

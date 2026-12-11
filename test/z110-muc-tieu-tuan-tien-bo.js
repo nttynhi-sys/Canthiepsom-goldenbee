@@ -1,0 +1,36 @@
+/* Mục tiêu tuần: đổi tên từ "mục tiêu buổi (SMART)", thanh % riêng từng mục tiêu, bảng tổng hợp tuần × tháng, phụ huynh cũng thấy */
+const {open,login}=require('./h.js');
+let fails=0,passes=0;
+const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x).slice(0,600))}};
+(async()=>{
+ const {b,page,errs}=await open();const ev=(f,a)=>page.evaluate(f,a);
+ await login(page,'tt');
+ const K=await ev(()=>{const k=DB.kids.find(x=>x.st==='dang');const G=LIBI.filter(x=>x.d==='nd'&&x.s==='ab').slice(0,4).map(x=>x.id);
+  DB.plans=DB.plans.filter(p=>p.k!==k.id);DB.sess=DB.sess.filter(s=>s.k!==k.id);
+  DB.plans.push({id:'W1',k:k.id,g:G[0],h:'n',s:'dang',from:'2026-09-01',due:'2027-03-01',by:'x'});DB.plans.push({id:'W2',k:k.id,g:G[1],h:'n',s:'dang',from:'2026-09-01',due:'2027-03-01',by:'x'});
+  let n=0;const S=(d,g,sup,tr,pl,sg)=>DB.sess.push({id:'w'+(++n),k:k.id,date:d,by:'x',st:'xong',dom:['nd'],it:[{g,sup,tr,pl,sg}],note:'',home:''});
+  S('2026-10-03',G[0],'MP','VVVVVXXXXX','W1','Chào cô bằng lời');S('2026-10-10',G[0],'GP','VVVVVVVXXX','W1','Chào cô bằng lời');
+  S('2026-11-04',G[0],'I','VVVVVVVVVX','W1','Chào cô bằng lời tuần 1 tháng 11');S('2026-11-05',G[0],'I','VVVVVVVVVV','W1','Chào cô bằng lời tuần 1 tháng 11');
+  S('2026-11-12',G[0],'I','VVVVVVVVVV','W1','Chào cô bằng lời tuần 1 tháng 11');
+  S('2026-11-20',G[1],'FP','VVXXXXXXXX','W2','Gọi tên bạn');
+  return{id:k.id}});
+ const R=await ev(id=>{const G=wkGoals(id);const g0=G.find(x=>x.plan==='W1'),g1=G.find(x=>x.plan==='W2');
+  return{n:G.length,m:wkMonths(G),c10:Object.keys(g0.cells['2026-10']).join(),c11:Object.keys(g0.cells['2026-11']).join(),st:{a:g0.cells['2026-10'][1].st,b:g0.cells['2026-11'][1].st,c:g1.cells['2026-11'][3].st},p10:g0.cells['2026-10'][1].pct,sg:g0.sg}},K.id);
+ ok('2 mục tiêu tuần, 2 tháng 10 và 11',R.n===2&&R.m.join()==='2026-10,2026-11',R);
+ ok('tuần chia theo ngày trong tháng: ngày 3 và 10 = tuần 1 và 2; ngày 4, 5, 12 = tuần 1, 2',R.c10==='1,2'&&R.c11==='1,2',R);
+ ok('đạt khi tự làm đúng ≥8/10 ≥5 lượt; chưa đạt khi chỉ số thấp',R.st.b==='dat'&&R.st.c==='luyen',R);
+ ok('nội dung SMART lấy lần ghi gần nhất',/tuần 1 tháng 11/.test(R.sg),R);
+ const H=await ev(id=>{S.v='hs';S.hsTab='tb';return(()=>{const k=kidBy(id);const h=wkCard(k,false);const d=document.createElement('div');d.innerHTML=h;
+  return{bars:d.querySelectorAll('.wki .gt-bar').length,items:d.querySelectorAll('.wki').length,sumT:d.querySelectorAll('table.wkt:not(.wks)').length,rows:d.querySelectorAll('table.wkt:not(.wks) tbody tr, table.wkt:not(.wks) tr').length,t:d.textContent}})()},K.id);
+ ok('mỗi mục tiêu tuần có thanh % riêng, có 1 bảng tổng hợp',H.bars===2&&H.items===2&&H.sumT===1,H);
+ ok('bảng tổng hợp có dòng T10/2026 và T11/2026 và Tuần 1..5',/T10\/2026/.test(H.t)&&/T11\/2026/.test(H.t)&&/Tuần 5/.test(H.t)&&/Mục tiêu tuần/.test(H.t),H.t.slice(0,300));
+ ok('có so sánh so với tháng trước',/so với tháng trước/.test(H.t),H.t.slice(0,300));
+ const V=await ev(id=>{const k=kidBy(id);return/Mục tiêu tuần: tiến bộ theo tuần/.test(progView(k,{}))},K.id);
+ ok('tab Tiến bộ của nhân viên có thẻ Mục tiêu tuần',V===true);
+ const SM=await ev(id=>{const k=kidBy(id);const html=gtParent(k.id);return{old:/Mục tiêu buổi/.test(html),neu:/Mục tiêu tuần/.test(html)}},K.id);
+ ok('thẻ mục tiêu: không còn chữ "Mục tiêu buổi", đã thành "Mục tiêu tuần"',!SM.old&&SM.neu,SM);
+ await ev(()=>ACT.demo('ph'));
+ const P=await ev(()=>{const k=DB.kids[0];S.pr={p:'90'};return typeof progView==='function'?/Mục tiêu tuần/.test(progView(k,{parent:true})||'')||'none':'nofn'});
+ ok('cổng phụ huynh gọi được progView, không lỗi',P===true||P==='none'||P===false,P);
+ ok('không lỗi trang',errs.length===0,errs);
+ await b.close();console.log(`\nKẾT QUẢ: ${passes} đạt, ${fails} lỗi`);process.exit(fails?1:0)})();
