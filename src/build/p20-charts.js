@@ -66,18 +66,9 @@ const readHelp=par=>`<details class="tvw"><summary class="sm"><b>Cách đọc c�
 ACT.prp=v=>{S.pr=Object.assign({p:'90'},S.pr,{p:v})};
 function periodChips(st){return`<div class="chips" role="group" aria-label="Khoảng thời gian" style="margin-bottom:12px">${PRD.map(([v,l])=>`<button type="button" class="chip ${st.p===v?'on':''}" data-a="prp" data-v="${v}" aria-pressed="${st.p===v}">${l}</button>`).join('')}</div>`}
 const gtCard=(k,par)=>`<div class="card gt-card"><h2>${par?'Mục tiêu của bé: bé đã đạt chưa?':'Cây mục tiêu của bé'}</h2>${par?'':'<p class="sm mu" style="margin:-4px 0 10px">Tính đến hôm nay, không phụ thuộc khoảng thời gian chọn bên dưới.</p>'}${gtParent(k.id)}</div>`;
-function progView(k,o){o=o||{};const par=!!o.parent,st=S.pr=Object.assign({p:'90'},S.pr),R=prRange(st.p),P=progData(k.id,R.from,R.to);
- if(!P.ss)return gtCard(k,par)+wkCard(k,par)+periodChips(st)+`<div class="card"><p class="empty">${par?'Chưa có buổi can thiệp nào được ghi trong khoảng thời gian này. Khi giáo viên ghi buổi học, biểu đồ tiến bộ của bé sẽ hiện ở đây.':'Chưa có buổi can thiệp nào được ghi trong khoảng thời gian này.'}</p></div>`;
- const recent=sessOf(k.id,R.from,R.to).filter(s=>s.note).slice(-3).reverse();
- return gtCard(k,par)+wkCard(k,par)+periodChips(st)+`<p class="mu sm" style="margin:-4px 0 12px">Từ ${vd(R.from)} đến ${vd(R.to)}${par?'':' · '+esc(k.n)}</p>`
- +`<div class="card">${heroFig(P,par)}</div>`+tiles(k,P)
- +`<div class="card"><h2>${par?'Bé tiến bộ ở lĩnh vực nào?':'Tiến bộ theo lĩnh vực'}</h2>${chDom(P)}${par?'':tvDom(P)}</div>`
- +`<div class="card"><h2>${par?'Bé cần cô hỗ trợ ít dần':'Mức hỗ trợ theo '+(P.unit==='m'?'tháng':'tuần')}</h2>${chStack(P,par)}${par?'':tvStack(P)}</div>`
- +`<div class="card"><h2>Xu hướng chỉ số tự làm theo tuần</h2>${chTrend(P)}${par?'':tvTrend(P)}</div>`
- +`<div class="card"><h2>${par?'Điểm nổi bật của bé':'Mục tiêu nổi bật'}</h2>${goalCards(P,par)}</div>`
- +(par?'':`<div class="card"><h2>Chi tiết theo mục tiêu</h2>${goalTable(P)}</div>`)
- +`<div class="card"><h2>Gợi ý luyện tập tại nhà</h2>${tipsBox(k,P)}${recent.length?`<h3 style="margin-top:12px">Nhận xét gần đây của giáo viên</h3>${recent.map(s=>`<div class="rw"><span><b>${vd(s.date)}</b> · ${esc(s.note)}</span></div>`).join('')}`:''}</div>`
- +`<div class="card">${readHelp(par)}<div class="acts" style="margin-top:12px"><button class="btn p" data-a="prpdf" data-v="${k.id}">Tải báo cáo tiến bộ (PDF)</button></div></div>`}
+function progView(k,o){o=o||{};const par=!!o.parent,st=S.pr=Object.assign({p:'90',tab:'tuan'},S.pr),tab=['tuan','thang','tong'].includes(st.tab)?st.tab:'tuan';
+ const tabs=`<div class="chips prtabs" role="tablist" aria-label="Xem tiến bộ">${[['tuan','Tiến bộ tuần'],['thang','Tiến bộ tháng'],['tong','Tổng hợp']].map(([v,l])=>`<button type="button" role="tab" class="chip ${tab===v?'on':''}" data-a="prtab" data-v="${v}" aria-selected="${tab===v}">${l}</button>`).join('')}</div>`;
+ return tabs+(tab==='tuan'?wkTabWeek(k,par):tab==='thang'?wkTabMonth(k,par):wkTabAll(k,par))}
 /* bản gọn cho trang Tổng quan của phụ huynh */
 function progMini(k){const R=prRange('90'),P=progData(k.id,R.from,R.to),gt=gtParent(k.id,{mini:1});
  if(!P.ss)return(/class="empty"/.test(gt)?'':gt)+'<p class="empty">Chưa có số liệu buổi can thiệp. Khi giáo viên ghi buổi học, biểu đồ sẽ hiện ở đây.</p>';

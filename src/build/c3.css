@@ -409,3 +409,13 @@ table.sheet tfoot .sumrow td{background:var(--card2,#faf6ea);border-top:2px soli
 .wki-t{display:block;font-size:16px}
 .gtg-pb{display:flex;margin:6px 0 2px}
 .gtg-pb .gt-bar{height:12px}
+.prtabs{margin:0 0 12px}.prtabs .chip{font-size:15px;padding:8px 16px}
+.wkn{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}.wkn select{min-width:200px}
+.wkh{margin:14px 0 6px}
+.wkl{margin:6px 0 0;padding-left:18px;font-size:14px}.wkl li{margin:2px 0}
+.wkd{font-weight:700}.wkd.up{color:var(--ok)}.wkd.dn{color:var(--wa)}
+.wkt th small{display:block;font-weight:400;font-size:11px;color:var(--mu)}
+.wkt th.wkg{max-width:200px;white-space:normal}
+.wkc.wkcur{outline:2px solid var(--sc,var(--in));outline-offset:-2px}
+.wkn select{width:auto;flex:0 1 260px}
+.wkt tr>th.wkg:first-child{white-space:normal;min-width:180px;max-width:260px;font-size:12px;line-height:1.3}

@@ -69,7 +69,7 @@ const SETUP=()=>{const k=myKids()[0]||DB.kids.find(x=>x.st==='dang');
  const o2=await open();const p2=o2.page,ev2=(f,a)=>p2.evaluate(f,a);
  await ev2(()=>{setUser(demoAcc('ph'));render()});await p2.waitForSelector('.nav');
  const ids2=await ev2(SETUP);
- await ev2(id=>{S.cp={tab:'tb',kid:id,m:WD.slice(0,7)};render()},ids2.kid);await p2.waitForSelector('.gtp');
+ await ev2(id=>{S.pr={p:'90',tab:'tong'};S.cp={tab:'tb',kid:id,m:WD.slice(0,7)};render()},ids2.kid);await p2.waitForSelector('.gtp');
  const C=await ev2(ids=>{const q=s=>[...document.querySelectorAll(s)],t=e=>e.innerText;
   const shorts=q('.gts'),lg=shorts.find(s=>s.querySelector(':scope > details.gx[open]'));
   return{longGx:!!(lg&&lg.querySelector(':scope > details.gx[open]')),longTxt:lg?t(lg.querySelector(':scope > details.gx')||lg):'',
@@ -100,7 +100,7 @@ const SETUP=()=>{const k=myKids()[0]||DB.kids.find(x=>x.st==='dang');
  const o3=await open({dark:true});
  await o3.page.evaluate(()=>{setUser(demoAcc('ph'));render()});await o3.page.waitForSelector('.nav');
  const ids3=await o3.page.evaluate(SETUP);
- await o3.page.evaluate(id=>{S.cp={tab:'tb',kid:id,m:WD.slice(0,7)};render()},ids3.kid);await o3.page.waitForSelector('.gtp details.gx');
+ await o3.page.evaluate(id=>{S.pr={p:'90',tab:'tong'};S.cp={tab:'tb',kid:id,m:WD.slice(0,7)};render()},ids3.kid);await o3.page.waitForSelector('.gtp details.gx');
  await o3.page.screenshot({path:SP+'z34-parent-dark.png'});
  ok('chế độ tối: khối có nền và chữ tách bạch',await o3.page.evaluate(()=>{const e=document.querySelector('.gtp details.gx'),c=getComputedStyle(e);return c.backgroundColor!==c.color&&c.backgroundColor!=='rgba(0, 0, 0, 0)'}));
  await o3.b.close();

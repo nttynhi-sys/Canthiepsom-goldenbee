@@ -150,7 +150,7 @@ const cr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,
  /* ---------- F. cổng phụ huynh: chữ lớn, dễ nhìn ---------- */
  const o2=await open();const p2=o2.page,ev2=(f,a)=>p2.evaluate(f,a);
  await ev2(()=>{setUser(demoAcc('ph'));render()});await p2.waitForSelector('.nav');
- await ev2(()=>{const k=myKids()[0];S.cp={tab:'tb',kid:k.id,m:WD.slice(0,7)};render()});await p2.waitForSelector('.gtp');
+ await ev2(()=>{const k=myKids()[0];S.pr={p:'90',tab:'tong'};S.cp={tab:'tb',kid:k.id,m:WD.slice(0,7)};render()});await p2.waitForSelector('.gtp');
  const F=await ev2(()=>{const q=s=>document.querySelector(s),fs=s=>q(s)?parseFloat(getComputedStyle(q(s)).fontSize):0;
   return{long:document.querySelectorAll('.gtp').length,shorts:document.querySelectorAll('.gts').length,goals:document.querySelectorAll('.gtg li').length,
    t:fs('.gtp-t'),sh:fs('.gts-t b'),gn:fs('.gtg-n'),sub:fs('.gtg-s'),chipBig:fs('.gt-chip.big'),sumN:fs('.gt-n b'),help:fs('.gt-help'),
@@ -191,7 +191,7 @@ const cr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,
  const cl=await CS(p2);
  ok('tương phản chip/biểu tượng ≥ 4.5:1 (nền sáng)',Object.values(cl).every(([f,g])=>cr(f,g)>=4.5),Object.fromEntries(Object.entries(cl).map(([k,v])=>[k,cr(v[0],v[1]).toFixed(2)])));
  const o3=await open({dark:true});await o3.page.evaluate(()=>{setUser(demoAcc('ph'));render()});await o3.page.waitForSelector('.nav');
- await o3.page.evaluate(()=>{const k=myKids()[0];S.cp={tab:'tb',kid:k.id,m:WD.slice(0,7)};render()});await o3.page.waitForSelector('.gtp');
+ await o3.page.evaluate(()=>{const k=myKids()[0];S.pr={p:'90',tab:'tong'};S.cp={tab:'tb',kid:k.id,m:WD.slice(0,7)};render()});await o3.page.waitForSelector('.gtp');
  const cd=await CS(o3.page);
  ok('tương phản chip/biểu tượng ≥ 4.5:1 (nền tối)',Object.values(cd).every(([f,g])=>cr(f,g)>=4.5),Object.fromEntries(Object.entries(cd).map(([k,v])=>[k,cr(v[0],v[1]).toFixed(2)])));
  await o3.page.evaluate(()=>document.querySelector('.gt-card').scrollIntoView());await o3.page.screenshot({path:SP+'y6-parent-dark.png'});
