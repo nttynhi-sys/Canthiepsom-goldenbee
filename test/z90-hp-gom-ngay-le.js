@@ -14,7 +14,7 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
  ok('có ô tích HP đóng đã gồm ngày lễ ở dòng của bé',!!(await page.$(sel)));
  const MM=await ev(a=>{const k=kidBy(a.id);const out=[];for(const m of [sm(a.m,-1),a.m,sm(a.m,1),sm(a.m,3)]){S.hp.m=m;S.hp.tab='tq';render();out.push(!!document.querySelector('[data-c="hlpf"][data-v="'+k.id+'|'+m+'"]'))}S.hp.m=a.m;render();return out},K);
  ok('ô tích HP gồm ngày lễ hiện ở mọi tháng, kể cả tháng chưa có ngày lễ',MM.every(Boolean),MM);
- ok("ô tích nằm dưới số Đã thu (cột thứ 7), không còn dưới Phí tính theo lịch",await page.$eval(sel,e=>{const td=e.closest("td"),i=[...td.parentNode.children].indexOf(td);return i===6}));
+ ok("ô tích nằm dưới số Đã thu (cột thứ 8), không còn dưới Phí tính theo lịch",await page.$eval(sel,e=>{const td=e.closest("td"),i=[...td.parentNode.children].indexOf(td);return i===7}));
  ok('mặc định chưa tích: không có phí dư ngày lễ',await ev(a=>holCredit(kidBy(a.id),a.m)===0&&!kidBy(a.id).hlp,K));
  await page.check(sel);await W();
  const T=await ev(a=>{const k=kidBy(a.id),nm=sm(a.m,1),st=settle(k,a.m),h=hdHtml(k,nm,{f:1,l:0,q:0});return{hlp:k.hlp,cr:holCredit(k,a.m),hol:surplusPrev(k,nm).hol,rows:st.rows.filter(r=>r.kind==='hol').length,txt:h.includes('Nghỉ lễ thử')&&!/gồm ngày này/.test(h),det:(()=>{const hh=DB.hol.find(x=>x.id==='z90h');return h.includes('Nghỉ lễ thử')&&h.includes(vdm(hh.d))})()}},K);

@@ -145,3 +145,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - 9/12 Lịch 1-1: nút "Xuất Excel phân ca" tạo tệp Lịch phân ca dạy cá nhân theo bảng mẫu (lưới tuần "Tên bé- Giáo viên" và sheet "GV 1-1"), chỉ `tt`, `ql` (`z108`). Chưa có hình trang trí, macro, màu tô tay của bản mẫu.
 - 9/12 Xuất Excel phân ca: mỗi giáo viên một hàng trong từng khung giờ (các bé ở thứ khác nhau gộp chung hàng) để thấy giáo viên đã kín suất (`z108`).
 - 9/12 Phiếu thu: bỏ các dòng nhỏ in xám (Trừ ngày lễ dưới ngày nghỉ, Học phí đóng trước đầu tháng, Tháng này N buổi 1-1) (`z90`).
+- 11/12 Học phí: thêm Phí nợ (số tiền + nội dung, cộng vào Phải đóng, hiện trên phiếu thu, phụ huynh thấy). Dòng sổ `lg` kind `no`, không đổi lược đồ. Bài thử z109.
