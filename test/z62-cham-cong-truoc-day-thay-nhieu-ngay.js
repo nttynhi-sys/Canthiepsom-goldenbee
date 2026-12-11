@@ -79,7 +79,7 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
  ok('tích lại: hiện tất cả',await ev(()=>S.ds.all===1));
  /* một ngày (mặc định) */
  await ev(p=>{ACT.dsopen(p.ds[0]+'|'+p.sid);render()},P);await page.waitForSelector('#dsaf');
- ok('mặc định chỉ có ngày đang xét: một ô ngày, được tích',(await page.$$('#dsaf input[name=dd]')).length===1&&(await page.$$('#dsaf input[name=dd]:checked')).length===1);
+ ok('mặc định: 9 tuần cùng thứ để tích, chỉ ngày đang xét được tích',(await page.$$('#dsaf input[name=dd]')).length===9&&(await page.$$('#dsaf input[name=dd]:checked')).length===1);
  await page.selectOption('#ds-g',P.T2);await W(150);await page.click('#dsaf button[type=submit]');await W(250);
  ok('lưu một ngày: chỉ ngày đó có giáo viên dạy thay',await ev(p=>(DB.sub||[]).filter(s=>s.sid===p.sid&&s.gv===p.T2).map(s=>s.d).join()===p.ds[0],P));
  await ev(p=>{DB.sub=DB.sub.filter(s=>s.sid!==p.sid)},P);
