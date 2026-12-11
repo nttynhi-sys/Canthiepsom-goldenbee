@@ -419,3 +419,5 @@ table.sheet tfoot .sumrow td{background:var(--card2,#faf6ea);border-top:2px soli
 .wkc.wkcur{outline:2px solid var(--sc,var(--in));outline-offset:-2px}
 .wkn select{width:auto;flex:0 1 260px}
 .wkt tr>th.wkg:first-child{white-space:normal;min-width:180px;max-width:260px;font-size:12px;line-height:1.3}
+
+.wkdh{margin:16px 0 8px;font-size:17px;color:var(--p,#0a6b73);border-bottom:2px solid var(--bd,#d8e6e8);padding-bottom:4px}
