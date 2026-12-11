@@ -151,3 +151,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Dạy thay: form phân công luôn hiện sẵn 9 tuần cùng thứ để tích nhiều ngày (`dsDates`, p27-ds.js; test z62).
 - Tiến bộ tuần: gom theo Lĩnh vực (I, II…), Mục tiêu tháng rồi Mục tiêu tuần, buổi đánh số và chỉ nêu điểm khác (p25b-wk.js, test z110).
 - Tiến bộ tháng và Tổng hợp: gom theo lĩnh vực, mục tiêu tháng, mục tiêu tuần, đánh số, chỉ nêu điểm khác (p25b-wk.js, test z110).
+- Tổng hợp mục tiêu: bản gọn cho nhân viên (.gtc), khung đã đạt / chưa đạt theo lĩnh vực (gtDomSum, test z110).

@@ -609,6 +609,39 @@ table.sheet tfoot .sumrow td{background:var(--card2,#faf6ea);border-top:2px soli
 .wkt tr>th.wkg:first-child{white-space:normal;min-width:180px;max-width:260px;font-size:12px;line-height:1.3}
 
 .wkdh{margin:16px 0 8px;font-size:17px;color:var(--p,#0a6b73);border-bottom:2px solid var(--bd,#d8e6e8);padding-bottom:4px}
+
+/* ===== Tổng hợp mục tiêu (nhân viên): bản gọn, phụ huynh giữ chữ lớn (thanh mảnh, chữ nhỏ hơn, ít khoảng trống) ===== */
+.gtc .gtp.nb{padding:10px 12px;margin:0 0 10px;border-width:1px;border-left-width:5px;border-radius:12px}
+.gtc .gtp.nb>.gtp-h .gt-k{font-size:11px;margin:0}
+.gtc .gtp.nb .gtp-t{font-size:16px;line-height:1.3}
+.gtc .gtp.nb .ma-d{margin:2px 0 6px;font-size:12.5px}
+.gtc .gtp .gts{margin:8px 0 0;padding:8px 10px;border-radius:10px;border-left-width:4px}
+.gtc .gtp .gts-h{gap:6px 10px;flex-wrap:nowrap}
+.gtc .gtp .gts-t{flex:1 1 0}.gtc .gtp .gts-t b{font-size:14.5px;line-height:1.3}
+.gtc .gtp .gts .gt-k,.gtc .gtg .gt-k{font-size:10.5px;margin:0;letter-spacing:.04em}
+.gtc .gtp .gt-ic{width:20px;height:20px;font-size:12px}
+.gtc .gtp .gt-chip,.gtc .gtg-s .gt-chip,.gtc .gts-h .gt-chip{font-size:12px;padding:2px 9px;gap:4px}
+.gtc .gtp .gt-pb{margin-top:5px;gap:8px}.gtc .gtp .gt-pb b{font-size:13px;min-width:3.2ch}
+.gtc .gtp .gt-bar{height:6px;min-width:40px}
+.gtc .gtp .gt-sub{margin:4px 0 0;font-size:12.5px;color:var(--mu)}
+.gtc .gtp .ma-c{margin:4px 0 0;padding:1px 8px;font-size:12px}
+.gtc .gtp .ma-c .gt-k{display:inline;font-size:10.5px;margin:0 2px 0 0}
+.gtc .gtp .gtg{margin:6px 0 0;gap:6px}
+.gtc .gtp .gtg li{gap:7px;padding-top:6px;border-top:1px dashed var(--bd)}
+.gtc .gtp .gtg-n{font-size:13.5px;line-height:1.3}
+.gtc .gtp .gtg-s{font-size:12.5px;gap:3px 8px;margin-top:2px}
+.gtc .gtp .gtg-h{font-size:12px;line-height:1.4;margin-top:1px}
+.gtc .gtp .gtg-pb{margin:3px 0 1px}.gtc .gtg-pb .gt-bar,.gtc .gtp .gtg-pb .gt-bar{height:5px}
+.gtc .gtp .gx,.gtc .gts .gx,.gtc .gtg .gx{font-size:12.5px;padding:5px 9px;margin:5px 0 0}
+.gtc .gt-n b{font-size:26px}.gtc .gt-n{padding:8px 12px}.gtc .gt-n>span:last-child{font-size:14px}
+.gtc .gtg-n.same{display:none}
+
+.gt-ds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;margin:6px 0 10px}
+.gt-ds>div{border:1px solid var(--bd);border-radius:10px;padding:8px 12px;font-size:15px}
+.gt-ds ul{margin:4px 0 0;padding-left:18px}.gt-ds li{margin:2px 0}.gt-ds p{margin:4px 0 0}
+.gt-dok{background:color-mix(in srgb,#2e7d32 9%,var(--card));border-color:color-mix(in srgb,#2e7d32 40%,var(--bd))!important}
+.gt-dno{background:color-mix(in srgb,#b45309 8%,var(--card));border-color:color-mix(in srgb,#b45309 40%,var(--bd))!important}
+.gtc .gt-ds>div{padding:5px 9px;font-size:12.5px}.gtc .gt-ds{gap:6px;margin:4px 0 8px}
 </style></head><body>
 <div id="app"></div>
 <script>
@@ -5608,7 +5641,7 @@ function gtTree(kid){
 /* ---------------- Cổng phụ huynh và báo cáo: chữ lớn, màu và biểu tượng cho từng trạng thái ---------------- */
 const gtLast=x=>x.last?`Buổi gần nhất: đúng <b>${trOk(x.last.tr)}/${trN(x.last.tr)}</b> lượt · ${esc(SUP[x.last.sup].p.toLowerCase())}`:'Chưa luyện';
 function gtGoals(n,m){const gs=n.gs;if(!gs.length)return'';
- return`<ul class="gtg">${gs.map(x=>`<li class="s-${x.st}"><span class="gt-ic" aria-hidden="true">${GTS[x.st][1]}</span><div><span class="gt-k">Mục tiêu tuần</span><span class="gtg-n">${esc(gName(x.g))}</span><span class="gtg-s">${gtChip(x.st)} ${gtLast(x)}</span><span class="gt-pb gtg-pb">${gtBar(x.pct,x.st,'Mức tiến bộ')}<b>${x.pct}%</b></span>${(x.last?x.rs.filter(r=>r.d===x.last.d&&r.sg):[]).map(r=>`<span class="gtg-h"><b>Mục tiêu tuần (SMART):</b> ${esc(r.sg)}</span>`).join('')}${x.rs.length>1?`<span class="gtg-h">Các buổi gần đây: ${x.rs.slice(-5).map(r=>trOk(r.tr)+'/'+trN(r.tr)).join(' → ')}</span>`:''}${m==='pdf'?'':gxHtml(goalOf(x.g),'p')}</div></li>`).join('')}</ul>`}
+ return`<ul class="gtg">${gs.map(x=>`<li class="s-${x.st}"><span class="gt-ic" aria-hidden="true">${GTS[x.st][1]}</span><div><span class="gt-k">Mục tiêu tuần</span><span class="gtg-n${n.p&&n.p.g===x.g?' same':''}">${esc(gName(x.g))}</span><span class="gtg-s">${gtChip(x.st)} ${gtLast(x)}</span><span class="gt-pb gtg-pb">${gtBar(x.pct,x.st,'Mức tiến bộ')}<b>${x.pct}%</b></span>${(x.last?x.rs.filter(r=>r.d===x.last.d&&r.sg):[]).map(r=>`<span class="gtg-h"><b>Mục tiêu tuần (SMART):</b> ${esc(r.sg)}</span>`).join('')}${x.rs.length>1?`<span class="gtg-h">Các buổi gần đây: ${x.rs.slice(-5).map(r=>trOk(r.tr)+'/'+trN(r.tr)).join(' → ')}</span>`:''}${m==='pdf'?'':gxHtml(goalOf(x.g),'p')}</div></li>`).join('')}</ul>`}
 function gtShort(s,par,m){return`<div class="gts s-${s.st}"><div class="gts-h"><span class="gt-ic" aria-hidden="true">${GTS[s.st][1]}</span><div class="gts-t"><span class="gt-k">Mục tiêu ngắn hạn</span><b>${esc(gName(s.p.g))}</b></div>${gtChip(s.st)}</div>
  <div class="gt-pb">${gtBar(s.pct,s.st)}<b>${s.pct}%</b></div>${maChip(s)}${s.total?`<p class="gt-sub">${s.dn}/${s.total} mục tiêu tuần đã đạt</p>`:'<p class="gt-sub">Chưa có mục tiêu tuần nào được ghi.</p>'}${gxHtml(goalOf(s.p.g),m==='pdf'?'pdf':'p',{open:1})}${gtGoals(s,m)}</div>`}
 function gtParent(kid,o){o=o||{};const T=gtTree(kid),L=T.longs.filter(n=>n.p.s!=='tam'),O=T.orph.filter(s=>s.p.s!=='tam'),m=o.pdf?'pdf':'p';
@@ -5624,8 +5657,12 @@ function gtParent(kid,o){o=o||{};const T=gtTree(kid),L=T.longs.filter(n=>n.p.s!=
  const card=n=>`<article class="gtp nb s-${n.st}"><div class="gtp-h"><div><span class="gt-k">Mục tiêu dài hạn</span><h3 class="gtp-t">${esc(gName(n.p.g))}</h3></div>${gtChip(n.st,1)}</div>
   <div class="gt-pb">${gtBar(n.pct,n.st)}<b>${n.pct}%</b></div><p class="gt-sub">${n.total?n.dn+'/'+n.total+' mục tiêu con đã đạt':'Chưa có mục tiêu ngắn hạn.'}</p>
   ${gxHtml(goalOf(n.p.g),m==='pdf'?'pdf':'p',{open:1})}${n.ch.filter(s=>s.p.s!=='tam').map(s=>gtShort(s,1,m)).join('')}${n.gs.length?`<div class="gts"><div class="gts-h"><div class="gts-t"><span class="gt-k">Luyện trực tiếp</span></div></div>${gtGoals(n,m)}</div>`:''}</article>`;
- return sum+lg+L.map(card).join('')+gtByDom(O).map(g=>`<article class="gtp nb"><div class="gtp-h"><div><span class="gt-k">Lĩnh vực</span><h3 class="gtp-t">${esc(g.n)}</h3></div></div>${maDomHtml(g.list)}${g.list.map(s=>gtShort(s,1,m)).join('')}</article>`).join('')}
+ return sum+lg+L.map(card).join('')+gtByDom(O).map(g=>`<article class="gtp nb"><div class="gtp-h"><div><span class="gt-k">Lĩnh vực</span><h3 class="gtp-t">${esc(g.n)}</h3></div></div>${maDomHtml(g.list)}${gtDomSum(g.list)}${g.list.map(s=>gtShort(s,1,m)).join('')}</article>`).join('')}
 
+/* tổng hợp trong một lĩnh vực: các mục tiêu tháng (mục tiêu ngắn hạn) đã đạt và chưa đạt */
+function gtDomSum(list){const ok=list.filter(s=>s.p.s==='dat'||s.st==='dat'),no=list.filter(s=>!(s.p.s==='dat'||s.st==='dat'));
+ const ul=a=>a.length?`<ul>${a.map(s=>`<li>${esc(gName(s.p.g))} <b>${s.pct}%</b></li>`).join('')}</ul>`:'<p class="mu">Chưa có</p>';
+ return`<div class="gt-ds"><div class="gt-dok"><b>Mục tiêu tháng đã đạt (${ok.length})</b>${ul(ok)}</div><div class="gt-dno"><b>Mục tiêu tháng chưa đạt (${no.length})</b>${ul(no)}</div></div>`}
 /* nhóm các nút mục tiêu ngắn hạn theo lĩnh vực: [{d, n:'1. tên', list}] theo thứ tự lĩnh vực trong LDOM */
 function gtByDom(shorts){const m={};shorts.forEach(s=>{const d=gDom(s.p.g)||'';(m[d]=m[d]||[]).push(s)});
  const ids=LDOM.map(x=>x.id).filter(d=>m[d]).concat(Object.keys(m).filter(d=>!LDOM.some(x=>x.id===d)));
@@ -5735,7 +5772,7 @@ function wkProfile(k){const ss=sessOf(k.id,'','9999-12-31',true),first=ss.length
  return`<div class="card"><h2>Thông tin của bé</h2><div class="two"><div>${r('Họ và tên',esc(k.n))}${r('Ngày sinh',k.dob?esc(vd(k.dob))+' ('+esc(age(k.dob))+')':'')}${r('Chương trình',esc(progShort(k)))}</div>
  <div>${r('Bắt đầu can thiệp',k.sd?esc(vd(k.sd)):'')}${r('Giáo viên phụ trách',esc(kNames(k)))}${r('Buổi can thiệp đã ghi',String(ss.length)+(first?' (từ '+esc(vd(first))+')':''))}${r('Mục tiêu',ps.length?dat+' đã đạt / '+ps.length+' mục tiêu':'')}</div></div></div>`}
 function wkTabAll(k,par){const ss=sessOf(k.id,'','9999-12-31',true),from=ss.length?ss[0].date:(k.sd||TODAY),P=progData(k.id,from,TODAY),G=wkGoals(k.id,false),ms=[...new Set(G.flatMap(g=>Object.keys(g.cells)))].sort();
- let h=wkProfile(k)+gtCard(k,par);
+ let h=wkProfile(k)+(par?gtCard(k,par):'<div class="gtc">'+gtCard(k,par)+'</div>');
  if(!P.ss)return h+`<div class="card"><p class="empty">Chưa có buổi can thiệp nào được ghi.</p></div>`;
  h+=`<div class="card"><h2>Tổng hợp từ ${esc(vd(from))} đến nay</h2><p class="mu sm" style="margin:-4px 0 12px">Mọi dữ liệu từ lúc bắt đầu can thiệp đến hôm nay${par?'':' · '+esc(k.n)}</p>${heroFig(P,par)}</div>`+tiles(k,P);
  h+=`<div class="card"><h2>${par?'Bé tiến bộ ở lĩnh vực nào?':'Tiến bộ theo lĩnh vực'} (đầu kỳ so với hiện tại)</h2>${chDom(P)}${par?'':tvDom(P)}</div>`;
