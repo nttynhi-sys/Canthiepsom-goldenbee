@@ -395,3 +395,27 @@ table.sheet tfoot .sumrow td{background:var(--card2,#faf6ea);border-top:2px soli
 
 /* Học bù: các bảng của từng giáo viên thẳng cột */
 .hbt table{table-layout:fixed;width:100%}.hbt th:nth-child(1){width:44px}.hbt th:nth-child(2){width:17%}.hbt th:nth-child(3){width:21%}.hbt th:nth-child(4){width:19%}.hbt th:nth-child(6){width:11%}.hbt th:nth-child(7){width:12%}.hbt th:nth-child(8){width:104px}.hbt td{white-space:normal}
+/* Mục tiêu tuần: bảng tuần × tháng */
+.wkw{overflow-x:auto;margin:6px 0 4px}
+.wkt{border-collapse:separate;border-spacing:3px;width:100%;min-width:560px;font-size:13px}
+.wkt th{font:600 12px/1.2 var(--f2);text-align:center;padding:6px 4px;color:var(--mu)}
+.wkt tbody th,.wkt tr>th:first-child{text-align:left;white-space:nowrap;color:var(--tx)}
+.wkc{text-align:center;vertical-align:middle;padding:7px 4px;border-radius:8px;background:var(--scs,transparent);color:var(--tx)}
+.wkc b{display:block;font:700 15px/1.1 var(--f2);color:var(--sc,var(--tx))}
+.wkc span{display:block;font-size:11px;line-height:1.25;color:var(--mu);margin-top:2px}
+.wkc.wke{background:transparent;color:var(--mu);border:1px dashed var(--bd)}
+.wki{border:1px solid var(--bd);border-radius:14px;padding:12px;margin:10px 0;background:var(--card)}
+.wki-h{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+.wki-t{display:block;font-size:16px}
+.gtg-pb{display:flex;margin:6px 0 2px}
+.gtg-pb .gt-bar{height:12px}
+.prtabs{margin:0 0 12px}.prtabs .chip{font-size:15px;padding:8px 16px}
+.wkn{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}.wkn select{min-width:200px}
+.wkh{margin:14px 0 6px}
+.wkl{margin:6px 0 0;padding-left:18px;font-size:14px}.wkl li{margin:2px 0}
+.wkd{font-weight:700}.wkd.up{color:var(--ok)}.wkd.dn{color:var(--wa)}
+.wkt th small{display:block;font-weight:400;font-size:11px;color:var(--mu)}
+.wkt th.wkg{max-width:200px;white-space:normal}
+.wkc.wkcur{outline:2px solid var(--sc,var(--in));outline-offset:-2px}
+.wkn select{width:auto;flex:0 1 260px}
+.wkt tr>th.wkg:first-child{white-space:normal;min-width:180px;max-width:260px;font-size:12px;line-height:1.3}

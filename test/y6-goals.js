@@ -150,7 +150,7 @@ const cr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,
  /* ---------- F. cổng phụ huynh: chữ lớn, dễ nhìn ---------- */
  const o2=await open();const p2=o2.page,ev2=(f,a)=>p2.evaluate(f,a);
  await ev2(()=>{setUser(demoAcc('ph'));render()});await p2.waitForSelector('.nav');
- await ev2(()=>{const k=myKids()[0];S.cp={tab:'tb',kid:k.id,m:WD.slice(0,7)};render()});await p2.waitForSelector('.gtp');
+ await ev2(()=>{const k=myKids()[0];S.pr={p:'90',tab:'tong'};S.cp={tab:'tb',kid:k.id,m:WD.slice(0,7)};render()});await p2.waitForSelector('.gtp');
  const F=await ev2(()=>{const q=s=>document.querySelector(s),fs=s=>q(s)?parseFloat(getComputedStyle(q(s)).fontSize):0;
   return{long:document.querySelectorAll('.gtp').length,shorts:document.querySelectorAll('.gts').length,goals:document.querySelectorAll('.gtg li').length,
    t:fs('.gtp-t'),sh:fs('.gts-t b'),gn:fs('.gtg-n'),sub:fs('.gtg-s'),chipBig:fs('.gt-chip.big'),sumN:fs('.gt-n b'),help:fs('.gt-help'),
@@ -159,13 +159,13 @@ const cr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,
    txt:document.querySelector('#main').innerText,first:(q('.card h2')||{}).innerText}});
  ok('phụ huynh: tab Tiến bộ mở đầu bằng thẻ "Mục tiêu của bé" với mục tiêu ngắn hạn, mục tiêu buổi',F.long>=1&&F.shorts>=1&&F.goals>=1&&/Mục tiêu của bé: bé đã đạt chưa\?/.test(F.txt),F);
  ok('chữ lớn: ngắn hạn ≥ 18px, mục tiêu buổi ≥ 16px, ghi chú ≥ 15px, phần trăm ≥ 19px',F.sh>=18&&F.gn>=16&&F.sub>=15&&F.pc>=19&&F.sumN>=30,F);
- ok('trạng thái viết bằng chữ tiếng Việt kèm biểu tượng (không chỉ màu), có chú giải cách tính đạt',F.chips.every(c=>['Đã đạt','Gần đạt','Đang tiến bộ','Cần luyện thêm','Sắp luyện'].includes(c))&&F.chips.length>=2&&/8\/10 lượt trở lên trong 3 buổi liên tiếp/.test(F.txt)&&F.bars>=F.long,F.chips);
+ ok('trạng thái viết bằng chữ tiếng Việt kèm biểu tượng (không chỉ màu), có chú giải cách tính đạt',F.chips.every(c=>['Đã đạt','Gần đạt','Đang tiến bộ','Cần luyện thêm','Sắp luyện','Đạt','Tiến bộ','Chưa đạt'].includes(c))&&F.chips.length>=2&&/8\/10 lượt trở lên trong 3 buổi liên tiếp/.test(F.txt)&&F.bars>=F.long,F.chips);
  ok('thanh tiến độ có mô tả đọc được cho trình đọc màn hình',await ev2(()=>[...document.querySelectorAll('.gt-bar')].every(e=>/\d+%$/.test(e.getAttribute('aria-label')||''))));
  ok('không còn chữ nhỏ dưới 14px trong thẻ mục tiêu',await ev2(()=>[...document.querySelectorAll('.gt-card *')].filter(e=>e.children.length===0&&(e.textContent||'').trim()&&e.closest('.gt-card')).every(e=>parseFloat(getComputedStyle(e).fontSize)>=12.9)));
  await p2.screenshot({path:SP+'y6-parent-desktop.png',fullPage:false});
  await ev2(()=>{document.querySelector('.gt-card').scrollIntoView()});await p2.screenshot({path:SP+'y6-parent-card.png'});
  const SM=await ev2(()=>{const k=myKids()[0];DB.sess.filter(x=>x.k===k.id).forEach(x=>x.it.forEach(i=>{i.sg='SMART thử nghiệm: bé chỉ đúng 6/10 hình.'}));render();return{txt:document.querySelector('#main').innerText}});
- ok('phụ huynh thấy nội dung mục tiêu buổi theo SMART',/Mục tiêu buổi \(SMART\):.*SMART thử nghiệm/.test(SM.txt),SM.txt.slice(0,200));
+ ok('phụ huynh thấy nội dung mục tiêu buổi theo SMART',/Mục tiêu tuần \(SMART\):.*SMART thử nghiệm/.test(SM.txt),SM.txt.slice(0,200));
  /* mục tiêu tạm dừng không hiện cho phụ huynh */
  const PZ=await ev2(()=>{const k=myKids()[0],p=kidPlans(k.id,'dang').find(x=>x.h==='n');p.s='tam';S.cp.tab='tb';render();const n=gName(p.g),hit=document.querySelector('#main').innerText.includes(n);p.s='dang';render();return{hit}});
  ok('mục tiêu đang tạm dừng không hiện ở cổng phụ huynh',PZ.hit===false,PZ);
@@ -191,7 +191,7 @@ const cr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,
  const cl=await CS(p2);
  ok('tương phản chip/biểu tượng ≥ 4.5:1 (nền sáng)',Object.values(cl).every(([f,g])=>cr(f,g)>=4.5),Object.fromEntries(Object.entries(cl).map(([k,v])=>[k,cr(v[0],v[1]).toFixed(2)])));
  const o3=await open({dark:true});await o3.page.evaluate(()=>{setUser(demoAcc('ph'));render()});await o3.page.waitForSelector('.nav');
- await o3.page.evaluate(()=>{const k=myKids()[0];S.cp={tab:'tb',kid:k.id,m:WD.slice(0,7)};render()});await o3.page.waitForSelector('.gtp');
+ await o3.page.evaluate(()=>{const k=myKids()[0];S.pr={p:'90',tab:'tong'};S.cp={tab:'tb',kid:k.id,m:WD.slice(0,7)};render()});await o3.page.waitForSelector('.gtp');
  const cd=await CS(o3.page);
  ok('tương phản chip/biểu tượng ≥ 4.5:1 (nền tối)',Object.values(cd).every(([f,g])=>cr(f,g)>=4.5),Object.fromEntries(Object.entries(cd).map(([k,v])=>[k,cr(v[0],v[1]).toFixed(2)])));
  await o3.page.evaluate(()=>document.querySelector('.gt-card').scrollIntoView());await o3.page.screenshot({path:SP+'y6-parent-dark.png'});

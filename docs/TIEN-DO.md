@@ -146,3 +146,5 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - 9/12 Xuất Excel phân ca: mỗi giáo viên một hàng trong từng khung giờ (các bé ở thứ khác nhau gộp chung hàng) để thấy giáo viên đã kín suất (`z108`).
 - 9/12 Phiếu thu: bỏ các dòng nhỏ in xám (Trừ ngày lễ dưới ngày nghỉ, Học phí đóng trước đầu tháng, Tháng này N buổi 1-1) (`z90`).
 - 11/12 Học phí: thêm Phí nợ (số tiền + nội dung, cộng vào Phải đóng, hiện trên phiếu thu, phụ huynh thấy). Dòng sổ `lg` kind `no`, không đổi lược đồ. Bài thử z109.
+- 11/12 Tiến bộ: đổi "mục tiêu buổi (SMART)" thành "Mục tiêu tuần"; mỗi mục tiêu tuần có thanh % riêng; bảng tổng hợp tuần × tháng dạng Excel (T10, T11…) ở tab Tiến bộ và PDF. Tính từ buổi đã ghi, không đổi lược đồ. Bài thử z110.
+- 11/12 Tiến bộ chia ba tab (Tiến bộ tuần, Tiến bộ tháng, Tổng hợp) thay trang một cột; tuần học có ngày tháng, so sánh tuần/tháng dạng bảng Excel, Tổng hợp từ đầu đến nay kèm thông tin bé. Bài thử z110; y6-goals, z34 đổi để mở tab Tổng hợp.
