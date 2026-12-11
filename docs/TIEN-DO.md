@@ -152,3 +152,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Tiến bộ tuần: gom theo Lĩnh vực (I, II…), Mục tiêu tháng rồi Mục tiêu tuần, buổi đánh số và chỉ nêu điểm khác (p25b-wk.js, test z110).
 - Tiến bộ tháng và Tổng hợp: gom theo lĩnh vực, mục tiêu tháng, mục tiêu tuần, đánh số, chỉ nêu điểm khác (p25b-wk.js, test z110).
 - Tổng hợp mục tiêu: bản gọn cho nhân viên (.gtc), khung đã đạt / chưa đạt theo lĩnh vực (gtDomSum, test z110).
+- Đổi tên hiển thị ở Tiến bộ tháng, Tổng hợp, cổng phụ huynh: mục tiêu ngắn hạn thành mục tiêu tháng (p25-tree.js, p25b-wk.js).

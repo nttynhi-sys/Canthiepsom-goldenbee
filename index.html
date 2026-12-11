@@ -5642,17 +5642,17 @@ function gtTree(kid){
 const gtLast=x=>x.last?`Buổi gần nhất: đúng <b>${trOk(x.last.tr)}/${trN(x.last.tr)}</b> lượt · ${esc(SUP[x.last.sup].p.toLowerCase())}`:'Chưa luyện';
 function gtGoals(n,m){const gs=n.gs;if(!gs.length)return'';
  return`<ul class="gtg">${gs.map(x=>`<li class="s-${x.st}"><span class="gt-ic" aria-hidden="true">${GTS[x.st][1]}</span><div><span class="gt-k">Mục tiêu tuần</span><span class="gtg-n${n.p&&n.p.g===x.g?' same':''}">${esc(gName(x.g))}</span><span class="gtg-s">${gtChip(x.st)} ${gtLast(x)}</span><span class="gt-pb gtg-pb">${gtBar(x.pct,x.st,'Mức tiến bộ')}<b>${x.pct}%</b></span>${(x.last?x.rs.filter(r=>r.d===x.last.d&&r.sg):[]).map(r=>`<span class="gtg-h"><b>Mục tiêu tuần (SMART):</b> ${esc(r.sg)}</span>`).join('')}${x.rs.length>1?`<span class="gtg-h">Các buổi gần đây: ${x.rs.slice(-5).map(r=>trOk(r.tr)+'/'+trN(r.tr)).join(' → ')}</span>`:''}${m==='pdf'?'':gxHtml(goalOf(x.g),'p')}</div></li>`).join('')}</ul>`}
-function gtShort(s,par,m){return`<div class="gts s-${s.st}"><div class="gts-h"><span class="gt-ic" aria-hidden="true">${GTS[s.st][1]}</span><div class="gts-t"><span class="gt-k">Mục tiêu ngắn hạn</span><b>${esc(gName(s.p.g))}</b></div>${gtChip(s.st)}</div>
+function gtShort(s,par,m){return`<div class="gts s-${s.st}"><div class="gts-h"><span class="gt-ic" aria-hidden="true">${GTS[s.st][1]}</span><div class="gts-t"><span class="gt-k">Mục tiêu tháng</span><b>${esc(gName(s.p.g))}</b></div>${gtChip(s.st)}</div>
  <div class="gt-pb">${gtBar(s.pct,s.st)}<b>${s.pct}%</b></div>${maChip(s)}${s.total?`<p class="gt-sub">${s.dn}/${s.total} mục tiêu tuần đã đạt</p>`:'<p class="gt-sub">Chưa có mục tiêu tuần nào được ghi.</p>'}${gxHtml(goalOf(s.p.g),m==='pdf'?'pdf':'p',{open:1})}${gtGoals(s,m)}</div>`}
 function gtParent(kid,o){o=o||{};const T=gtTree(kid),L=T.longs.filter(n=>n.p.s!=='tam'),O=T.orph.filter(s=>s.p.s!=='tam'),m=o.pdf?'pdf':'p';
  if(!L.length&&!O.length)return'<p class="empty">Giáo viên chưa đặt mục tiêu cho bé. Khi có mục tiêu, bé đạt hay chưa đạt sẽ hiện ở đây.</p>';
  const sh=T.shorts.filter(s=>s.p.s!=='tam'),cnt={dat:0,tien:0,luyen:0,moi:0};
  sh.forEach(s=>{cnt[s.st==='gan'?'tien':s.st]++});
  const box=(st,l)=>`<div class="gt-n s-${st}"><span class="gt-ic" aria-hidden="true">${GTS[st][1]}</span><b>${cnt[st]}</b><span>${l}</span></div>`;
- const sum=sh.length?`<div class="gt-sum" role="group" aria-label="Tóm tắt các mục tiêu ngắn hạn">${box('dat','mục tiêu đã đạt')}${box('tien','mục tiêu đang tiến bộ')}${box('luyen','mục tiêu cần luyện thêm')}${box('moi','mục tiêu sắp luyện')}</div>`:'';
- const lg=`<p class="gt-help">Bé <b>đạt</b> một mục tiêu tuần khi tự làm đúng từ 8/10 lượt trở lên trong 3 buổi liên tiếp. Mỗi mục tiêu ngắn hạn gồm nhiều mục tiêu tuần.</p>`;
+ const sum=sh.length?`<div class="gt-sum" role="group" aria-label="Tóm tắt các mục tiêu tháng">${box('dat','mục tiêu đã đạt')}${box('tien','mục tiêu đang tiến bộ')}${box('luyen','mục tiêu cần luyện thêm')}${box('moi','mục tiêu sắp luyện')}</div>`:'';
+ const lg=`<p class="gt-help">Bé <b>đạt</b> một mục tiêu tuần khi tự làm đúng từ 8/10 lượt trở lên trong 3 buổi liên tiếp. Mỗi mục tiêu tháng gồm nhiều mục tiêu tuần.</p>`;
  const mc=(lb,n)=>`<div class="gtp s-${n.st}"><div class="gtp-h"><div><span class="gt-k">${lb}</span><b class="gtp-t">${esc(gName(n.p.g))}</b></div>${gtChip(n.st,1)}</div><div class="gt-pb">${gtBar(n.pct,n.st)}<b>${n.pct}%</b></div></div>`;
- if(o.mini)return sum+`<div class="gtl">${L.map(n=>mc('Mục tiêu dài hạn',n)).join('')}${O.map(n=>mc('Mục tiêu ngắn hạn',n)).join('')}</div>`
+ if(o.mini)return sum+`<div class="gtl">${L.map(n=>mc('Mục tiêu dài hạn',n)).join('')}${O.map(n=>mc('Mục tiêu tháng',n)).join('')}</div>`
   +`<div class="acts" style="margin-top:12px"><button class="btn p" data-a="cptab" data-v="tb">Xem từng mục tiêu của bé</button></div>`;
  const card=n=>`<article class="gtp nb s-${n.st}"><div class="gtp-h"><div><span class="gt-k">Mục tiêu dài hạn</span><h3 class="gtp-t">${esc(gName(n.p.g))}</h3></div>${gtChip(n.st,1)}</div>
   <div class="gt-pb">${gtBar(n.pct,n.st)}<b>${n.pct}%</b></div><p class="gt-sub">${n.total?n.dn+'/'+n.total+' mục tiêu con đã đạt':'Chưa có mục tiêu ngắn hạn.'}</p>
@@ -5779,7 +5779,7 @@ function wkTabAll(k,par){const ss=sessOf(k.id,'','9999-12-31',true),from=ss.leng
  /* bảng theo lĩnh vực: số mục tiêu, đạt, mức đầu, mức hiện tại */
  const dr=LDOM.map(d=>{const x=P.doms.find(y=>y.id===d.id);if(!x||!x.n)return'';const gs=gtTree(k.id).shorts.filter(s=>s.p.s!=='tam'&&gDom(s.p.g)===d.id),dn=gs.filter(s=>s.p.s==='dat'||s.st==='dat').length,dl=x.f!=null&&x.l!=null?Math.round(x.l-x.f):null;
   return`<tr><td>${esc(d.n)}</td><td class="r">${x.n}</td><td class="r">${dn}/${gs.length}</td><td class="r">${x.f!=null?Math.round(x.f):'–'}</td><td class="r">${x.l!=null?Math.round(x.l):'–'}</td><td class="r">${dl==null?'–':(dl>=0?'+':'−')+Math.abs(dl)}</td></tr>`}).join('');
- h+=`<div class="card"><h2>Tổng hợp theo lĩnh vực</h2>${tbl(['Lĩnh vực','>Mục tiêu có số liệu','>Mục tiêu ngắn hạn đạt','>Đầu kỳ','>Hiện tại','>Thay đổi'],dr,'Chưa có số liệu.')}<p class="gt-help">Đầu kỳ và hiện tại là chỉ số tự làm (0 đến 100) trung bình của các mục tiêu luyện từ 2 buổi trở lên.</p></div>`;
+ h+=`<div class="card"><h2>Tổng hợp theo lĩnh vực</h2>${tbl(['Lĩnh vực','>Mục tiêu có số liệu','>Mục tiêu tháng đạt','>Đầu kỳ','>Hiện tại','>Thay đổi'],dr,'Chưa có số liệu.')}<p class="gt-help">Đầu kỳ và hiện tại là chỉ số tự làm (0 đến 100) trung bình của các mục tiêu luyện từ 2 buổi trở lên.</p></div>`;
  {const rows=G.map(g=>({g,cs:g.list.flatMap(c=>[c])}));
   h+=`<div class="card"><h2>${par?'Các mục tiêu của bé từ đầu đến nay':'Mục tiêu theo lĩnh vực từ đầu đến nay'}</h2>${wkByDom(rows,(r,i)=>{const g=r.g,all=g.list.flatMap(c=>c.rs),sg=wkMode(all)||(g.sg||'').trim(),L=g.last,pct=wkAvg(g.list.map(c=>c.pct)),first=g.list[0],
     byM={};g.list.forEach(c=>{(byM[c.m]=byM[c.m]||[]).push(c)});
