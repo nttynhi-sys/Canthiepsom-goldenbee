@@ -407,3 +407,5 @@ table.sheet tfoot .sumrow td{background:var(--card2,#faf6ea);border-top:2px soli
 .wki{border:1px solid var(--bd);border-radius:14px;padding:12px;margin:10px 0;background:var(--card)}
 .wki-h{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
 .wki-t{display:block;font-size:16px}
+.gtg-pb{display:flex;margin:6px 0 2px}
+.gtg-pb .gt-bar{height:12px}
