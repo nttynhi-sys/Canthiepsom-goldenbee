@@ -36,6 +36,8 @@ const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII
 /* gom các mục tiêu theo lĩnh vực: "I. Tên lĩnh vực", bên trong đánh số 1, 2, 3… */
 function wkByDom(rows,fn){const m={},o=[];rows.forEach(r=>{const d=r.g.dom;(m[d]=m[d]||(o.push(d),[])).push(r)});
  return o.map((d,i)=>{const L=(typeof LDOM!=='undefined'&&LDOM.find(x=>x.id===d))||{},nm=L.n||d;return`<section class="wkdm"><h3 class="wkdh">${ROMAN[i]||i+1}. Lĩnh vực: ${esc(nm)}</h3>${m[d].map((r,j)=>fn(r,j+1)).join('')}</section>`}).join('')}
+/* nội dung SMART xuất hiện nhiều nhất trong một nhóm lượt luyện (hòa thì lấy lần ghi gần nhất) */
+const wkMode=rs=>{const c={};let last='';rs.forEach(r=>{const z=(r.sg||'').trim();if(z){c[z]=(c[z]||0)+1;last=z}});const k=Object.keys(c).sort((x,y)=>(c[y]-c[x])||(x===last?-1:y===last?1:0))[0];return k||''};
 const WK_SHOW=6;
 function wkTabWeek(k,par){const G=wkGoals(k.id,true),ws=[...new Set(G.flatMap(g=>g.list.map(c=>c.k)))].sort();
  if(!ws.length)return'<div class="card"><p class="empty">Chưa có mục tiêu tuần nào được luyện. Khi giáo viên ghi buổi can thiệp, tiến bộ theo từng tuần sẽ hiện ở đây.</p></div>';
@@ -65,10 +67,12 @@ function wkTabMonth(k,par){const G=wkGoals(k.id,false),ms=wkMonths(G);
  const rows=G.map(g=>({g,cs:Object.keys(g.cells[cur]||{}).sort().map(w=>g.cells[cur][w])})).filter(r=>r.cs.length);
  rows.forEach(r=>{r.st=wkMonSt(r.cs);r.pct=wkAvg(r.cs.map(c=>c.pct));const pc=pm&&r.g.cells[pm]?Object.values(r.g.cells[pm]):[];r.dl=pc.length?r.pct-wkAvg(pc.map(c=>c.pct)):null});
  const n=wkCnt(rows.map(r=>r.st)),sel=`<div class="wkn"><select id="prmo" data-c="prmos" aria-label="Chọn tháng">${ms.slice().reverse().map(m=>`<option value="${m}" ${m===cur?'selected':''}>Tháng ${+m.slice(5,7)}/${m.slice(0,4)}</option>`).join('')}</select></div>`;
- const items=rows.map(r=>`<article class="wki s-${r.st}"><div class="wki-h"><div><span class="gt-k">Mục tiêu tuần · ${wkMon(cur)}</span><b class="wki-t">${esc(r.g.name)}</b></div>${wkChip(r.st)}</div>
-  ${r.g.sg?`<p class="gtg-h"><b>Nội dung (SMART):</b> ${esc(r.g.sg)}</p>`:''}${wkBar(r.pct,r.st)}
+ const items=wkByDom(rows,(r,i)=>{const all=r.cs.flatMap(c=>c.rs),sg=wkMode(all)||(r.g.sg||'').trim(),df=r.cs.filter(c=>{const z=wkMode(c.rs);return z&&z!==sg});
+  return`<article class="wki s-${r.st}"><div class="wki-h"><div><span class="gt-k">${i}. Mục tiêu tháng · ${wkMon(cur)}</span><b class="wki-t">${esc(r.g.name)}</b></div>${wkChip(r.st)}</div>
+  ${sg?`<p class="gtg-h"><b>Mục tiêu tuần:</b> ${esc(sg)}</p>`:''}${wkBar(r.pct,r.st)}
   <p class="gt-sub">${r.cs.length} tuần có luyện trong tháng: ${r.cs.filter(c=>c.st==='dat').length} tuần đạt, ${r.cs.filter(c=>c.st==='tien').length} tuần tiến bộ, ${r.cs.filter(c=>c.st==='luyen').length} tuần chưa đạt${r.dl==null?'':' · '+wkDel(r.dl)+' điểm so với tháng trước'}.</p>
-  <div class="wkw"><table class="wkt wks">${wkTh('Tháng')}${wkWkHead(cur)}</tr><tr><th>${wkMon(cur)}</th>${[1,2,3,4,5].map(w=>wkCell(r.g.cells[cur][w])).join('')}</tr></table></div></article>`).join('');
+  <div class="wkw"><table class="wkt wks">${wkTh('Tháng')}${wkWkHead(cur)}</tr><tr><th>${wkMon(cur)}</th>${[1,2,3,4,5].map(w=>wkCell(r.g.cells[cur][w])).join('')}</tr></table></div>
+  ${df.length?`<ul class="wkl">${df.map(c=>`<li><b>Tuần ${c.w}</b> có mục tiêu tuần khác: <span class="mu">${esc(wkMode(c.rs))}</span></li>`).join('')}</ul>`:''}</article>`});
  /* bảng tổng hợp các tháng dạng Excel */
  let prev=null;const sumRows=ms.map(m=>{const cs=G.flatMap(g=>Object.values(g.cells[m]||{})),tds=[1,2,3,4,5].map(w=>{const c=cs.filter(x=>x.w===w);if(!c.length)return'<td class="wkc wke">–</td>';
    const p=wkAvg(c.map(x=>x.pct)),q=wkCnt(c.map(x=>x.st));return`<td class="wkc s-${wkBand(p)}"><b>${p}%</b><span>${q.dat} đạt · ${q.tien} tiến bộ · ${q.luyen} chưa đạt</span></td>`}),
@@ -92,6 +96,13 @@ function wkTabAll(k,par){const ss=sessOf(k.id,'','9999-12-31',true),from=ss.leng
  const dr=LDOM.map(d=>{const x=P.doms.find(y=>y.id===d.id);if(!x||!x.n)return'';const gs=gtTree(k.id).shorts.filter(s=>s.p.s!=='tam'&&gDom(s.p.g)===d.id),dn=gs.filter(s=>s.p.s==='dat'||s.st==='dat').length,dl=x.f!=null&&x.l!=null?Math.round(x.l-x.f):null;
   return`<tr><td>${esc(d.n)}</td><td class="r">${x.n}</td><td class="r">${dn}/${gs.length}</td><td class="r">${x.f!=null?Math.round(x.f):'–'}</td><td class="r">${x.l!=null?Math.round(x.l):'–'}</td><td class="r">${dl==null?'–':(dl>=0?'+':'−')+Math.abs(dl)}</td></tr>`}).join('');
  h+=`<div class="card"><h2>Tổng hợp theo lĩnh vực</h2>${tbl(['Lĩnh vực','>Mục tiêu có số liệu','>Mục tiêu ngắn hạn đạt','>Đầu kỳ','>Hiện tại','>Thay đổi'],dr,'Chưa có số liệu.')}<p class="gt-help">Đầu kỳ và hiện tại là chỉ số tự làm (0 đến 100) trung bình của các mục tiêu luyện từ 2 buổi trở lên.</p></div>`;
+ {const rows=G.map(g=>({g,cs:g.list.flatMap(c=>[c])}));
+  h+=`<div class="card"><h2>${par?'Các mục tiêu của bé từ đầu đến nay':'Mục tiêu theo lĩnh vực từ đầu đến nay'}</h2>${wkByDom(rows,(r,i)=>{const g=r.g,all=g.list.flatMap(c=>c.rs),sg=wkMode(all)||(g.sg||'').trim(),L=g.last,pct=wkAvg(g.list.map(c=>c.pct)),first=g.list[0],
+    byM={};g.list.forEach(c=>{(byM[c.m]=byM[c.m]||[]).push(c)});
+    const mm=Object.keys(byM).sort().map(m=>{const cs=byM[m],z=wkMode(cs.flatMap(c=>c.rs)),p=wkAvg(cs.map(c=>c.pct)),stt=wkMonSt(cs);return`<li><b>${wkMon(m)}</b>: ${p}% · ${WKS[stt]} (${cs.length} tuần luyện)${z&&z!==sg?' · mục tiêu tuần khác: <span class="mu">'+esc(z)+'</span>':''}</li>`}).join('');
+    return`<article class="wki s-${L.st}"><div class="wki-h"><div><span class="gt-k">${i}. Mục tiêu tháng · từ ${esc(vd(first.rs[0].d))}</span><b class="wki-t">${esc(g.name)}</b></div>${wkChip(L.st)}</div>
+    ${sg?`<p class="gtg-h"><b>Mục tiêu tuần:</b> ${esc(sg)}</p>`:''}${wkBar(pct,wkBand(pct))}
+    <p class="gt-sub">${g.list.length} tuần luyện · tuần gần nhất ${wkRange(wkStart(L.d))}: ${L.pct}%${first===L?'':' · '+wkDel(L.pct-first.pct)+' điểm so với tuần đầu'}.</p><ul class="wkl">${mm}</ul></article>`})}</div>`}
  if(ms.length){const mr=ms.map(m=>{const cs=G.flatMap(g=>Object.values(g.cells[m]||{})),q=wkCnt(cs.map(x=>x.st)),sn=new Set(cs.flatMap(c=>c.rs.map(r=>r.d)));
    return`<tr><th>${wkMon(m)}</th><td class="r">${sn.size}</td><td class="r">${cs.length}</td><td class="r">${q.dat}</td><td class="r">${q.tien}</td><td class="r">${q.luyen}</td><td class="wkc s-${wkBand(wkAvg(cs.map(c=>c.pct)))}"><b>${wkAvg(cs.map(c=>c.pct))}%</b></td></tr>`}).join('');
   h+=`<div class="card"><h2>Từng tháng từ đầu đến nay</h2><div class="wkw"><table class="wkt"><thead><tr><th>Tháng</th><th>Ngày có buổi</th><th>Lượt mục tiêu tuần</th><th>Đạt</th><th>Tiến bộ</th><th>Chưa đạt</th><th>Mức tiến bộ</th></tr></thead><tbody>${mr}</tbody></table></div></div>`}

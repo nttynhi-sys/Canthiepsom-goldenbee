@@ -36,6 +36,10 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
  const WB=await ev(id=>{S.pr={p:'90',tab:'tuan',wk:'2026-11-02'};const d=document.createElement('div');d.innerHTML=progView(kidBy(id),{});const t=d.textContent;return{dom:/I\. Lĩnh vực: /.test(t),mt:/1\. Mục tiêu tháng/.test(t),mw:/Mục tiêu tuần 02\/11/.test(t),b1:/Buổi 1 · /.test(t),b2:/Buổi 2 · /.test(t),rep:(t.match(/Chào cô bằng lời tuần 1 tháng 11/g)||[]).length,sup:/Mức hỗ trợ cả tuần/.test(t)}},K.id);
  ok('tab tuần: I. Lĩnh vực → 1. Mục tiêu tháng → Mục tiêu tuần, buổi đánh số',WB.dom&&WB.mt&&WB.mw&&WB.b1&&WB.b2,WB);
  ok('buổi giống mục tiêu tuần và giống mức hỗ trợ chung thì không lặp lại',WB.rep===1&&WB.sup,WB);
+ const WM=await ev(id=>{const k=kidBy(id),t=tab=>{S.pr={p:'90',tab,mo:'2026-11'};const d=document.createElement('div');d.innerHTML=progView(k,{});return d.textContent};const a=t('thang'),b=t('tong');
+  return{m:/I\. Lĩnh vực: /.test(a)&&/1\. Mục tiêu tháng/.test(a)&&/Mục tiêu tuần:/.test(a),mrep:(a.match(/Chào cô bằng lời tuần 1 tháng 11/g)||[]).length,t:/I\. Lĩnh vực: /.test(b)&&/1\. Mục tiêu tháng/.test(b)&&/T10\/2026<\/?|T10\/2026: /.test(b),trep:((b.slice(b.indexOf('Mục tiêu theo lĩnh vực từ đầu đến nay'),b.indexOf('Từng tháng từ đầu đến nay')).match(/Chào cô bằng lời tuần 1 tháng 11/g))||[]).length,diff:/mục tiêu tuần khác/.test(b)}},K.id);
+ ok('tab tháng: I. Lĩnh vực → 1. Mục tiêu tháng → Mục tiêu tuần, SMART không lặp',WM.m&&WM.mrep===1,WM);
+ ok('tab tổng hợp: theo lĩnh vực, đánh số, từng tháng chỉ nêu mục tiêu tuần khi khác',WM.t&&WM.trep===1&&WM.diff,WM);
  ok('thẻ mục tiêu: không còn chữ "Mục tiêu buổi", đã thành "Mục tiêu tuần"',!SM.old&&SM.neu,SM);
  await ev(()=>ACT.demo('ph'));
  const P=await ev(()=>{const k=DB.kids[0];S.pr={p:'90'};return typeof progView==='function'?/Mục tiêu tuần/.test(progView(k,{parent:true})||'')||'none':'nofn'});
