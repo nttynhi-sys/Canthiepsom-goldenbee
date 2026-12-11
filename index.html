@@ -607,6 +607,8 @@ table.sheet tfoot .sumrow td{background:var(--card2,#faf6ea);border-top:2px soli
 .wkc.wkcur{outline:2px solid var(--sc,var(--in));outline-offset:-2px}
 .wkn select{width:auto;flex:0 1 260px}
 .wkt tr>th.wkg:first-child{white-space:normal;min-width:180px;max-width:260px;font-size:12px;line-height:1.3}
+
+.wkdh{margin:16px 0 8px;font-size:17px;color:var(--p,#0a6b73);border-bottom:2px solid var(--bd,#d8e6e8);padding-bottom:4px}
 </style></head><body>
 <div id="app"></div>
 <script>
@@ -5677,16 +5679,24 @@ const wkDel=d=>d==null?'':`<span class="wkd ${d>=0?'up':'dn'}">${d>=0?'▲ +':'�
 const wkTh=a=>`<tr><th>${a}</th>`;
 
 /* ---------- tab Tiến bộ tuần ---------- */
+const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV'];
+/* gom các mục tiêu theo lĩnh vực: "I. Tên lĩnh vực", bên trong đánh số 1, 2, 3… */
+function wkByDom(rows,fn){const m={},o=[];rows.forEach(r=>{const d=r.g.dom;(m[d]=m[d]||(o.push(d),[])).push(r)});
+ return o.map((d,i)=>{const L=(typeof LDOM!=='undefined'&&LDOM.find(x=>x.id===d))||{},nm=L.n||d;return`<section class="wkdm"><h3 class="wkdh">${ROMAN[i]||i+1}. Lĩnh vực: ${esc(nm)}</h3>${m[d].map((r,j)=>fn(r,j+1)).join('')}</section>`}).join('')}
 const WK_SHOW=6;
 function wkTabWeek(k,par){const G=wkGoals(k.id,true),ws=[...new Set(G.flatMap(g=>g.list.map(c=>c.k)))].sort();
  if(!ws.length)return'<div class="card"><p class="empty">Chưa có mục tiêu tuần nào được luyện. Khi giáo viên ghi buổi can thiệp, tiến bộ theo từng tuần sẽ hiện ở đây.</p></div>';
  const st=S.pr,cur=ws.includes(st.wk)?st.wk:ws[ws.length-1],i=ws.indexOf(cur),prev=ws[i-1]||'',next=ws[i+1]||'';
  const rows=G.map(g=>({g,c:g.list.find(c=>c.k===cur)})).filter(r=>r.c),n=wkCnt(rows.map(r=>r.c.st)),show=ws.slice(Math.max(0,i-WK_SHOW+1),i+1);
  const sel=`<div class="wkn"><button class="btn s" type="button" data-a="prwk" data-v="${prev}" ${prev?'':'disabled'} aria-label="Tuần trước">◀ Tuần trước</button><select id="prwk" data-c="prwks" aria-label="Chọn tuần học">${ws.slice().reverse().map(w=>`<option value="${w}" ${w===cur?'selected':''}>Tuần ${wkRange(w)}/${w.slice(0,4)}</option>`).join('')}</select><button class="btn s" type="button" data-a="prwk" data-v="${next}" ${next?'':'disabled'} aria-label="Tuần sau">Tuần sau ▶</button></div>`;
- const items=rows.map(({g,c})=>`<article class="wki s-${c.st}"><div class="wki-h"><div><span class="gt-k">Mục tiêu tuần · ${wkRange(cur)}</span><b class="wki-t">${esc(g.name)}</b></div>${wkChip(c.st)}</div>
-  ${c.sg||g.sg?`<p class="gtg-h"><b>Nội dung (SMART):</b> ${esc(c.sg||g.sg)}</p>`:''}${wkBar(c.pct,c.st)}
-  <p class="gt-sub">${c.n} lượt luyện trong tuần: đúng ${c.ok}/${c.tot} lượt${c.dl==null?' · tuần đầu có số liệu':' · '+wkDel(c.dl)+' điểm so với tuần luyện trước'}.</p>
-  <ul class="wkl">${c.rs.map(r=>`<li><b>${dow(r.d)?DAYS[dow(r.d)]:'CN'} ${dmy(r.d)}</b>: đúng ${trOk(r.tr)}/${trN(r.tr)} lượt · ${esc(SUP[r.sup].p.toLowerCase())}${r.sg?' · <span class="mu">'+esc(r.sg)+'</span>':''}</li>`).join('')}</ul></article>`).join('');
+ const items=wkByDom(rows,({g,c},i)=>{const sc={};c.rs.forEach(r=>{const z=(r.sg||'').trim();if(z)sc[z]=(sc[z]||0)+1});const sg=Object.keys(sc).sort((x,y)=>sc[y]-sc[x])[0]||(c.sg||g.sg||'').trim(),cnt={};c.rs.forEach(r=>cnt[r.sup]=(cnt[r.sup]||0)+1);
+  const com=Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x])[0],same=Object.keys(cnt).length===1;
+  const sess=c.rs.map((r,j)=>{const x=[];if(r.sup!==com)x.push('<b>'+esc(SUP[r.sup].p.toLowerCase())+'</b>');if(r.sg&&r.sg.trim()!==sg)x.push('<span class="mu">'+esc(r.sg)+'</span>');
+   return`<li><b>Buổi ${j+1} · ${dow(r.d)?DAYS[dow(r.d)]:'CN'} ${dmy(r.d)}</b>: đúng ${trOk(r.tr)}/${trN(r.tr)} lượt${x.length?' · '+x.join(' · '):''}</li>`}).join('');
+  return`<article class="wki s-${c.st}"><div class="wki-h"><div><span class="gt-k">${i}. Mục tiêu tháng</span><b class="wki-t">${esc(g.name)}</b></div>${wkChip(c.st)}</div>
+  ${sg?`<p class="gtg-h"><b>Mục tiêu tuần ${wkRange(cur)}:</b> ${esc(sg)}</p>`:`<p class="gtg-h"><b>Mục tiêu tuần ${wkRange(cur)}</b></p>`}${wkBar(c.pct,c.st)}
+  <p class="gt-sub">${c.n} lượt luyện trong tuần: đúng ${c.ok}/${c.tot} lượt${c.dl==null?' · tuần đầu có số liệu':' · '+wkDel(c.dl)+' điểm so với tuần luyện trước'}. ${same?'Mức hỗ trợ cả tuần: ':'Mức hỗ trợ thường dùng: '}<b>${esc(SUP[com].p.toLowerCase())}</b>${same?'':' (buổi khác được ghi riêng)'}.</p>
+  <ul class="wkl">${sess}</ul></article>`});
  const grid=`<div class="wkw"><table class="wkt wks" aria-label="So sánh các tuần gần nhất">${wkTh('Mục tiêu tuần')}${show.map(w=>`<th>${wkRange(w)}</th>`).join('')}</tr>${G.map(g=>`<tr><th class="wkg">${esc(g.name)}</th>${show.map(w=>{const c=g.list.find(x=>x.k===w);return c?`<td class="wkc s-${wkBand(c.pct)}${w===cur?' wkcur':''}"><b>${c.pct}%</b><span>${WKS[c.st]}</span></td>`:'<td class="wkc wke">–</td>'}).join('')}</tr>`).join('')}</table></div>`;
  return`<div class="card wk-card"><h2>${par?'Tiến bộ của bé theo tuần':'Tiến bộ theo tuần'}</h2>${sel}<h3 class="wkh">Tuần học ${wkRange(cur)}/${cur.slice(0,4)}</h3>${wkSum(n)}${items||'<p class="empty">Tuần này bé chưa luyện mục tiêu nào.</p>'}
   <h3 class="wkh">So sánh các tuần gần nhất</h3>${grid}<p class="gt-help">Tuần học tính từ thứ Hai đến Chủ nhật. ${WKHELP}</p></div>`}

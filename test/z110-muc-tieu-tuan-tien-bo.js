@@ -33,6 +33,9 @@ const ok=(n,c,x)=>{if(c){passes++;console.log('PASS',n)}else{fails++;console.log
  const NV=await ev(id=>{S.pr={p:'90',tab:'tuan'};const k=kidBy(id),b=document.createElement('div');b.innerHTML=progView(k,{});const n=b.querySelector('button[data-a=prwk]:not([disabled])');return!!n},K.id);
  ok('nút tuần trước/sau dùng được',NV===true);
  const SM=await ev(id=>{const k=kidBy(id);const html=gtParent(k.id);return{old:/Mục tiêu buổi/.test(html),neu:/Mục tiêu tuần/.test(html)}},K.id);
+ const WB=await ev(id=>{S.pr={p:'90',tab:'tuan',wk:'2026-11-02'};const d=document.createElement('div');d.innerHTML=progView(kidBy(id),{});const t=d.textContent;return{dom:/I\. Lĩnh vực: /.test(t),mt:/1\. Mục tiêu tháng/.test(t),mw:/Mục tiêu tuần 02\/11/.test(t),b1:/Buổi 1 · /.test(t),b2:/Buổi 2 · /.test(t),rep:(t.match(/Chào cô bằng lời tuần 1 tháng 11/g)||[]).length,sup:/Mức hỗ trợ cả tuần/.test(t)}},K.id);
+ ok('tab tuần: I. Lĩnh vực → 1. Mục tiêu tháng → Mục tiêu tuần, buổi đánh số',WB.dom&&WB.mt&&WB.mw&&WB.b1&&WB.b2,WB);
+ ok('buổi giống mục tiêu tuần và giống mức hỗ trợ chung thì không lặp lại',WB.rep===1&&WB.sup,WB);
  ok('thẻ mục tiêu: không còn chữ "Mục tiêu buổi", đã thành "Mục tiêu tuần"',!SM.old&&SM.neu,SM);
  await ev(()=>ACT.demo('ph'));
  const P=await ev(()=>{const k=DB.kids[0];S.pr={p:'90'};return typeof progView==='function'?/Mục tiêu tuần/.test(progView(k,{parent:true})||'')||'none':'nofn'});
