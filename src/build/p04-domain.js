@@ -52,7 +52,13 @@ function btWarn(k,w,slot){if(!btHas(k,w))return'';const e=slotEnd(slot);
  return hit?'trùng giờ "'+hit.n.toLowerCase()+'" của lớp ('+hit.s+'–'+hit.e+')':''}
 /* Ca 1-1 nằm trong gói bán trú: mỗi ngày bán trú của bé có đúng một ca 1-1 (ca sớm nhất trong ngày) tính vào phí bán trú, không tính riêng. */
 /* Ca 1-1 hằng tuần có thể có ngày bắt đầu l.from và ngày cuối cùng còn áp dụng l.to (ISO yyyy-mm-dd, đều tùy chọn): đổi lịch "từ ngày X" thì ca cũ kết thúc ngày X-1, ca mới bắt đầu ngày X, nên lịch sử (điểm danh, học phí, lương các ngày trước) không đổi. Mọi nơi đọc ca theo một ngày cụ thể phải lọc bằng lOn/lWk; lịch hằng tuần hiện tại đọc bằng kLs. */
-const lOn=(l,d)=>(!l.from||d>=l.from)&&(!l.to||d<=l.to);
+/* Bé ngưng học: lịch 1-1 và học bù của bé tự hết hiệu lực từ ngày ngưng (k.stopAt, hoặc ngày sau k.fe), nên giáo viên của bé rảnh các khung giờ đó để xếp bé khác. Ngày trước ngày ngưng giữ nguyên (điểm danh, học phí, lương). Bé ngưng từ trước khi có ngày ngưng (dữ liệu cũ) chỉ được giải phóng ở các nơi kiểm tra trùng giờ và lịch (lKidOn), không đổi lịch sử. */
+let _kmap=null,_kmapA=null,_kmapN=-1;
+const kidFast=id=>{if(_kmapA!==DB.kids||_kmapN!==DB.kids.length){_kmap=new Map(DB.kids.map(k=>[k.id,k]));_kmapA=DB.kids;_kmapN=DB.kids.length}return _kmap.get(id)};
+const kStopFrom=k=>k&&k.st==='nghi'?(k.stopAt||(k.fe?addD(k.fe,1):'')):'';
+const lStopOk=(l,d)=>{if(!l.hs)return true;const sf=kStopFrom(kidFast(l.hs));return !sf||d<sf};
+const lKidOn=(l,d)=>{const k=l.hs&&kidFast(l.hs);if(!k||k.st!=='nghi')return true;const sf=kStopFrom(k);return sf?d<sf:false};
+const lOn=(l,d)=>(!l.from||d>=l.from)&&(!l.to||d<=l.to)&&lStopOk(l,d);
 const lWk=(l,w,d)=>l.type==='11'&&l.day===w&&lOn(l,d);
 const lCur=l=>l.type!=='11'||!l.to||l.to>=TODAY;
 const lOv=(a,b)=>(!a.to||!b.from||a.to>=b.from)&&(!b.to||!a.from||b.to>=a.from);
@@ -160,9 +166,9 @@ function postSettle(k,m){const key=k.id+'|'+m,old=DB.set[key];if(old&&old.man)re
 const balance=h=>DB.lg.filter(e=>e.hs===h).reduce((s,e)=>s+LGK[e.kind][2]*e.amt,0);
 
 /* --- Lịch học --- */
-function lichAt(w,slot,date){return DB.lich.filter(l=>l.slot===slot&&((l.type==='11'&&l.day===w&&(!date||lOn(l,date)))||(l.type==='bu'&&l.date===date)))}
+function lichAt(w,slot,date){return DB.lich.filter(l=>l.slot===slot&&lKidOn(l,date||TODAY)&&((l.type==='11'&&l.day===w&&(!date||lOn(l,date)))||(l.type==='bu'&&l.date===date)))}
 /* các buổi chồng giờ với ca bắt đầu lúc `slot` (dùng để kiểm tra trùng khi giờ bắt đầu chọn tự do) */
-function lichNear(w,slot,date,rng){return DB.lich.filter(l=>l.slot&&slotOver(date?effSlot(l,date):l.slot,slot)&&((l.type==='11'&&l.day===w&&(date?lOn(l,date):(!rng||lOv(l,rng))))||(l.type==='bu'&&l.date===date)))}
+function lichNear(w,slot,date,rng){return DB.lich.filter(l=>l.slot&&lKidOn(l,date||(rng&&rng.from)||TODAY)&&slotOver(date?effSlot(l,date):l.slot,slot)&&((l.type==='11'&&l.day===w&&(date?lOn(l,date):(!rng||lOv(l,rng))))||(l.type==='bu'&&l.date===date)))}
 /* --- Dạy thay: bản ghi DB.sub (collection sub) = {id,d,sid,hs,gv,og,by,at,n}: ngày d, buổi sid (mã trong DB.lich) do giáo viên gv dạy thay giáo viên gốc og. Buổi 1-1 hằng tuần không đổi, chỉ riêng ngày d đổi người dạy. --- */
 const ABS_ATT=['p','kp','tt','bv'];   /* bé vắng: giáo viên của buổi đó rảnh trong khung giờ này */
 const subOf=(d,sid)=>(DB.sub||[]).find(s=>s.d===d&&s.sid===sid)||null;

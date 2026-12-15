@@ -154,3 +154,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Tổng hợp mục tiêu: bản gọn cho nhân viên (.gtc), khung đã đạt / chưa đạt theo lĩnh vực (gtDomSum, test z110).
 - Đổi tên hiển thị ở Tiến bộ tháng, Tổng hợp, cổng phụ huynh: mục tiêu ngắn hạn thành mục tiêu tháng (p25-tree.js, p25b-wk.js).
 - Phiếu thu: chi tiết phí dư gom các buổi giống nhau chỉ khác ngày vào một hàng (gomR, p14-hp.js, test z111).
+- Bé ngưng học: lịch 1-1 hết hiệu lực từ ngày ngưng, giáo viên được trống khung giờ để xếp bé khác (lOn/lKidOn, p04-domain.js, test z112).

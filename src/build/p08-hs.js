@@ -307,13 +307,13 @@ function hsDelKid(id){
 /* Ngưng học / học lại bằng một nút: chọn ngày học cuối cùng; học phí chỉ tính đến hết ngày đó (k.fe), các tháng sau không còn học phí (feeStopped) */
 ACT.hsstop=v=>{const k=kidBy(v);if(!k||!canDelKid()||!canKid(k.id))return false;S.modal={t:'hsstop',id:v,err:''}};
 MODALS.hsstop=()=>{const k=kidBy(S.modal.id);if(!k||!canDelKid()){S.modal=null;return''}
- return mdl('Ngưng học · '+k.n,`<p class="sm mu" style="margin-bottom:10px">Chọn <b>ngày học cuối cùng</b> của bé. Học phí chỉ tính đến hết ngày này; các tháng sau không còn học phí, kể cả hóa đơn đã lập trước đó. Học phí đã thu và phí dư đã ghi không bị xóa. Có thể bấm "Cho học lại" để hoàn tác.</p>
+ return mdl('Ngưng học · '+k.n,`<p class="sm mu" style="margin-bottom:10px">Chọn <b>ngày học cuối cùng</b> của bé. Học phí chỉ tính đến hết ngày này; các tháng sau không còn học phí, kể cả hóa đơn đã lập trước đó. Lịch 1-1 và học bù của bé tự hết từ ngày sau đó, giáo viên của bé được trống các khung giờ này để xếp bé khác (điểm danh, học phí, lương của các ngày trước đó giữ nguyên). Học phí đã thu và phí dư đã ghi không bị xóa. Có thể bấm "Cho học lại" để hoàn tác.</p>
  <form id="hsstopf" class="f"><div class="f2"><div><label for="hss-d">Ngày học cuối cùng</label><input id="hss-d" name="d" type="date" value="${esc(S.modal.d||addD(TODAY,-1))}" required></div><div></div></div>
  <div class="err" role="alert">${esc(S.modal.err||'')}</div><div class="acts" style="justify-content:flex-end"><button class="btn" type="button" data-a="mx">Hủy</button><button class="btn no" type="submit">Ngưng học</button></div></form>`)};
 FORM.hsstopf=f=>{const k=kidBy(S.modal.id);if(!k||!canDelKid())return false;const d=f.elements.d.value;
  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){S.modal.err='Hãy chọn ngày học cuối cùng.';return}
  if(k.sd&&d<k.sd){S.modal.err='Ngày học cuối cùng không được trước ngày nhập học ('+vd(k.sd)+').';return}
- k.st='nghi';k.fe=d;k.stopAt=addD(d,1);S.modal=null;toast('Đã ngưng học: học phí tính đến hết '+vd(d)+'. Các tháng sau không còn học phí.')};
+ k.st='nghi';k.fe=d;k.stopAt=addD(d,1);S.modal=null;toast('Đã ngưng học: học phí tính đến hết '+vd(d)+'; lịch của giáo viên được trống từ '+vd(k.stopAt)+'.')};
 ACT.hsresume=v=>{const k=kidBy(v);if(!k||!canDelKid()||!canKid(k.id))return false;
  ask('Cho bé '+k.n+' học lại? Bé trở lại trạng thái Đang học, bỏ ngày ngưng và thời gian tính phí đến ngày cuối. Hóa đơn và khoản đã ghi giữ nguyên.',()=>{k.st='dang';delete k.stopAt;delete k.fe;render();toast('Bé đã học lại')});return false};
 ACT.hsdelk=v=>{const k=kidBy(v);if(!k||!canDelKid()||!canKid(k.id))return false;
