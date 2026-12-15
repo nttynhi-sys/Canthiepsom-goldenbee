@@ -18,7 +18,7 @@ function slotRows(days,pred){const ds=new Set(days),ex=DB.lich.filter(l=>l.slot&
    theo giáo viên: 'own' = buổi của mình do mình dạy, 'in' = buổi mình dạy thay (hiện ở giờ dạy thay, kèm bé), 'out' = buổi của mình có người khác dạy thay (hiện ở giờ gốc);
    theo bé và tổng hợp: buổi hiện ở giờ đang áp dụng, 'sub' khi ngày đó có giáo viên dạy thay */
 function lhEnt(h,d,s){const w=dow(d),out=[];
- DB.lich.forEach(l=>{if(!(lWk(l,w,d)||(l.type==='bu'&&l.date===d)))return;
+ DB.lich.forEach(l=>{if(!(lWk(l,w,d)||(l.type==='bu'&&l.date===d))||!lKidOn(l,d))return;
   const sb=subOf(d,l.id),es=effSlot(l,d);
   if(h.mode==='gv'){
    if(sb&&sb.gv===h.gv&&es===s)out.push({l,r:'in',sb});
@@ -28,7 +28,7 @@ function lhEnt(h,d,s){const w=dow(d),out=[];
  return out}
 /* các giờ phát sinh do dạy thay (giờ dạy thay khác giờ gốc, hoặc giáo viên dạy thay có giờ riêng) mà slotRows chưa có */
 function lhSubSlots(h,days){const ss=new Set();
- days.forEach(d=>{const w=dow(d);DB.lich.forEach(l=>{if(!(lWk(l,w,d)||(l.type==='bu'&&l.date===d)))return;
+ days.forEach(d=>{const w=dow(d);DB.lich.forEach(l=>{if(!(lWk(l,w,d)||(l.type==='bu'&&l.date===d))||!lKidOn(l,d))return;
   [l.slot,effSlot(l,d)].forEach(s=>{if(s&&lhEnt(h,d,s).some(e=>e.l===l))ss.add(s)})})});return[...ss]}
 const lhSun=(h,sun)=>isLead()&&h.mode==='gv'||DB.lich.some(l=>(lWk(l,0,sun)||l.type==='bu'&&l.date===sun)&&(h.mode==='gv'?l.gv===h.gv:h.mode==='kid'?l.hs===h.kid:true));
 function lhWeek(h){const mon=h.wk,days=[0,1,2,3,4,5].map(i=>addD(mon,i));if(lhSun(h,addD(mon,6)))days.push(addD(mon,6));
