@@ -1,7 +1,9 @@
 /* ===== Bảng chấm công học sinh ===== */
 const SYM={L:'Nghỉ lễ, Trung tâm nghỉ',x:'Có mặt',P:'Nghỉ có phép',K:'Nghỉ không phép',N:'Trung tâm/GV nghỉ',V:'Nhập viện (bán trú)',B:'Học bù có mặt','?':'Chưa ghi'};
 const symCls=c=>c==='?'?'q':c;
-const billed=(h,m)=>{const kk=kidBy(h);if(kk&&feeStopped(kk,m))return 0;const e=DB.lg.filter(x=>x.hs===h&&x.kind==='hp'&&x.m===m);return e.length?e.reduce((s,x)=>s+x.amt,0):invoice(kidBy(h),m)};
+/* Tháng cuối của bé đã ngưng học: hóa đơn tự tạo (không nhập tay) lập trước khi ngưng không được vượt số tính theo lịch đến hết ngày học cuối (invoice đã lọc theo k.fe); hóa đơn nhập tay và hóa đơn bổ sung giữ nguyên. */
+const billed=(h,m)=>{const kk=kidBy(h);if(kk&&feeStopped(kk,m))return 0;const e=DB.lg.filter(x=>x.hs===h&&x.kind==='hp'&&x.m===m);if(!e.length)return invoice(kidBy(h),m);
+ const tot=e.reduce((s,x)=>s+x.amt,0);if(kk&&kk.st==='nghi'&&feeLastM(kk)===m&&!e.some(x=>x.man||x.px))return Math.min(tot,invoice(kk,m));return tot};
 const progShort=k=>{const bd=btOf(k),e=ex11(k);return [bd.length?'Bán trú '+dayTx(bd):'',e>0?'1-1 x'+e+(bd.length?' thêm':''):''].filter(Boolean).join(' + ')||(k.bt?'Bán trú':'–')};
 const postState=(k,r,m)=>{const s=DB.set[k.id+'|'+m];if(!r.refund&&!s)return['–',''];if(s&&s.amt===r.refund)return['Đã ghi','ok'];return[s?'Cần ghi lại':'Chưa ghi',s?'wa':'gy']};
 /* giáo viên dạy thay: bé chỉ hiện ở bảng với các ngày được phân dạy thay (so), không có số tổng của cả tháng; xuất tệp không gồm các bé này */
