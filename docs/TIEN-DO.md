@@ -159,3 +159,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Thêm ca 1-1 mới cùng giờ sau ca cũ đã dừng: tự bắt đầu sau ngày dừng, thông báo nêu lý do khi không thêm được (endFrom, add11, test z113).
 - Ngày nhập học: trước đó bé chưa có lịch 1-1 / bán trú (bé cũ có điểm danh trước ngày nhập học giữ lịch sử); bài thử z114.
 - Bé ngưng học: học phí tháng cuối chỉ tính đến ngày học cuối dù hóa đơn đã lập trước đó (z115).
+- 17/12/2026: Học phí tab Đã đóng / Thiếu / Chưa đóng (nhánh feat/hoc-phi-dong-thieu).
