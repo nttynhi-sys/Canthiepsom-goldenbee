@@ -4340,6 +4340,10 @@ ACT.hpxl=()=>{if(!canMoney())return false;const m=S.hp.m||CM;exportXLSX('hoc-phi
    Dùng chung exportPDF; số liệu lấy từ monthFee, feeBreak, settle, sched như màn hình, không ghi dữ liệu. tt, vp và phụ huynh (bé của mình). */
 const hdCan=id=>{const k=kidBy(id);return!!k&&(canMoney()||(isPH()&&canKid(id)))};
 const hdMonths=()=>[sm(CM,-1),CM,sm(CM,1)];
+/* phiếu thu theo thời gian tính phí riêng: bé có cả k.fs và k.fe trải qua nhiều tháng (tối đa 12) thì gom các tháng đó vào một phiếu (m='win') */
+const hdWinMs=k=>{if(!k||!k.fs||!k.fe||k.fe<k.fs)return[];const a=k.fs.slice(0,7),z=k.fe.slice(0,7),r=[];for(let x=a;x<=z&&r.length<13;x=sm(x,1))r.push(x);return r.length>1&&r.length<=12?r:[]};
+const hdMs=(k,m)=>{if(m==='win'){const w=hdWinMs(k);if(w.length)return w}return[m==='win'?CM:m]};
+const hdOpts=k=>hdMonths().map(x=>[x,mLabel(x)]).concat(hdWinMs(k).length?[['win','Theo thời gian tính phí riêng: '+vd(k.fs)+' – '+vd(k.fe)]]:[]);
 /* tài khoản nhận học phí của Trung tâm (không phải bí mật: in trên phiếu thu); QR theo chuẩn VietQR/Napas 247 */
 const PAY={bin:'970415',acc:'114003040919',name:'CT TNHH AM NGU TRI LIEU QUOC TE ONG VANG',bank:'Ngân hàng TMCP Công Thương Việt Nam (VietinBank) · CN Đà Nẵng – PGD Cẩm Lệ'};
 /* hai tài khoản nhận tiền để chọn khi xuất phiếu thu: cu = tài khoản cũ (mặc định), moi = tài khoản mới (PVcomBank, BIN Napas 970412) */
@@ -4356,7 +4360,7 @@ async function hdQrImg(amount,memo,pay){await loadLib(typeof window.GB_QR==='str
 const hdSlug=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
 ACT.hdopen=v=>{if(!hdCan(v))return false;S.modal={t:'hd',id:v,m:CM,pv:'pdf',pay:'cu',o:{f:true,l:true,q:true}}};
 CHG.hdp=v=>{if(S.modal&&S.modal.t==='hd'&&PAYS[v]){S.modal.pay=v;S.modal.qr='';S.modal.qrk=null}};
-CHG.hdm=v=>{if(S.modal&&S.modal.t==='hd'&&hdMonths().includes(v)){S.modal.m=v;S.modal.qr='';S.modal.qrk=null}};
+CHG.hdm=v=>{if(S.modal&&S.modal.t==='hd'&&(hdMonths().includes(v)||(v==='win'&&hdWinMs(kidBy(S.modal.id)).length))){S.modal.m=v;S.modal.qr='';S.modal.qrk=null}};
 /* Cảnh báo cho người lập phiếu (chỉ tt, vp; không nằm trong phiếu, PDF, ảnh hay màn hình phụ huynh): phí dư đang trừ lệch số tính theo điểm danh tháng trước */
 const hdWarn=(k,m)=>{if(!canMoney())return'';const pm=sm(m,-1),sp=surplusPrev(k,m);if(k.st!=='dang'&&!sp.posted)return'';const live=Math.round(settle(k,pm).refund||0),cur=Math.round(sp.amt||0);if(cur===live)return'';
  const why=sp.man?'do Trung tâm nhập tay':(sp.posted?'đã ghi vào công nợ trước đó':'');
@@ -4369,9 +4373,9 @@ MODALS.hd=()=>{const id=S.modal.id,k=kidBy(id);if(!k||!hdCan(id)){S.modal=null;r
  const body=none?'<div class="mu sm" style="padding:30px;text-align:center">Hãy chọn ít nhất một phần để xem trước.</div>':`<div id="hd-pi" style="${PDF_BOX_CSS.replace(/"/g,"'")};transform-origin:0 0;position:absolute;left:0;top:0;box-sizing:content-box">${pdfHead()}${hdHtml(k,md.m,{f:o.f,l:o.l,qr:o.q?(md.qr||''):'',pay:md.pay,compact:img})}</div>`;
  setTimeout(hdFit,0);
  return mdl('Phiếu thu học phí · '+k.n,`<p class="sm mu" style="margin-bottom:10px">Xem trước nội dung phiếu thu ngay bên dưới. Khi đúng ý, bấm Xuất PDF hoặc Xuất ảnh (PNG) để tải về gửi phụ huynh qua Zalo. Cần có mạng khi tạo tệp.</p>
- ${hdWarn(k,md.m)}<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+ ${hdWarn(k,hdMs(k,md.m)[0])}<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
  <div style="flex:1 1 250px;min-width:230px">
- <div><label for="hd-m">Tháng</label><select id="hd-m" data-c="hdm">${opts(hdMonths().map(x=>[x,mLabel(x)]),md.m)}</select></div>
+ <div><label for="hd-m">Tháng</label><select id="hd-m" data-c="hdm">${opts(hdOpts(k),md.m)}</select></div>
  ${canMoney()?`<div><label for="hd-p">Tài khoản nhận tiền (in trên phiếu và mã QR)</label><select id="hd-p" data-c="hdp">${opts(Object.keys(PAYS).map(x=>[x,PAYS[x].lb+' · '+PAYS[x].acc]),md.pay)}</select></div>`:''}<div style="margin:10px 0">${ck('f','Học phí của tháng (thời gian, chi tiết phí dư, đã đóng, còn phải đóng)')}${ck('q','Mã QR chuyển khoản (có sẵn số tiền còn phải đóng)')}${ck('l','Lịch học cả tháng (dạng lịch, mỗi ô một ngày)')}</div>
  <div class="seg" style="display:flex;gap:6px;margin-bottom:10px"><button class="btn s ${img?'':'p'}" type="button" data-a="hdpv" data-v="pdf" aria-pressed="${!img}">Xem dạng PDF</button><button class="btn s ${img?'p':''}" type="button" data-a="hdpv" data-v="img" aria-pressed="${img}">Xem dạng ảnh (1 trang)</button></div>
  <div class="acts" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn p" type="button" data-a="hdpdf">Xuất PDF</button><button class="btn p" type="button" data-a="hdimg">Xuất ảnh (PNG)</button><button class="btn" type="button" data-a="mx">Đóng</button></div></div>
@@ -4385,16 +4389,18 @@ function hdFit(){const f=$q('#hd-pv'),i=$q('#hd-pi');if(!f||!i||!S.modal||S.moda
 ACT.hdpv=v=>{if(S.modal&&S.modal.t==='hd')S.modal.pv=v==='img'?'img':'pdf'};
 CHG.hdo=(v,t)=>{const md=S.modal,c=t.dataset.v;if(md&&md.t==='hd'&&md.o&&'flq'.includes(c))md.o[c]=!!t.checked};
 /* các số của phiếu thu tháng m (dùng cả cho mã QR) */
-const hdLeft=(k,m)=>{const f=monthFee(k,m);return Math.max(0,f.due-f.paid)};
-const hdMemo=(k,m)=>kcode(k).split('-')[0]+' HP T'+m.slice(5)+' '+m.slice(0,4);
+const hdLeft=(k,m)=>hdMs(k,m).reduce((a,x)=>{const f=monthFee(k,x);return a+Math.max(0,f.due-f.paid)},0);
+const hdMemo=(k,m)=>kcode(k).split('-')[0]+' HP '+hdMs(k,m).map(x=>'T'+x.slice(5)+' '+x.slice(0,4)).join(' ');
 /* khối HTML của phiếu thu; opt={f,l,qr} chọn phần cần in, qr là ảnh mã QR (data URL) hoặc '' */
 function hdHtml(k,m,opt){
- const f=monthFee(k,m),b=feeBreak(k,m),xs=schedF(k,m),pm=sm(m,-1),first=m+'-01',last=addD(sm(m,1)+'-01',-1),
-  from=k.fs&&k.fs>first?k.fs:first,to=k.fe&&k.fe<last?k.fe:last,left=Math.max(0,f.due-f.paid),
+ const mo=m,ms=hdMs(k,mo),multi=ms.length>1,fl=ms.map(x=>monthFee(k,x)),sumF=c=>fl.reduce((a,x)=>a+(x[c]||0),0);m=ms[0];
+ const f=multi?{fee:sumF('fee'),xtra:sumF('xtra'),xitems:[].concat(...fl.map(x=>x.xitems)),no:sumF('no'),nitems:[].concat(...fl.map(x=>x.nitems)),sur:sumF('sur'),due:sumF('due'),paid:sumF('paid')}:fl[0],
+  b=multi?{closed:[].concat(...ms.map(x=>feeBreak(k,x).closed))}:feeBreak(k,m),xs=[].concat(...ms.map(x=>schedF(k,x))),pm=sm(m,-1),first=m+'-01',last=addD(sm(ms[ms.length-1],1)+'-01',-1),
+  from=k.fs&&k.fs>first?k.fs:first,to=k.fe&&k.fe<last?k.fe:last,left=multi?hdLeft(k,mo):Math.max(0,f.due-f.paid),
   th='style="text-align:left;padding:5px 8px;border-bottom:2px solid #e2d8c5;background:#faf6ea;font-size:12px"',thr='style="text-align:right;padding:5px 8px;border-bottom:2px solid #e2d8c5;background:#faf6ea;font-size:12px"',
   td='style="padding:5px 8px;border-bottom:1px solid #eee6d3;font-size:12px"',tr='style="padding:5px 8px;border-bottom:1px solid #eee6d3;text-align:right;white-space:nowrap;font-size:12px"',
   rng=(a,c)=>a&&c?(a===c?vdm(a):vdm(a)+' – '+vdm(c)):'',h2=t=>`<h3 style="margin:16px 0 6px;font:700 14px 'Baloo 2','Be Vietnam Pro',sans-serif;color:#c8372b">${t}</h3>`;
- let o=`<h2 style="margin:0 0 6px;font:700 18px 'Baloo 2','Be Vietnam Pro',sans-serif;text-align:center">PHIẾU THU HỌC PHÍ ${mLabel(m).toUpperCase()}</h2>
+ let o=`<h2 style="margin:0 0 6px;font:700 18px 'Baloo 2','Be Vietnam Pro',sans-serif;text-align:center">PHIẾU THU HỌC PHÍ ${multi?'TỪ '+vd(from)+' ĐẾN '+vd(to):mLabel(m).toUpperCase()}</h2>
  <table style="width:100%;border-collapse:collapse;margin-bottom:4px"><tbody><tr><td ${td}>Học sinh: <b>${esc(k.n)}</b> · Mã ${esc(kcode(k))}</td><td ${td}>Chương trình: ${esc(progShort(k))}</td></tr><tr><td ${td}>Phụ huynh: ${esc(k.pn||'')}</td><td ${td}>Thời gian: từ <b>${vd(from)}</b> đến <b>${vd(to)}</b></td></tr><tr><td ${td} colspan="2">Ngày lập phiếu: ${vd(TODAY)}</td></tr></tbody></table>`;
  if(opt.f){
   const bx=xs.filter(x=>x.kind==='bt'&&!x.xtra),s1=xs.filter(x=>x.kind==='11'&&!x.inc),bt=bx.length*kidBt(k),s11=s1.reduce((a,x)=>a+feeSlot(k,x.sid),0),adj=f.fee-bt-s11,
@@ -4404,17 +4410,17 @@ function hdHtml(k,m,opt){
   ${bx.length?row('Bán trú (đã gồm 1 ca 1-1 mỗi ngày)',rng(ds(bx)[0],ds(bx).pop()),bx.length+' ngày',fmt(kidBt(k)),fmt(bt)):''}
   ${gr.map(g=>row(esc(g.name)+(g.days?' ('+g.days+')':''),rng(g.dates[0],g.dates[g.dates.length-1]),g.n+' buổi',fmt(g.unit),fmt(g.amt))).join('')}
   ${adj?row('Điều chỉnh theo thỏa thuận',rng(from,to),'','',(adj<0?'-':'+')+fmt(Math.abs(adj))):''}
-  <tr><td ${td} colspan="4"><b>Học phí ${mLow(m)}</b></td><td ${tr}><b>${fmt(f.fee)}</b></td></tr>
-  ${f.xtra?row('Học đột xuất '+mLow(pm),f.xitems.map(i=>vdm(i.d)).join(', '),f.xitems.length+' ngày','','+'+fmt(f.xtra)):''}
+  <tr><td ${td} colspan="4"><b>Học phí ${multi?vd(from)+' – '+vd(to):mLow(m)}</b></td><td ${tr}><b>${fmt(f.fee)}</b></td></tr>
+  ${f.xtra?row('Học đột xuất'+(multi?'':' '+mLow(pm)),f.xitems.map(i=>vdm(i.d)).join(', '),f.xitems.length+' ngày','','+'+fmt(f.xtra)):''}
   ${f.nitems.map(e=>row('Phí nợ',esc(e.note||''),'','','+'+fmt(e.amt))).join('')}
-  ${f.sur?row('Trừ phí dư '+mLow(pm)+' (chi tiết ở dưới)',rng(pm+'-01',addD(m+'-01',-1)),'','','-'+fmt(f.sur),'ok'):''}
+  ${f.sur?row('Trừ phí dư'+(multi?'':' '+mLow(pm))+' (chi tiết ở dưới)',multi?'':rng(pm+'-01',addD(m+'-01',-1)),'','','-'+fmt(f.sur),'ok'):''}
   <tr><td ${td} colspan="4"><b>Phải đóng</b></td><td ${tr}><b>${fmt(f.due)}</b></td></tr>
   ${f.paid?row('Đã đóng','','','','-'+fmt(f.paid)):''}
   <tr><td ${td} colspan="4" style="padding:7px 8px;background:#fdf3c4;font-size:12px"><b>CÒN PHẢI ĐÓNG</b></td><td ${tr} style="padding:7px 8px;text-align:right;background:#fdf3c4"><b style="font-size:15px">${fmt(left)}</b></td></tr></tbody></table>
   ${b.closed.length?`<p style="margin:6px 0 0;font-size:12px;color:#6b5f50">Đã trừ ${b.closed.length} ngày Trung tâm nghỉ: ${b.closed.map(x=>vdm(x.d)+' ('+esc(x.n)+')').join(', ')}.</p>`:''}
 `;
   /* chi tiết phí dư tháng trước: từng ngày nghỉ P, KP, nhập viện, Trung tâm nghỉ, học bù và số công tính phí */
-  if(f.sur>0||(k.st==='dang'&&sched(k,pm).length)){
+  const surH=(m,f)=>{const pm=sm(m,-1);let o='';if(f.sur>0||(k.st==='dang'&&sched(k,pm).length)){
    const sp=surplusPrev(k,m),S1=settle(k,pm),LB={p:'Nghỉ có phép',kp:'Nghỉ không phép',tt:'Trung tâm / giáo viên nghỉ',bv:'Nhập viện có giấy',hol:'Trừ ngày lễ / Trung tâm nghỉ, học phí đã đóng gồm các ngày này'},
     bus=DB.lich.filter(l=>l.type==='bu'&&l.hs===k.id&&l.date.slice(0,7)===pm&&DB.att[attKey(l.date,l.id,k.id)]==='cm').sort((a,c)=>a.date<c.date?-1:1),
     cong=r=>{const t=r.rf+r.ls;return r.kind==='hol'?'':(t>0?Math.round(r.rf/t*100)+'% / buổi':'0% / buổi')},
@@ -4427,14 +4433,15 @@ function hdHtml(k,m,opt){
    else{
     o+=(sum?`<p style="margin:0 0 6px;font-size:12px;color:#6b5f50">Tháng ${pm.slice(5)}: ${sum}.</p>`:'')
     +(S1.rows.length?`<table style="width:100%;border-collapse:collapse"><thead><tr><th ${th}>Ngày</th><th ${th}>Buổi</th><th ${th}>Tình trạng</th><th ${thr}>Phí hoàn lại</th><th ${thr}>Số tiền hoàn</th></tr></thead><tbody>${gomR(S1.rows).map(g=>{const r=g.r;return r.kind==='hol'&&r.items&&r.items.length?r.items.map(it=>`<tr><td ${td}>${vdm(it.d)}</td><td ${td}>Cả ngày</td><td ${td}><b>${esc(HOLK[it.k]||HOLK.le)}${it.n?': '+esc(it.n):''}</b></td><td ${tr}></td><td ${tr}>${fmt(it.amt)}</td></tr>`).join(''):`<tr><td ${td}>${r.kind==='hol'?'—':g.ds.map(vdm).join(', ')}</td><td ${td}>${r.kind==='hol'?'':(r.kind==='bt'?'Bán trú':'1-1 '+esc(slotLb(r.slot||'')))}</td><td ${td}>${r.kind==='hol'?LB.hol:(LB[r.code]||'')}${mkTx(r)}${g.ds.length>1?' · <b>'+g.ds.length+' buổi</b>':''}</td><td ${tr}>${cong(r)}</td><td ${tr}>${g.sum?fmt(g.sum):'0 ₫'}</td></tr>`}).join('')}${sp.amt-S1.refund>0&&!S1.stop?`<tr><td ${td} colspan="4">Điều chỉnh khác do Trung tâm ghi</td><td ${tr}>${fmt(sp.amt-S1.refund)}</td></tr>`:''}<tr><td ${td} colspan="4"><b>Tổng phí dư trừ vào học phí ${mLow(m)}</b></td><td ${tr}><b>${fmt(sp.amt)}</b></td></tr></tbody></table>`:`<p style="margin:0;font-size:12px">Tháng ${pm.slice(5)} bé không có buổi nghỉ phát sinh phí dư.</p>`)
-    +(bus.length?`<p style="margin:6px 0 0;font-size:12px;color:#6b5f50">Học bù đã học: ${bus.map(l=>vdm(l.date)+' '+esc(slotLb(l.slot))).join(', ')}.</p>`:'')}}}
+    +(bus.length?`<p style="margin:6px 0 0;font-size:12px;color:#6b5f50">Học bù đã học: ${bus.map(l=>vdm(l.date)+' '+esc(slotLb(l.slot))).join(', ')}.</p>`:'')}}return o};
+  o+=ms.map((x,i)=>surH(x,fl[i])).join('')}
  if(opt.qr){
-  const memo=hdMemo(k,m),PY=payOf(opt.pay);
+  const memo=hdMemo(k,mo),PY=payOf(opt.pay);
   o+=`<div class="nb" style="display:flex;gap:14px;align-items:center;margin-top:14px;padding:10px 12px;border:1px solid #e2d8c5;border-radius:8px;background:#fffdf6"><img src="${opt.qr}" style="width:150px;height:150px;flex:none" alt="Mã QR chuyển khoản">
   <div style="font-size:12px;line-height:1.6"><div style="font:700 13px 'Baloo 2','Be Vietnam Pro',sans-serif;color:#c8372b">THANH TOÁN BẰNG CHUYỂN KHOẢN</div><div>Quét mã QR bằng ứng dụng ngân hàng (có sẵn số tiền và nội dung).</div><div>Chủ tài khoản: <b>${esc(PY.name)}</b></div><div>Số tài khoản: <b>${PY.acc}</b></div><div>${esc(PY.bank)}</div>${left>0?`<div>Số tiền: <b>${fmt(left)}</b></div>`:''}<div>Nội dung chuyển khoản: <b>${esc(memo)}</b></div></div></div>`}
  if(opt.l){
   /* lịch tháng dạng lưới tuần (T2 đến CN), mỗi ô một ngày: chỉ dùng kiểu trực tiếp để html2canvas vẽ đúng */
-  const closed={};holIn(m).forEach(x=>{closed[x.d]=x.n||'Nghỉ'});const by={};xs.forEach(x=>{(by[x.d]=by[x.d]||[]).push(x)});
+  const closed={};ms.forEach(x=>holIn(x).forEach(x=>{closed[x.d]=x.n||'Nghỉ'}));const by={};xs.forEach(x=>{(by[x.d]=by[x.d]||[]).push(x)});
   const cn=['T2','T3','T4','T5','T6','T7','CN'],
    chip=(t,s,bg,fg)=>opt.compact?`<div style="margin-top:2px;padding:1px 3px;border-radius:4px;background:${bg};color:${fg};font-size:9px;line-height:1.2"><b>${t}</b></div>`:`<div style="margin-top:3px;padding:2px 4px;border-radius:5px;background:${bg};color:${fg};font-size:10px;line-height:1.25"><b>${t}</b>${s?`<div style="font-size:9px;opacity:.85">${s}</div>`:''}</div>`,
    cell=d=>{if(d<first||d>last)return`<td style="border:1px solid #e2d8c5;background:#faf8f2"></td>`;
@@ -4446,13 +4453,13 @@ function hdHtml(k,m,opt){
     return`<td style="border:1px solid #e2d8c5;vertical-align:top;padding:3px;height:${opt.compact?40:64}px;${w===0?'background:#fdf6f4;':''}"><div style="font-size:11px;font-weight:700;color:${w===0?'#c8372b':'#6b5f50'}">${+d.slice(8)}</div>${inner}</td>`},
    weeks=[];for(let d=monOf(first);d<=last;d=addD(d,7))weeks.push(d);
   const nBt=xs.filter(x=>x.kind==='bt').length,n11=xs.filter(x=>x.kind!=='bt').length;
-  o+=h2('Lịch học '+mLow(m))+`<table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr>${cn.map(c=>`<th style="border:1px solid #e2d8c5;background:#faf6ea;padding:4px;font-size:11px">${c}</th>`).join('')}</tr></thead><tbody>${weeks.map(w=>`<tr>${[0,1,2,3,4,5,6].map(i=>cell(addD(w,i))).join('')}</tr>`).join('')}</tbody></table>
+  o+=h2('Lịch học '+(multi?vd(from)+' – '+vd(to):mLow(m)))+`<table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr>${cn.map(c=>`<th style="border:1px solid #e2d8c5;background:#faf6ea;padding:4px;font-size:11px">${c}</th>`).join('')}</tr></thead><tbody>${weeks.map(w=>`<tr>${[0,1,2,3,4,5,6].map(i=>cell(addD(w,i))).join('')}</tr>`).join('')}</tbody></table>
   <p style="margin:6px 0 0;font-size:12px;color:#6b5f50"><span style="display:inline-block;width:10px;height:10px;background:#d9f0f2;border-radius:2px"></span> Bán trú <span style="display:inline-block;width:10px;height:10px;background:#e5f4e9;border-radius:2px;margin-left:6px"></span> Can thiệp 1-1 <span style="display:inline-block;width:10px;height:10px;background:#fff1cc;border-radius:2px;margin-left:6px"></span> Trung tâm nghỉ</p>`}
  return o+`<p style="margin-top:14px;font-size:11px;color:#6b5f50">Mọi thắc mắc xin liên hệ Trung tâm. Phiếu thu tạo từ hệ thống quản lý, số liệu theo lịch học và điểm danh tại ngày lập.</p>`}
 /* đọc các ô chọn ngay (đồng bộ) rồi tạo PDF ở nền: trả false để không vẽ lại hộp làm mất lựa chọn */
 async function hdRun(id,m,o,img){const k=kidBy(id);if(!k)return;
  try{if(o.q){const left=hdLeft(k,m);o.qr=await hdQrImg(left,hdMemo(k,m),payOf(o.pay))}}catch(e){toast('Không tạo được mã QR, hãy kiểm tra kết nối mạng');return}
- const nm='phieu-thu-hoc-phi-'+hdSlug(k.n)+'-'+m;await(img?exportImage(nm+'.png',hdHtml(k,m,Object.assign({},o,{compact:true}))):exportPDF(nm+'.pdf',hdHtml(k,m,o)))}
+ const ms=hdMs(k,m),nm='phieu-thu-hoc-phi-'+hdSlug(k.n)+'-'+(ms.length>1?ms[0]+'-den-'+ms[ms.length-1]:m);await(img?exportImage(nm+'.png',hdHtml(k,m,Object.assign({},o,{compact:true}))):exportPDF(nm+'.pdf',hdHtml(k,m,o)))}
 const hdGo=img=>{const md=S.modal;if(!md||md.t!=='hd'||!hdCan(md.id))return false;const o={f:md.o.f,l:md.o.l,q:md.o.q,pay:md.pay};
  if(!o.f&&!o.l&&!o.q){toast('Hãy chọn ít nhất một phần để xuất');return false}
  hdRun(md.id,md.m,o,img);return false};
