@@ -2080,6 +2080,10 @@ function conflict(x){const w=x.date?dow(x.date):x.day;
  if(same.some(l=>l.hs===x.hs))return 'Trẻ đã có buổi khác ở khung giờ này';
  if(x.date&&DB.lr.some(l=>l.st===x.gv&&l.s==='duyet'&&l.f<=x.date&&x.date<=l.t))return 'Giáo viên có đơn nghỉ đã duyệt vào ngày này';
  return ''}
+/* Ca mới (không có ngày bắt đầu) trùng giờ với ca cũ của cùng bé hoặc cùng giáo viên đã dừng (có l.to): đó không phải trùng thật, nên cho ca mới bắt đầu sau ngày dừng muộn nhất. Trả '' nếu không có ca đã dừng nào chặn. */
+function endFrom(x){if(x.from||x.date)return '';let t='';
+ DB.lich.forEach(l=>{if(l.type==='11'&&l.id!==x.id&&l.to&&l.day===x.day&&slotOver(l.slot,x.slot)&&(l.hs===x.hs||l.gv===x.gv)&&l.to>t)t=l.to});
+ return t?addD(t,1):''}
 function freeSlots(gv,hs,from,n){const out=[];let d=from;
  for(let i=0;i<28&&out.length<n;i++,d=addD(d,1)){if(!(isW(d)||(dow(d)===0&&sunTeacher(gv)))||isClosed(d))continue;let c=0;
   for(const s of SLOTS){if(c>=2)break;if(!conflict({date:d,slot:s,gv,hs})){out.push({date:d,slot:s});c++}}}
@@ -2691,7 +2695,8 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||(t.name!=='hbt'&&
 ACT.d11bt=()=>{const f=$q('#hsff');if(!f)return false;DAY_ALL.forEach(w=>{const a=f.elements['bd'+w],c=f.elements['d'+w];if(a&&c)c.checked=a.checked});return false};
 /* thêm các buổi 1-1 cho một bé: mỗi buổi {w: thứ, slot: giờ bắt đầu}; kiểm tra trùng giáo viên và bé từng ngày */
 function add11(k,picks,gv0){const res={ok:0,bad:[],warn:[]},used=[];
- picks.forEach(p=>{const w=p.w,slot=p.slot,gv=p.gv||gv0,x={id:'l'+uid(),type:'11',day:w,slot,gv,hs:k.id,lt:p.lt||null},c=conflict(x);
+ picks.forEach(p=>{const w=p.w,slot=p.slot,gv=p.gv||gv0,x={id:'l'+uid(),type:'11',day:w,slot,gv,hs:k.id,lt:p.lt||null};let c=conflict(x);
+  if(c){const f=endFrom(x);if(f){x.from=f;c=conflict(x);if(c)delete x.from}}   /* ca cũ cùng giờ đã dừng: ca mới bắt đầu sau ngày dừng */
   if(c){res.bad.push(DAYS[w]+': '+c);return}
   DB.lich.push(x);res.ok++;used.push(gv);const wn=btWarn(k,w,slot);if(wn)res.warn.push(DAYS[w]+': '+wn)});
  if(used.some(g=>!kHas(k,g)))kSet(k,kTs(k).concat(used));   /* giáo viên của ca mới vào danh sách giáo viên của bé, ngang các giáo viên đang có */
@@ -2753,7 +2758,7 @@ FORM.hsff=f=>{const g=n=>f.elements[n]?f.elements[n].value.trim():'',id=S.modal.
  const out=res||(mvWarn.length?{ok:0,bad:[],warn:[]}:null);if(out)out.warn=out.warn.concat(mvWarn);
  const flag=out&&(out.bad.length||out.warn.length),more=(ups.length?', sửa '+ups.length+' buổi 1-1':'')+(gone.length?', bỏ '+gone.length+' buổi 1-1':'');
  S.modal={t:'hs',id:k.id,tab:flag?'lh':'tt',res:out||null};
- toast(flag?'Đã lưu hồ sơ. Có buổi 1-1 chưa thêm được hoặc cần lưu ý, xem thẻ Lịch học':isNew?'Đã thêm học sinh'+(res?' và '+res.ok+' buổi 1-1':''):wasSt!=='nghi'&&k.st==='nghi'?'Đã lưu: bé ngưng can thiệp, học phí đã đóng và phí dư không hoàn':'Đã lưu hồ sơ'+(res?', thêm '+res.ok+' buổi 1-1':'')+more)};
+ toast(flag?'Đã lưu hồ sơ. '+(out.bad.length?'Chưa thêm được buổi 1-1: '+out.bad.join('; ')+'. ':'Có buổi 1-1 cần lưu ý, ')+'Xem thẻ Lịch học':isNew?'Đã thêm học sinh'+(res?' và '+res.ok+' buổi 1-1':''):wasSt!=='nghi'&&k.st==='nghi'?'Đã lưu: bé ngưng can thiệp, học phí đã đóng và phí dư không hoàn':'Đã lưu hồ sơ'+(res?', thêm '+res.ok+' buổi 1-1':'')+more)};
 
 /* --- thẻ Lịch học trong hồ sơ bé: ngày bán trú, các buổi 1-1 hằng tuần, thời khóa biểu --- */
 function hsSchedule(k){const lead=isLead(),m=S.modal,bd=btOf(k),g=grBy(k.gr),$$=canMoney();
@@ -3281,7 +3286,7 @@ FORM.lsf=f=>{const m=S.modal,e=f.elements,old=m.id?DB.lich.find(x=>x.id===m.id):
  if(!slotValid(slot)){m.err=slotMsg+'.';return}
  const day=+e.day.value;let r;
  if(old){const og=old.gv;r=lsMove(old,{day,slot,gv},from);if(!r.err&&gv!==og){const kk=kidBy(hs);if(kk&&!kHas(kk,gv))kSet(kk,kTs(kk).concat(gv))}}
- else{const x={id:'l'+uid(),type:'11',day,slot,gv,hs};if(from)x.from=from;const c=conflict(x);r=c?{err:c}:(DB.lich.push(x),{l:x})}
+ else{const x={id:'l'+uid(),type:'11',day,slot,gv,hs};if(from)x.from=from;let c=conflict(x);if(c&&!from){const f=endFrom(x);if(f){x.from=f;c=conflict(x);if(c)delete x.from}}r=c?{err:c}:(DB.lich.push(x),{l:x})}
  if(r.err){m.err=r.err+' (ca '+slotLb(slot)+'). Hãy chọn thứ, giờ hoặc ngày áp dụng khác.';return}
  const k=kidBy(hs);if(!kHas(k,gv))kSet(k,kTs(k).concat(gv));k.m11=wk11(hs);S.modal=null;toast(old&&!r.inplace?'Đã đổi lịch từ '+vd(from)+(old.gv!==gv||(r.old&&r.old.gv!==r.l.gv)?' (giáo viên '+sn(r.l.gv)+')':''):'Đã lưu buổi học')};
 ACT.lsstop=v=>{const l=DB.lich.find(x=>x.id===v);if(!l)return;S.modal={t:'lss',id:v,d:TODAY,err:''}};

@@ -78,7 +78,7 @@ FORM.lsf=f=>{const m=S.modal,e=f.elements,old=m.id?DB.lich.find(x=>x.id===m.id):
  if(!slotValid(slot)){m.err=slotMsg+'.';return}
  const day=+e.day.value;let r;
  if(old){const og=old.gv;r=lsMove(old,{day,slot,gv},from);if(!r.err&&gv!==og){const kk=kidBy(hs);if(kk&&!kHas(kk,gv))kSet(kk,kTs(kk).concat(gv))}}
- else{const x={id:'l'+uid(),type:'11',day,slot,gv,hs};if(from)x.from=from;const c=conflict(x);r=c?{err:c}:(DB.lich.push(x),{l:x})}
+ else{const x={id:'l'+uid(),type:'11',day,slot,gv,hs};if(from)x.from=from;let c=conflict(x);if(c&&!from){const f=endFrom(x);if(f){x.from=f;c=conflict(x);if(c)delete x.from}}r=c?{err:c}:(DB.lich.push(x),{l:x})}
  if(r.err){m.err=r.err+' (ca '+slotLb(slot)+'). Hãy chọn thứ, giờ hoặc ngày áp dụng khác.';return}
  const k=kidBy(hs);if(!kHas(k,gv))kSet(k,kTs(k).concat(gv));k.m11=wk11(hs);S.modal=null;toast(old&&!r.inplace?'Đã đổi lịch từ '+vd(from)+(old.gv!==gv||(r.old&&r.old.gv!==r.l.gv)?' (giáo viên '+sn(r.l.gv)+')':''):'Đã lưu buổi học')};
 ACT.lsstop=v=>{const l=DB.lich.find(x=>x.id===v);if(!l)return;S.modal={t:'lss',id:v,d:TODAY,err:''}};
