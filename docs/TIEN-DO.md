@@ -155,3 +155,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Đổi tên hiển thị ở Tiến bộ tháng, Tổng hợp, cổng phụ huynh: mục tiêu ngắn hạn thành mục tiêu tháng (p25-tree.js, p25b-wk.js).
 - Phiếu thu: chi tiết phí dư gom các buổi giống nhau chỉ khác ngày vào một hàng (gomR, p14-hp.js, test z111).
 - Bé ngưng học: lịch 1-1 hết hiệu lực từ ngày ngưng, giáo viên được trống khung giờ để xếp bé khác (lOn/lKidOn, p04-domain.js, test z112).
+- Đổi giáo viên của ca 1-1 từ một ngày: chọn giáo viên ở thẻ Lịch học mở hộp Đổi từ ngày, ca tách, trước ngày đó giữ giáo viên cũ (CHG.lsgv, FORM.lsf, lsMove, test z45).

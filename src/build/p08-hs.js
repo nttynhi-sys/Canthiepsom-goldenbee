@@ -281,9 +281,9 @@ FORM.lsmf=f=>{if(!isLead())return false;const k=kidBy(S.modal.id),e=f.elements,g
  const res=add11(k,days.map(w=>({w,slot})),gv);
  S.modal.res=res;S.modal.slot=slot;
  if(res.ok&&!res.bad.length)toast('Đã thêm '+res.ok+' buổi 1-1')};
-CHG.lsgv=(v,t)=>{const l=DB.lich.find(x=>x.id===t.dataset.l),k=l&&kidBy(l.hs),back=S.modal;if(!l||!k||!v||v===l.gv||!isLead())return;
- const c=conflict(Object.assign({},l,{gv:v}));if(c){toast(c+' ('+DAYN[l.day]+' '+slotLb(l.slot)+'). Chưa đổi giáo viên');return}
- ask('Chuyển ca 1-1 '+DAYN[l.day]+' '+slotLb(l.slot)+' của bé '+k.n+' từ '+sn(l.gv)+' sang '+sn(v)+'? Tiền công theo ca của tháng này sẽ tính cho '+sn(v)+', kể cả các buổi đã dạy. Các giáo viên khác của bé giữ nguyên.',()=>{l.gv=v;if(!kHas(k,v))kSet(k,kTs(k).concat(v));S.modal=Object.assign({},back,{res:null});toast('Đã chuyển ca sang '+sn(v))},'Chuyển ca')};
+CHG.lsgv=(v,t)=>{const l=DB.lich.find(x=>x.id===t.dataset.l),k=l&&kidBy(l.hs);if(!l||!k||!v||v===l.gv||!isLead())return;
+ /* đổi giáo viên của ca phải có ngày áp dụng: mở hộp "Đổi từ ngày" với giáo viên mới đã chọn, các buổi trước ngày đó giữ giáo viên cũ */
+ S.modal={t:'ls',id:l.id,day:l.day,slot:l.slot,date:TODAY,from:TODAY,gv:v,err:''}};
 ACT.hslsdel=v=>{const l=DB.lich.find(x=>x.id===v),k=l&&kidBy(l.hs),back=S.modal;if(!l||!k||!isLead())return false;
  ask('Xóa buổi 1-1 '+DAYN[l.day]+' '+slotLb(l.slot)+' của bé '+k.n+'? Các lần điểm danh trước đây vẫn được giữ.',()=>{DB.lich=DB.lich.filter(x=>x.id!==v);k.m11=wk11(k.id);S.modal=Object.assign({},back,{res:null});toast('Đã xóa buổi học')},'Xóa buổi')};
 
