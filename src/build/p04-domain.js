@@ -56,7 +56,11 @@ function btWarn(k,w,slot){if(!btHas(k,w))return'';const e=slotEnd(slot);
 let _kmap=null,_kmapA=null,_kmapN=-1;
 const kidFast=id=>{if(_kmapA!==DB.kids||_kmapN!==DB.kids.length){_kmap=new Map(DB.kids.map(k=>[k.id,k]));_kmapA=DB.kids;_kmapN=DB.kids.length}return _kmap.get(id)};
 const kStopFrom=k=>k&&k.st==='nghi'?(k.stopAt||(k.fe?addD(k.fe,1):'')):'';
-const lStopOk=(l,d)=>{if(!l.hs)return true;const sf=kStopFrom(kidFast(l.hs));return !sf||d<sf};
+/* Ngày bắt đầu học của bé (k.sd, hoặc k.fs nếu sớm hơn): các ngày trước đó bé chưa có lịch học nên không hiện ở lịch giáo viên, điểm danh, học phí. Bé cũ đã có điểm danh trước ngày nhập học (dữ liệu nhập muộn) giữ nguyên lịch sử, không áp quy tắc này (kidHist). */
+let _hist=null,_histT=0,_histA=null;
+function kidHist(id){const n=Date.now();if(_histA!==DB.att||!_hist||n-_histT>1500){_hist=new Map();_histA=DB.att;_histT=n;for(const key in DB.att||{}){const p=key.split('|');if(p.length<3)continue;const e=_hist.get(p[2]);if(!e||p[0]<e)_hist.set(p[2],p[0])}}return _hist.get(id)||''}
+const kStartOn=k=>{if(!k||!k.sd)return '';const s=k.fs&&k.fs<k.sd?k.fs:k.sd;const h=kidHist(k.id);return h&&h<s?'':s};
+const lStopOk=(l,d)=>{if(!l.hs)return true;const k=kidFast(l.hs);const sf=kStopFrom(k);if(sf&&d>=sf)return false;const st=kStartOn(k);return !st||d>=st};
 const lKidOn=(l,d)=>{const k=l.hs&&kidFast(l.hs);if(!k||k.st!=='nghi')return true;const sf=kStopFrom(k);return sf?d<sf:false};
 const lOn=(l,d)=>(!l.from||d>=l.from)&&(!l.to||d<=l.to)&&lStopOk(l,d);
 const lWk=(l,w,d)=>l.type==='11'&&l.day===w&&lOn(l,d);
