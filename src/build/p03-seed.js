@@ -15,7 +15,7 @@ const btDays=a=>Array.isArray(a)&&a.length?a.filter(w=>w>=1&&w<=6):DAY_BT;
 const btOn=(k,d)=>{if(!(k&&k.bt&&k.gr))return[];const h=k.bth;if(Array.isArray(h)&&h.length){let e=null;h.forEach(x=>{if((!x.from||x.from<=d)&&(!e||(x.from||'')>=(e.from||'')))e=x});if(e)return btDays(e.days)}return btDays(k.btd)};
 const btOf=k=>btOn(k,Array.isArray(k&&k.bth)&&k.bth.length?TODAY:'');
 const btHas=(k,w)=>btOf(k).includes(w);
-const btHasOn=(k,d)=>btOn(k,d).includes(dow(d));
+const btHasOn=(k,d)=>{const st=typeof kStartOn==='function'?kStartOn(k):'';return (!st||d>=st)&&btOn(k,d).includes(dow(d))};
 const dayTx=a=>{const s=a.slice().sort((x,y)=>x-y);if(s.join()==='1,2,3,4,5')return'T2–T6';if(s.join()==='1,2,3,4,5,6')return'T2–T7';return s.map(w=>DAYS[w]).join(', ')};
 const LOAD_MAX=30; /* số buổi 1-1 mỗi tuần được coi là đủ tải của một giáo viên */
 const slotEnd=s=>{const [h,m]=s.split(':').map(Number),t=h*60+m+SLOT_MIN;return pad(Math.floor(t/60))+':'+pad(t%60)};

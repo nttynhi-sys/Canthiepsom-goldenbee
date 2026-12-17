@@ -157,3 +157,4 @@ Cập nhật 16/11/2026 (mã ứng dụng cuối: `154babd`). Quy tắc, nghiệ
 - Bé ngưng học: lịch 1-1 hết hiệu lực từ ngày ngưng, giáo viên được trống khung giờ để xếp bé khác (lOn/lKidOn, p04-domain.js, test z112).
 - Đổi giáo viên của ca 1-1 từ một ngày: chọn giáo viên ở thẻ Lịch học mở hộp Đổi từ ngày, ca tách, trước ngày đó giữ giáo viên cũ (CHG.lsgv, FORM.lsf, lsMove, test z45).
 - Thêm ca 1-1 mới cùng giờ sau ca cũ đã dừng: tự bắt đầu sau ngày dừng, thông báo nêu lý do khi không thêm được (endFrom, add11, test z113).
+- Ngày nhập học: trước đó bé chưa có lịch 1-1 / bán trú (bé cũ có điểm danh trước ngày nhập học giữ lịch sử); bài thử z114.
