@@ -148,7 +148,8 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||(t.name!=='hbt'&&
 ACT.d11bt=()=>{const f=$q('#hsff');if(!f)return false;DAY_ALL.forEach(w=>{const a=f.elements['bd'+w],c=f.elements['d'+w];if(a&&c)c.checked=a.checked});return false};
 /* thêm các buổi 1-1 cho một bé: mỗi buổi {w: thứ, slot: giờ bắt đầu}; kiểm tra trùng giáo viên và bé từng ngày */
 function add11(k,picks,gv0){const res={ok:0,bad:[],warn:[]},used=[];
- picks.forEach(p=>{const w=p.w,slot=p.slot,gv=p.gv||gv0,x={id:'l'+uid(),type:'11',day:w,slot,gv,hs:k.id,lt:p.lt||null},c=conflict(x);
+ picks.forEach(p=>{const w=p.w,slot=p.slot,gv=p.gv||gv0,x={id:'l'+uid(),type:'11',day:w,slot,gv,hs:k.id,lt:p.lt||null};let c=conflict(x);
+  if(c){const f=endFrom(x);if(f){x.from=f;c=conflict(x);if(c)delete x.from}}   /* ca cũ cùng giờ đã dừng: ca mới bắt đầu sau ngày dừng */
   if(c){res.bad.push(DAYS[w]+': '+c);return}
   DB.lich.push(x);res.ok++;used.push(gv);const wn=btWarn(k,w,slot);if(wn)res.warn.push(DAYS[w]+': '+wn)});
  if(used.some(g=>!kHas(k,g)))kSet(k,kTs(k).concat(used));   /* giáo viên của ca mới vào danh sách giáo viên của bé, ngang các giáo viên đang có */
@@ -210,7 +211,7 @@ FORM.hsff=f=>{const g=n=>f.elements[n]?f.elements[n].value.trim():'',id=S.modal.
  const out=res||(mvWarn.length?{ok:0,bad:[],warn:[]}:null);if(out)out.warn=out.warn.concat(mvWarn);
  const flag=out&&(out.bad.length||out.warn.length),more=(ups.length?', sửa '+ups.length+' buổi 1-1':'')+(gone.length?', bỏ '+gone.length+' buổi 1-1':'');
  S.modal={t:'hs',id:k.id,tab:flag?'lh':'tt',res:out||null};
- toast(flag?'Đã lưu hồ sơ. Có buổi 1-1 chưa thêm được hoặc cần lưu ý, xem thẻ Lịch học':isNew?'Đã thêm học sinh'+(res?' và '+res.ok+' buổi 1-1':''):wasSt!=='nghi'&&k.st==='nghi'?'Đã lưu: bé ngưng can thiệp, học phí đã đóng và phí dư không hoàn':'Đã lưu hồ sơ'+(res?', thêm '+res.ok+' buổi 1-1':'')+more)};
+ toast(flag?'Đã lưu hồ sơ. '+(out.bad.length?'Chưa thêm được buổi 1-1: '+out.bad.join('; ')+'. ':'Có buổi 1-1 cần lưu ý, ')+'Xem thẻ Lịch học':isNew?'Đã thêm học sinh'+(res?' và '+res.ok+' buổi 1-1':''):wasSt!=='nghi'&&k.st==='nghi'?'Đã lưu: bé ngưng can thiệp, học phí đã đóng và phí dư không hoàn':'Đã lưu hồ sơ'+(res?', thêm '+res.ok+' buổi 1-1':'')+more)};
 
 /* --- thẻ Lịch học trong hồ sơ bé: ngày bán trú, các buổi 1-1 hằng tuần, thời khóa biểu --- */
 function hsSchedule(k){const lead=isLead(),m=S.modal,bd=btOf(k),g=grBy(k.gr),$$=canMoney();

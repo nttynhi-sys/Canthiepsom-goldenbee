@@ -184,6 +184,10 @@ function conflict(x){const w=x.date?dow(x.date):x.day;
  if(same.some(l=>l.hs===x.hs))return 'Trẻ đã có buổi khác ở khung giờ này';
  if(x.date&&DB.lr.some(l=>l.st===x.gv&&l.s==='duyet'&&l.f<=x.date&&x.date<=l.t))return 'Giáo viên có đơn nghỉ đã duyệt vào ngày này';
  return ''}
+/* Ca mới (không có ngày bắt đầu) trùng giờ với ca cũ của cùng bé hoặc cùng giáo viên đã dừng (có l.to): đó không phải trùng thật, nên cho ca mới bắt đầu sau ngày dừng muộn nhất. Trả '' nếu không có ca đã dừng nào chặn. */
+function endFrom(x){if(x.from||x.date)return '';let t='';
+ DB.lich.forEach(l=>{if(l.type==='11'&&l.id!==x.id&&l.to&&l.day===x.day&&slotOver(l.slot,x.slot)&&(l.hs===x.hs||l.gv===x.gv)&&l.to>t)t=l.to});
+ return t?addD(t,1):''}
 function freeSlots(gv,hs,from,n){const out=[];let d=from;
  for(let i=0;i<28&&out.length<n;i++,d=addD(d,1)){if(!(isW(d)||(dow(d)===0&&sunTeacher(gv)))||isClosed(d))continue;let c=0;
   for(const s of SLOTS){if(c>=2)break;if(!conflict({date:d,slot:s,gv,hs})){out.push({date:d,slot:s});c++}}}
